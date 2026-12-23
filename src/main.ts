@@ -1,6 +1,7 @@
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
 import { Game } from './game/game';
+import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
 import { getDaylight } from './render/daylight';
 import type { Screen, ShopPage } from './game/types';
@@ -116,15 +117,23 @@ window.addEventListener('storage', (event) => {
   if (event.key === PROGRESS_KEY || event.key === null) game.progress = loadProgress();
 });
 
+const installButton = document.querySelector<HTMLButtonElement>('#install');
+if (installButton) offerInstall(installButton);
+keepOffline();
+
 // The logo is a title screen: the first press starts the game and hides it.
-function hideLogo(): void {
+function hideTitle(): void {
+  installButton?.remove();
   const logo = document.querySelector('#logo');
   // It fades out over the water, but must not cover a screen that just opened.
   if (game.phase.kind === 'menu') logo?.remove();
   else logo?.classList.add('gone');
 }
-window.addEventListener('pointerdown', hideLogo, { once: true });
-window.addEventListener('keydown', hideLogo, { once: true });
+window.addEventListener('pointerdown', hideTitle, { once: true });
+window.addEventListener('keydown', ({ code }) => {
+  // Tab moves to the install button, so it does not count.
+  if (code !== 'Tab') hideTitle();
+});
 
 let last = performance.now();
 function frame(now: number): void {

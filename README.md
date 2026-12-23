@@ -45,6 +45,15 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 
 Every screen also has a button. Progress is saved in your browser, so it does not move to other devices.
 
+## Install it like an app
+
+It then opens in its own window, and works without internet after the first visit.
+
+- **Android and computers (Chrome or Edge):** press **Install app** on the title screen, or choose Install in the browser's menu.
+- **iPhone and iPad (Safari):** press Share, then **Add to Home Screen**.
+
+Online, the game updates itself each time you open it.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org/) (the game is built with version 24).
@@ -75,8 +84,9 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/audio/` | Sound effects |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
+| `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
-| `public/` | The logo, the tab icon and the picture for shared links |
+| `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |
 
 To change how the game feels, start with `src/config.ts`.
 

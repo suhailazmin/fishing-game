@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Fishing Life</title>
     <meta name="description" content="Fishing Life, a 2D fishing game to play in your browser." />
     <!-- The card shown when someone shares the link. These need the full web address. -->
@@ -18,8 +18,13 @@
     <meta property="og:image:alt" content="The Fishing Life logo over a lake at sunset" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/icon.png" />
+    <!-- For installing the game like an app. Apple devices need their own icon and name. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Fishing Life" />
+    <meta name="theme-color" content="#28434d" />
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe5e8; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #28434d; }
       canvas {
         display: block;
         width: 100vw;
@@ -46,6 +51,21 @@
         -webkit-user-select: none;
         transition: opacity 0.35s, transform 0.35s;
       }
+      /* Below the sound button, and as large as the game's own buttons. */
+      #install {
+        --unit: clamp(0.75px, 100vmin / 400, 1.7px);
+        position: fixed;
+        top: calc(60 * var(--unit) + 52px);
+        right: 12px;
+        min-height: 44px;
+        padding: 0 calc(14 * var(--unit));
+        border: 0;
+        border-radius: 14px;
+        background: #2f8f6b;
+        color: #fff;
+        font: 700 calc(14 * var(--unit)) system-ui, -apple-system, "Segoe UI", sans-serif;
+        cursor: pointer;
+      }
       #logo.gone { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
       @media (orientation: landscape) { #logo { top: 14.5vh; } }
     </style>
@@ -53,6 +73,7 @@
   <body>
     <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
     <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
+    <button id="install" type="button" hidden>Install app</button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
