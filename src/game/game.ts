@@ -1,10 +1,11 @@
 import { CONFIG } from '../config';
 import { addCatch } from './collection';
-import { startFight, updateFight } from './fight';
+import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { coinsFor, currentPlace, currentRod, newProgress } from './progress';
 import type { Collection, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen } from './types';
+import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
 export class Game {
@@ -12,6 +13,7 @@ export class Game {
 
   /** Finished goals waiting to be shown. The first one is on screen. */
   readonly notices: Notice[] = [];
+  readonly world: World;
 
   /** `onChange` runs when the collection or the progress changes, so the caller can save. */
   constructor(
@@ -19,7 +21,9 @@ export class Game {
     public progress: Progress = newProgress(),
     private readonly onChange: () => void = () => {},
     private readonly random: Random = Math.random,
-  ) {}
+  ) {
+    this.world = new World(progress.clock, random);
+  }
 
   get rod(): RodSpec {
     return currentRod(this.progress);
@@ -89,13 +93,18 @@ export class Game {
       progress.coins += goal.reward;
       this.notices.push({ goal, age: 0 });
     }
+    this.save();
+  }
+
+  private save(): void {
+    this.progress.clock = this.world.clock;
     this.onChange();
   }
 
   private miss(reason: MissReason): void {
     this.current = { kind: 'missed', elapsed: 0, reason };
     this.progress.streak = 0;
-    this.onChange();
+    this.save();
   }
 
   press(): void {
@@ -118,6 +127,7 @@ export class Game {
         };
         break;
       case 'reeling':
+        if (!phase.reeling) startReeling(phase.fight);
         phase.reeling = true;
         break;
       case 'caught':
@@ -151,6 +161,7 @@ export class Game {
   }
 
   update(dt: number): void {
+    this.world.update(dt);
     const [notice] = this.notices;
     if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();
     const phase = this.current;
@@ -181,7 +192,7 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const fish = rollFish(phase.distance, currentPlace(this.progress).id, this.rod, this.random);
+          const fish = rollFish(phase.distance, currentPlace(this.progress).id, this.rod, this.world, this.random);
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
           this.current = {
             kind: 'bite',

@@ -1,4 +1,4 @@
-import type { FishSpecies, Goal, Place, Rarity, RodSpec } from './game/types';
+import type { FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -55,6 +55,9 @@ export const CONFIG = {
     reelSpeed: 4.5,
     /** Metres per second a fish swims away for each point of pull. */
     runSpeed: 1.6,
+    /** Reeling again this soon is a yank, which tightens the line. It stops fast tapping from winning. */
+    yankGap: 0.4,
+    yankTension: 0.14,
     /** How quickly a pull builds up. Lower gives more warning. */
     pullRamp: 1.6,
     /** The heaviest fish of a species pulls this much harder (0.15 = 15%). */
@@ -67,11 +70,18 @@ export const CONFIG = {
     /** Overall loudness, from 0 to 1. */
     volume: 0.5,
     waterVolume: 0.05,
+    rainVolume: 0.07,
   },
 
   scenery: {
-    /** Seconds for a full day: sunset, night, dawn and day. */
-    dayLength: 240,
+    /** Seconds for a full day: evening, night, dawn and day. */
+    dayLength: 480,
+    /** When each part starts, from 0 to 1. The game opens at 0, in the evening. */
+    partStarts: { night: 0.18, dawn: 0.5, day: 0.66, evening: 0.92 },
+    /** How long dry and rainy spells last, and how long rain takes to start or stop. */
+    clearTime: [90, 190] as Range,
+    rainTime: [70, 120] as Range,
+    rainFadeTime: 5,
   },
 
   coins: {
@@ -124,6 +134,9 @@ export const CONFIG = {
   /** 1 makes all weights equally likely. Higher makes heavy fish less common. */
   weightCurve: { near: 2.4, far: 1.3 },
 
+  /** Rare fish that only bite at certain times come this much more often while they do. */
+  timedBonus: 1.6,
+
   /** Relative chance of each rarity, for the shortest and the longest cast. */
   rarityOdds: {
     near: { common: 78, uncommon: 18, rare: 3, epic: 0.8, legendary: 0.2 },
@@ -148,26 +161,31 @@ export const CONFIG = {
     },
     {
       id: 'trout', name: 'Trout', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
+      bites: ['dawn', 'day'],
       // Frequent short darts.
       fight: { steadyPull: 0.05, burstPull: [0.35, 0.5], burstTime: [0.3, 0.6], calmTime: [0.5, 1], tireTime: 14 },
     },
     {
       id: 'catfish', name: 'Catfish', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
+      bites: ['evening', 'night'],
       // Heavy, long pulls.
       fight: { steadyPull: 0.12, burstPull: [0.2, 0.3], burstTime: [1.5, 2.5], calmTime: [1, 1.8], tireTime: 18 },
     },
     {
       id: 'pike', name: 'Pike', place: 'lake', rarity: 'rare', weightMin: 2, weightMax: 15,
+      bites: ['day', 'evening', 'rain'],
       // Calm, then sudden bursts.
       fight: { steadyPull: 0, burstPull: [0.5, 0.6], burstTime: [0.8, 1.4], calmTime: [1, 2.4], tireTime: 24 },
     },
     {
       id: 'sturgeon', name: 'Sturgeon', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
+      bites: ['night', 'rain'],
       // Very strong, tires slowly.
       fight: { steadyPull: 0.18, burstPull: [0.22, 0.34], burstTime: [1.2, 2.4], calmTime: [0.8, 1.6], tireTime: 40 },
     },
     {
       id: 'golden-koi', name: 'Golden Koi', place: 'lake', rarity: 'legendary', weightMin: 3, weightMax: 12,
+      bites: ['dawn', 'rain'],
       // Unpredictable, keeps changing rhythm.
       fight: { steadyPull: 0.12, burstPull: [0.28, 0.54], burstTime: [0.4, 1.8], calmTime: [0.2, 1.6], tireTime: 36 },
     },
@@ -188,16 +206,19 @@ export const CONFIG = {
     },
     {
       id: 'barracuda', name: 'Barracuda', place: 'reef', rarity: 'rare', weightMin: 3, weightMax: 25,
+      bites: ['dawn', 'evening', 'night'],
       // Lightning-fast strikes, close together.
       fight: { steadyPull: 0.02, burstPull: [0.48, 0.6], burstTime: [0.5, 0.9], calmTime: [0.6, 1.4], tireTime: 24 },
     },
     {
       id: 'mahi-mahi', name: 'Mahi-Mahi', place: 'reef', rarity: 'epic', weightMin: 5, weightMax: 35,
+      bites: ['day', 'rain'],
       // Lots of wild bursts.
       fight: { steadyPull: 0.12, burstPull: [0.3, 0.48], burstTime: [0.6, 1.4], calmTime: [0.5, 1.2], tireTime: 34 },
     },
     {
       id: 'sailfish', name: 'Sailfish', place: 'reef', rarity: 'legendary', weightMin: 20, weightMax: 100,
+      bites: ['dawn', 'evening'],
       // Very long, powerful runs.
       fight: { steadyPull: 0.12, burstPull: [0.36, 0.52], burstTime: [1, 2.4], calmTime: [0.5, 1.6], tireTime: 40 },
     },
@@ -218,16 +239,19 @@ export const CONFIG = {
     },
     {
       id: 'wolffish', name: 'Wolffish', place: 'ice', rarity: 'rare', weightMin: 3, weightMax: 20,
+      bites: ['day', 'rain'],
       // Digs in, then lunges.
       fight: { steadyPull: 0.14, burstPull: [0.36, 0.5], burstTime: [0.7, 1.5], calmTime: [0.7, 1.6], tireTime: 26 },
     },
     {
       id: 'halibut', name: 'Halibut', place: 'ice', rarity: 'epic', weightMin: 20, weightMax: 150,
+      bites: ['evening', 'night'],
       // Like lifting a table.
       fight: { steadyPull: 0.24, burstPull: [0.2, 0.34], burstTime: [1.4, 2.6], calmTime: [0.8, 1.6], tireTime: 42 },
     },
     {
       id: 'greenland-shark', name: 'Greenland Shark', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
+      bites: ['night', 'rain'],
       // Slow, but terribly strong.
       fight: { steadyPull: 0.26, burstPull: [0.24, 0.4], burstTime: [1.4, 2.8], calmTime: [0.6, 1.4], tireTime: 48 },
     },

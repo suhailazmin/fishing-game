@@ -21,9 +21,20 @@ export function startFight(fish: CaughtFish, castDistance: number, random: Rando
     burstStrength: 0,
     // Every fight opens with a calm moment, so the player can settle in.
     moodTimeLeft: pick(fish.species.fight.calmTime, random),
+    sincePress: Infinity,
+    sinceYank: Infinity,
     tightTime: 0,
     looseTime: 0,
   };
+}
+
+/** The player starts to reel again. Doing it too quickly yanks the line tighter. */
+export function startReeling(fight: Fight): void {
+  if (fight.sincePress < CONFIG.reel.yankGap) {
+    fight.tension = Math.min(1, fight.tension + CONFIG.reel.yankTension);
+    fight.sinceYank = 0;
+  }
+  fight.sincePress = 0;
 }
 
 /** Moves the fight forward and says how it stands. `reeling` is true while the player holds. */
@@ -39,6 +50,8 @@ export function updateFight(
   const { species, weight } = fish;
   const style = species.fight;
   fight.elapsed += dt;
+  fight.sincePress += dt;
+  fight.sinceYank += dt;
 
   // Fish switch between calm moments and bursts. The style decides how long and how strong.
   fight.moodTimeLeft -= dt;

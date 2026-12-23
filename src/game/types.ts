@@ -58,6 +58,8 @@ export interface Progress {
   places: PlaceId[];
   place: PlaceId;
   goalsDone: string[];
+  /** Time of day to continue from, in seconds. */
+  clock: number;
   greatCasts: number;
   /** Fish caught in a row, now and at best. */
   streak: number;
@@ -72,6 +74,11 @@ export interface Notice {
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
+export type DayPart = 'evening' | 'night' | 'dawn' | 'day';
+export type Weather = 'clear' | 'rain';
+/** In Frost Bay, rain falls as snow. */
+export type BiteTime = DayPart | 'rain';
+
 export interface FishSpecies {
   id: string;
   name: string;
@@ -79,6 +86,8 @@ export interface FishSpecies {
   rarity: Rarity;
   weightMin: number;
   weightMax: number;
+  /** Bites only at any of these times. Leave out for a fish that always bites. */
+  bites?: BiteTime[];
   fight: FightStyle;
 }
 
@@ -111,6 +120,9 @@ export interface Fight {
   burstStrength: number;
   /** Time until the fish switches between calm and bursting. */
   moodTimeLeft: number;
+  /** Time since the player last started to reel, and since they last yanked the line by tapping. */
+  sincePress: number;
+  sinceYank: number;
   /** Built-up time spent too tight or too loose. */
   tightTime: number;
   looseTime: number;

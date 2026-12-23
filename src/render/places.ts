@@ -317,7 +317,7 @@ export function drawIceLife(brush: Brush, layout: Layout, light: Daylight, time:
   const { ctx } = brush;
   ctx.fillStyle = css([255, 255, 255], 0.8);
   ctx.beginPath();
-  const count = Math.min(110, Math.round(width / (6 * unit)));
+  const count = Math.round(Math.min(110, width / (6 * unit)) * (1 + light.rain * 2));
   for (let i = 0; i < count; i++) {
     const fall = (scatter(i + 840) + time * (0.05 + scatter(i + 850) * 0.05)) % 1;
     const fx = (scatter(i + 860) * width + Math.sin(time * 0.8 + i) * 9 * unit + time * 8 * unit) % width;

@@ -19,6 +19,8 @@ const MISS_MESSAGES: Record<MissReason, string> = {
 };
 
 export const isTooTight = (fight: Fight) => fight.tension > CONFIG.reel.tightLimit;
+/** Seconds the "don't tap" warning stays after a yank. */
+const YANK_WARNING = 0.9;
 const isTooLoose = (fight: Fight) => fight.tension < CONFIG.reel.looseLimit;
 
 function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean } {
@@ -32,6 +34,7 @@ function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean 
     case 'bite':
       return { message: 'Press now!', urgent: true };
     case 'reeling':
+      if (phase.fight.sinceYank < YANK_WARNING) return { message: "Don't tap! Hold it", urgent: true };
       if (isTooTight(phase.fight)) return { message: 'Too tight! Let go', urgent: true };
       if (isTooLoose(phase.fight)) return { message: 'Too loose! Reel in', urgent: true };
       return { message: 'Hold to reel, let go to ease off' };
@@ -58,6 +61,38 @@ export function drawPrompt(brush: Brush, phase: Readonly<Phase>, { width, unit }
     brush.rounded((width - pill) / 2, 15 * unit, pill, 38 * unit, 19 * unit, COLORS.glass);
     brush.text(message, width / 2, 34.5 * unit, 18 * unit, COLORS.textLight, 600);
   }
+}
+
+/** One tip for each step, for players who have hardly caught anything yet. */
+function hintFor(phase: Readonly<Phase>, catches: number): string | null {
+  if (catches > 1) return null;
+  if (catches === 1) return phase.kind === 'idle' ? 'Spend your coins in the Shop' : null;
+  switch (phase.kind) {
+    case 'idle':
+      return 'Hold the mouse, a finger or Space';
+    case 'charging':
+      return 'Let go when the bar is nearly full';
+    case 'casting':
+    case 'waiting':
+      return 'Do not press until you see a red !';
+    case 'reeling':
+      return 'Keep the marker in the green part';
+    default:
+      return null;
+  }
+}
+
+export function drawHint(brush: Brush, phase: Readonly<Phase>, catches: number, { width, height, unit }: Layout): void {
+  const hint = hintFor(phase, catches);
+  if (!hint) return;
+  const size = 15 * unit;
+  const w = brush.measure(hint, size, 700) + 32 * unit;
+  const h = 32 * unit;
+  // Just above the bars and buttons at the bottom.
+  const y = height - 124 * unit;
+  brush.rounded((width - w) / 2 - 2 * unit, y - 2 * unit, w + 4 * unit, h + 4 * unit, 17 * unit, COLORS.star);
+  brush.rounded((width - w) / 2, y, w, h, 15 * unit);
+  brush.text(hint, width / 2, y + h / 2, size, COLORS.text, 700);
 }
 
 /** A gold coin with an amount beside it, centred on `x`. */

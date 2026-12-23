@@ -68,8 +68,10 @@ function drawSky(brush: Brush, layout: Layout, light: Daylight, time: number): v
 
   const sky = waterY * 0.92;
   const sun = { x: width * 0.74, y: waterY - light.sunHeight * sky };
-  brush.glow(sun.x, sun.y, 190 * unit, light.sun, 0.75 * (1 - light.night * 0.6));
-  brush.circle(sun.x, sun.y, 27 * unit, css(light.sun));
+  // Rain clouds make the sun pale and take away most of its glow.
+  const glow = 0.75 * (1 - light.night * 0.6) * (1 - light.rain * 0.7);
+  brush.glow(sun.x, sun.y, 190 * unit, light.sun, glow);
+  brush.circle(sun.x, sun.y, 27 * unit, css(mix(light.sun, [236, 222, 210], light.rain * 0.7)));
 
   const moon = { x: width * 0.66, y: waterY - light.moonHeight * sky };
   brush.glow(moon.x, moon.y, 120 * unit, STAR, 0.35 * light.night);

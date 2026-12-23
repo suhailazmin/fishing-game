@@ -117,7 +117,10 @@ function frame(now: number): void {
   last = now;
   game.update(dt);
   const time = now / 1000;
-  sounds.update(game.phase, game.notices[0], time, getDaylight(time, game.progress.place).night);
+  const { world, progress } = game;
+  sounds.update(game.phase, game.notices[0], time, getDaylight(world.clock, progress.place).night);
+  // Falling snow makes no sound.
+  synth.setRain(progress.place === 'ice' ? 0 : world.rain);
   renderer.draw(game, time, synth.isMuted);
   requestAnimationFrame(frame);
 }

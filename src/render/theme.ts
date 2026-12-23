@@ -59,6 +59,7 @@ export const COLORS = {
   coinShade: '#c98a1e',
   coinLight: '#fbdc8a',
   button: '#2f8f6b',
+  timeOff: '#6b777a',
   buttonOff: '#c9cdc6',
   buttonOffText: '#5c6a6c',
 };

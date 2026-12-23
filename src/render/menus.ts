@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { activeGoals, goalProgress } from '../game/goals';
 import type { Collection, CollectionEntry, FishSpecies, Goal, Phase, Place, Progress, RodSpec, Screen } from '../game/types';
+import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
@@ -9,6 +10,7 @@ import { computeMenu, type Box, type Layout } from './layout';
 import { drawPreview } from './scene';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
+import { timeName } from './weather';
 
 type Menu = Extract<Phase, { kind: 'menu' }>;
 
@@ -18,6 +20,7 @@ export function drawMenu(
   menu: Readonly<Menu>,
   collection: Collection,
   progress: Progress,
+  world: World,
   layout: Layout,
   time: number,
 ): void {
@@ -25,7 +28,7 @@ export function drawMenu(
   const { screen } = menu;
   // The water fills the whole screen, as if looking under the surface.
   const place = screen === 'fish' ? menu.place : progress.place;
-  drawUnderwater(brush, { ...layout, waterY: 0 }, getDaylight(time, place), time);
+  drawUnderwater(brush, { ...layout, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
   brush.rect(0, 0, width, height, 'rgba(18, 48, 66, 0.45)');
 
   const isWide = width > height;
@@ -41,7 +44,7 @@ export function drawMenu(
 
   switch (screen) {
     case 'fish':
-      drawFishScreen(brush, menu, collection, layout, time);
+      drawFishScreen(brush, menu, collection, world, layout, time);
       break;
     case 'shop': {
       const { cards } = computeMenu(layout, screen, CONFIG.rods.length);
@@ -63,7 +66,14 @@ export function drawMenu(
   brush.text('Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
 }
 
-function drawFishScreen(brush: Brush, menu: Readonly<Menu>, collection: Collection, layout: Layout, time: number): void {
+function drawFishScreen(
+  brush: Brush,
+  menu: Readonly<Menu>,
+  collection: Collection,
+  world: World,
+  layout: Layout,
+  time: number,
+): void {
   const { unit } = layout;
   const species = CONFIG.fish.filter((fish) => fish.place === menu.place);
   const { cards, tabs } = computeMenu(layout, 'fish', species.length);
@@ -74,7 +84,7 @@ function drawFishScreen(brush: Brush, menu: Readonly<Menu>, collection: Collecti
     const color = isOpen ? COLORS.text : COLORS.textLight;
     brush.text(name, box.x + box.width / 2, box.y + box.height / 2, 14 * unit, color, 700);
   });
-  species.forEach((fish, i) => drawSlot(brush, fish, collection.get(fish.id), cards[i]!, time + i));
+  species.forEach((fish, i) => drawSlot(brush, fish, collection.get(fish.id), world.isBiting(fish), cards[i]!, time + i));
 }
 
 /** The button on a rod or place card. */
@@ -192,14 +202,15 @@ function drawSlot(
   brush: Brush,
   species: FishSpecies,
   entry: CollectionEntry | undefined,
+  isBiting: boolean,
   box: Box,
   time: number,
 ): void {
-  // The slot is designed at 150 x 134 and scaled to fit. Spare height goes to the water window.
-  const scale = Math.min(box.width / 150, box.height / 134);
+  // The slot is designed at 150 x 146 and scaled to fit. Spare height goes to the water window.
+  const scale = Math.min(box.width / 150, box.height / 146);
   const x = box.x + box.width / 2;
   const color = RARITY_COLORS[species.rarity];
-  const textTop = box.y + box.height - 73 * scale;
+  const textTop = box.y + box.height - 86 * scale;
   const line = (value: string, y: number, size: number, textColor = COLORS.text, weight = 500) =>
     brush.text(value, x, textTop + y * scale, size * scale, textColor, weight);
 
@@ -210,7 +221,7 @@ function drawSlot(
   }
   brush.rounded(box.x, box.y, box.width, box.height, 11 * scale, entry ? COLORS.panel : COLORS.slotEmpty);
   const pad = 5 * scale;
-  const windowHeight = box.height - 73 * scale - pad;
+  const windowHeight = box.height - 86 * scale - pad;
   const water = entry ? COLORS.slotWater : COLORS.slotWaterEmpty;
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, water);
   drawFish(brush, species.id, {
@@ -226,9 +237,12 @@ function drawSlot(
   drawStars(brush, species.rarity, x, textTop + 29 * scale, 4.2 * scale);
   if (entry) {
     line(`Best ${entry.heaviest.toFixed(2)} kg`, 45, 12.5, COLORS.text, 600);
-    line(`Caught ${entry.count}`, 61, 12.5);
+    line(`Caught ${entry.count}`, 60, 12.5);
   } else {
     line(species.rarity.toUpperCase(), 45, 10, color, 800);
-    line('Not caught yet', 61, 12);
+    line('Not caught yet', 60, 12);
   }
+  // When it bites. Green means now.
+  const times = species.bites?.map((when) => timeName(when, species.place)).join(', ') ?? 'Any time';
+  line(times, 75, 11.5, isBiting ? COLORS.praise : COLORS.timeOff, 700);
 }

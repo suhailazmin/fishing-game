@@ -62,6 +62,7 @@ export function loadProgress(): Progress {
       const value = saved[name];
       if (Number.isSafeInteger(value) && (value as number) >= 0) progress[name] = value as number;
     }
+    if (Number.isFinite(saved.clock) && (saved.clock as number) >= 0) progress.clock = saved.clock as number;
     progress.rods = ownedFrom(saved.rods, CONFIG.rods);
     progress.places = ownedFrom(saved.places, CONFIG.places);
     progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;

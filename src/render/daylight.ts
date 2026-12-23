@@ -108,6 +108,7 @@ const blendColors = (a: Colors, b: Colors, t: number) =>
 
 export interface Daylight extends Colors {
   place: PlaceId;
+  rain: number;
   sunHeight: number;
   moonHeight: number;
   /** 0 in the day, 1 at night. Lamps and stars get brighter with it. */
@@ -115,6 +116,8 @@ export interface Daylight extends Colors {
   /** Changes whenever the colours have changed enough to notice. */
   step: string;
 }
+
+const RAIN_CLOUD: Rgb = [138, 156, 172];
 
 /** How many small steps each change of light is split into. */
 const LIGHT_STEPS = 40;
@@ -127,9 +130,9 @@ function lightStepAt(at: number): string {
   return `${next}:${Math.floor(((at - startAt) / (endAt - startAt)) * LIGHT_STEPS)}`;
 }
 
-/** The game opens at sunset, then slowly moves through night, dawn and day. */
-export function getDaylight(time: number, place: PlaceId): Daylight {
-  const at = (time / CONFIG.scenery.dayLength) % 1;
+/** `clock` is the time of day in seconds. `rain` goes from 0 to 1 and turns the sky grey. */
+export function getDaylight(clock: number, place: PlaceId, rain = 0): Daylight {
+  const at = (clock / CONFIG.scenery.dayLength) % 1;
   const colors = blend(SKY_STEPS, at, blendColors);
   const night = blend(NIGHT_STEPS, at, blendNumber);
   for (const name of COLOR_NAMES) {
@@ -137,9 +140,14 @@ export function getDaylight(time: number, place: PlaceId): Daylight {
     // At night, a place's own colours go dark along with everything else.
     if (own) colors[name] = mix(colors[name], mix(own[0], NIGHT[name], night * 0.8), own[1]);
   }
+  for (const name of ['skyTop', 'skyMiddle', 'cloud'] as const) {
+    const grey = mix(RAIN_CLOUD, NIGHT[name], night * 0.85);
+    colors[name] = mix(colors[name], grey, rain * 0.6);
+  }
   return {
     ...colors,
     place,
+    rain,
     sunHeight: blend(SUN_STEPS, at, blendNumber),
     moonHeight: blend(MOON_STEPS, at, blendNumber),
     night,

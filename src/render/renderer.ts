@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
-import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen } from '../game/types';
+import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen, Weather } from '../game/types';
+import type { World } from '../game/world';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
 import { css, getDaylight, mix, type Daylight } from './daylight';
@@ -10,6 +11,7 @@ import {
   drawBiteAlert,
   drawCatchCard,
   drawDanger,
+  drawHint,
   drawMenuButtons,
   drawNotice,
   drawPowerBar,
@@ -26,6 +28,7 @@ import { drawBackground } from './scene';
 import { Splashes } from './splashes';
 import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
+import { drawRain, drawWorldSign } from './weather';
 
 /** Drawing sharper than this costs a lot on phones and is hard to notice. */
 const MAX_PIXEL_RATIO = 2;
@@ -47,6 +50,7 @@ export interface GameView {
   readonly collection: Collection;
   readonly progress: Progress;
   readonly notices: readonly Notice[];
+  readonly world: World;
   readonly canOpenMenu: boolean;
 }
 
@@ -60,6 +64,7 @@ export class Renderer {
   private nextLeap = 0;
   private wasBursting = false;
   private cardShown = false;
+  private lastWeather: Weather = 'clear';
   private lastKind: Phase['kind'] = 'idle';
   private lastBobber: Point = { x: 0, y: 0 };
   private lastTime = 0;
@@ -77,7 +82,9 @@ export class Renderer {
   draw(game: GameView, time: number, muted: boolean): void {
     const { brush, effects } = this;
     const { ctx } = brush;
-    const { phase, collection, progress } = game;
+    // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
+    if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
+    const { phase, collection, progress, world } = game;
     const [notice] = game.notices;
     const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
@@ -88,12 +95,12 @@ export class Renderer {
       this.splashes.clear();
       effects.clear();
       this.lastKind = phase.kind;
-      drawMenu(brush, phase, collection, progress, layout, time);
+      drawMenu(brush, phase, collection, progress, world, layout, time);
       if (notice) drawNotice(brush, notice, layout);
       return;
     }
 
-    const light = getDaylight(time, progress.place);
+    const light = getDaylight(world.clock, progress.place, world.rain);
     ctx.save();
     effects.applyShake(brush, layout, time, dt);
     drawBackground(brush, layout, light, time);
@@ -108,6 +115,7 @@ export class Renderer {
     this.react(phase, layout, bobber, time);
     this.splashes.draw(brush, dt, layout.waterY, layout.unit);
     this.tint(layout, light);
+    drawRain(brush, layout, light, time);
     drawNightLights(brush, layout, light, time);
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
@@ -123,7 +131,16 @@ export class Renderer {
     drawPrompt(brush, phase, layout);
     drawSoundButton(brush, muted, layout);
     drawWallet(brush, progress.coins, 82 * layout.unit, layout);
+    drawWorldSign(brush, world, progress.place, layout);
+    const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
+    drawHint(brush, phase, catches, layout);
     if (notice) drawNotice(brush, notice, layout);
+    if (world.weather !== this.lastWeather) {
+      this.lastWeather = world.weather;
+      const words = progress.place === 'ice' ? 'Heavy snow!' : "It's raining!";
+      const at = { x: layout.width / 2, y: layout.waterY - 130 * layout.unit };
+      if (world.weather === 'rain') effects.popup(words, at, RARITY_COLORS.rare);
+    }
     effects.draw(brush, layout, dt);
   }
 
