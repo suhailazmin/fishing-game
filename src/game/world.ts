@@ -25,6 +25,11 @@ export class World {
     return at < day ? 'dawn' : 'day';
   }
 
+  /** Everything that is true now, such as night and rain. */
+  get times(): BiteTime[] {
+    return this.weather === 'rain' ? [this.part, 'rain'] : [this.part];
+  }
+
   update(dt: number): void {
     this.clock += dt;
     this.weatherLeft -= dt;
@@ -39,7 +44,7 @@ export class World {
 
   /** Fish without `bites` can be caught at any time. */
   isBiting({ bites }: FishSpecies): boolean {
-    return !bites || bites.some((when: BiteTime) => when === this.part || when === this.weather);
+    return !bites || this.times.some((time) => bites.includes(time));
   }
 
   private pick([min, max]: Range): number {

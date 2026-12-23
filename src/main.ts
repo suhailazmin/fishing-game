@@ -112,7 +112,12 @@ window.addEventListener('storage', (event) => {
 });
 
 // The logo is a title screen: the first press starts the game and hides it.
-const hideLogo = () => document.querySelector('#logo')?.classList.add('gone');
+function hideLogo(): void {
+  const logo = document.querySelector('#logo');
+  // It fades out over the water, but must not cover a screen that just opened.
+  if (game.phase.kind === 'menu') logo?.remove();
+  else logo?.classList.add('gone');
+}
 window.addEventListener('pointerdown', hideLogo, { once: true });
 window.addEventListener('keydown', hideLogo, { once: true });
 

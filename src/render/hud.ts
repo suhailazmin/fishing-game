@@ -122,13 +122,12 @@ export function drawWallet(brush: Brush, coins: number, y: number, { unit }: Lay
 }
 
 /** A finished goal, sliding in below the message at the top. */
-export function drawNotice(brush: Brush, { goal, age }: Notice, { width, height, unit }: Layout): void {
+export function drawNotice(brush: Brush, { text: title, reward: coins, age }: Notice, { width, height, unit }: Layout): void {
   const { ctx } = brush;
   const slide = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, CONFIG.noticeTime - age) / 0.3);
   const isWide = width > height;
-  const title = `Goal done: ${goal.text}`;
   const size = 14 * unit;
-  const reward = `+${goal.reward}`;
+  const reward = `+${coins}`;
   const titleWidth = brush.measure(title, size, 700);
   const rewardWidth = brush.measure(reward, size, 700) + 24 * unit;
   const inner = isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);

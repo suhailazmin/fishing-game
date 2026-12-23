@@ -1,4 +1,4 @@
-import type { FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
+import type { Challenge, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -130,6 +130,35 @@ export const CONFIG = {
     { id: 'legendary-1', text: 'Catch a legendary fish', measure: 'legendary', target: 1, reward: 300 },
     { id: 'kinds-20', text: 'Find all 20 kinds of fish', measure: 'species', target: 20, reward: 1000 },
   ] satisfies Goal[] as Goal[],
+
+  /**
+   * Every day has one easy, one medium and one hard challenge, taken in turn from this list.
+   * Keep at least one of each level without a `fish`, for players with one place.
+   */
+  challenges: [
+    { id: 'any-5', text: 'Catch 5 fish', level: 'easy', measure: 'catch', target: 5, reward: 30 },
+    { id: 'great-4', text: 'Make 4 great casts', level: 'easy', measure: 'great-cast', target: 4, reward: 30 },
+    { id: 'evening-3', text: 'Catch 3 fish in the evening', level: 'easy', measure: 'catch', target: 3, reward: 30, during: 'evening' },
+    { id: 'small-3', text: 'Catch 3 common fish', level: 'easy', measure: 'catch', target: 3, reward: 30, rarities: ['common'] },
+    { id: 'day-3', text: 'Catch 3 fish in the day', level: 'easy', measure: 'catch', target: 3, reward: 30, during: 'day' },
+
+    { id: 'rain-3', text: 'Catch 3 fish in rain or snow', level: 'medium', measure: 'catch', target: 3, reward: 60, during: 'rain' },
+    { id: 'night-4', text: 'Catch 4 fish at night', level: 'medium', measure: 'catch', target: 4, reward: 60, during: 'night' },
+    { id: 'row-4', text: 'Catch 4 fish in a row', level: 'medium', measure: 'row', target: 4, reward: 60 },
+    { id: 'trout-2', text: 'Catch 2 Trout', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'trout' },
+    { id: 'dawn-2', text: 'Catch 2 fish at dawn', level: 'medium', measure: 'catch', target: 2, reward: 60, during: 'dawn' },
+    { id: 'catfish-2', text: 'Catch 2 Catfish', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'catfish' },
+    { id: 'parrotfish-2', text: 'Catch 2 Parrotfish', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'parrotfish' },
+    { id: 'char-2', text: 'Catch 2 Arctic Char', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'arctic-char' },
+
+    { id: 'pike-1', text: 'Catch a Pike', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'pike' },
+    { id: 'heavy-10', text: 'Catch a fish of 10 kg or more', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 10 },
+    { id: 'rare-2', text: 'Catch 2 rare fish or better', level: 'hard', measure: 'catch', target: 2, reward: 120, rarities: ['rare', 'epic', 'legendary'] },
+    { id: 'heavy-night', text: 'Catch a fish of 5 kg or more at night', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 5, during: 'night' },
+    { id: 'rare-rain', text: 'Catch a rare fish in rain or snow', level: 'hard', measure: 'catch', target: 1, reward: 120, rarities: ['rare', 'epic', 'legendary'], during: 'rain' },
+    { id: 'barracuda-1', text: 'Catch a Barracuda', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'barracuda' },
+    { id: 'wolffish-1', text: 'Catch a Wolffish', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'wolffish' },
+  ] satisfies Challenge[] as Challenge[],
 
   /** 1 makes all weights equally likely. Higher makes heavy fish less common. */
   weightCurve: { near: 2.4, far: 1.3 },

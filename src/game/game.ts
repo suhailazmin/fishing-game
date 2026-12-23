@@ -1,10 +1,11 @@
 import { CONFIG } from '../config';
 import { addCatch } from './collection';
+import { breakRow, countCatch, countGreatCast, localDate, refreshDaily } from './daily';
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { coinsFor, currentPlace, currentRod, newProgress } from './progress';
-import type { Collection, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen } from './types';
+import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen } from './types';
 import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
@@ -21,7 +22,9 @@ export class Game {
     public progress: Progress = newProgress(),
     private readonly onChange: () => void = () => {},
     private readonly random: Random = Math.random,
+    private readonly today: () => string = localDate,
   ) {
+    refreshDaily(progress, today());
     this.world = new World(progress.clock, random);
   }
 
@@ -44,6 +47,8 @@ export class Game {
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
     this.current = { kind: 'menu', screen, place: this.progress.place };
+    refreshDaily(this.progress, this.today());
+    if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
     this.finishChange();
   }
@@ -86,14 +91,22 @@ export class Game {
   /** Pays out any goals that are now done, then saves. */
   private finishChange(): void {
     const { collection, progress } = this;
-    const isDone = (goal: Notice['goal']) => goalProgress(goal, collection, progress) >= goal.target;
+    const isDone = (goal: Goal) => goalProgress(goal, collection, progress) >= goal.target;
     // Finishing a goal opens the next one, which may be done already.
     for (let goal = activeGoals(progress).find(isDone); goal; goal = activeGoals(progress).find(isDone)) {
       progress.goalsDone.push(goal.id);
-      progress.coins += goal.reward;
-      this.notices.push({ goal, age: 0 });
+      this.pay(`Goal done: ${goal.text}`, goal.reward);
     }
     this.save();
+  }
+
+  private pay(text: string, reward: number): void {
+    this.progress.coins += reward;
+    this.notices.push({ text, reward, age: 0 });
+  }
+
+  private payChallenges(done: Challenge[]): void {
+    for (const { text, reward } of done) this.pay(`Challenge done: ${text}`, reward);
   }
 
   private save(): void {
@@ -104,6 +117,7 @@ export class Game {
   private miss(reason: MissReason): void {
     this.current = { kind: 'missed', elapsed: 0, reason };
     this.progress.streak = 0;
+    breakRow(this.progress);
     this.save();
   }
 
@@ -123,6 +137,7 @@ export class Game {
           reeling: true,
           distance: phase.distance,
           fish: phase.fish,
+          times: phase.times,
           fight: startFight(phase.fish, phase.distance, this.random),
         };
         break;
@@ -184,6 +199,7 @@ export class Game {
           this.current = { kind: 'waiting', timeLeft, distance: phase.distance };
           if (phase.distance >= CONFIG.cast.greatPower) {
             this.progress.greatCasts += 1;
+            this.payChallenges(countGreatCast(this.progress));
             this.finishChange();
           }
         }
@@ -200,6 +216,7 @@ export class Game {
             hookWindow,
             distance: phase.distance,
             fish,
+            times: this.world.times,
           };
         }
         break;
@@ -217,6 +234,8 @@ export class Game {
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
           this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record };
+          // The time can change during a fight, so both the bite and the landing count.
+          this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));
           this.finishChange();
         } else if (result !== 'ongoing') {
           this.miss(result);
@@ -234,6 +253,7 @@ export class Game {
   }
 
   private startCharging(): void {
+    refreshDaily(this.progress, this.today());
     this.current = { kind: 'charging', elapsed: 0, power: 0 };
   }
 }

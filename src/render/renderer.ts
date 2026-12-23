@@ -127,7 +127,7 @@ export class Renderer {
     if (phase.kind === 'charging') drawPowerBar(brush, phase.power, layout);
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, layout);
     if (phase.kind === 'caught') this.drawCatch(phase.caught, phase.coins, phase.elapsed, layout, time);
-    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress), progress.rod, layout);
+    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, layout);
     drawPrompt(brush, phase, layout);
     drawSoundButton(brush, muted, layout);
     drawWallet(brush, progress.coins, 82 * layout.unit, layout);
@@ -144,13 +144,13 @@ export class Renderer {
     effects.draw(brush, layout, dt);
   }
 
-  /** Marks the shop or map when there is something new the player can buy. */
-  private menuDots({ coins, rods, places }: Progress): Record<Screen, boolean> {
+  /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */
+  private menuDots({ coins, rods, places, daily }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
     return {
       fish: false,
       shop: CONFIG.rods.some(({ id, price }) => price <= coins && !rods.includes(id)),
       map: CONFIG.places.some(({ id, price }) => price <= coins && !places.includes(id)),
-      goals: false,
+      goals: hasPlayed && !daily.seen,
     };
   }
 

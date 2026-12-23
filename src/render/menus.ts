@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { challengeOf } from '../game/daily';
 import { activeGoals, goalProgress } from '../game/goals';
 import type { Collection, CollectionEntry, FishSpecies, Goal, Phase, Place, Progress, RodSpec, Screen } from '../game/types';
 import type { World } from '../game/world';
@@ -6,7 +7,7 @@ import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
 import { drawCoins, drawRod, drawStars, drawWallet } from './hud';
-import { computeMenu, type Box, type Layout } from './layout';
+import { computeGoals, computeMenu, type Box, type Layout, type Point } from './layout';
 import { drawPreview } from './scene';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
@@ -169,32 +170,45 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
 }
 
 function drawGoalsScreen(brush: Brush, collection: Collection, progress: Progress, layout: Layout): void {
-  const { width, height, unit } = layout;
-  const goals = activeGoals(progress);
-  if (goals.length === 0) {
-    brush.text('All goals done!', width / 2, height / 2 - 12 * unit, 28 * unit, COLORS.textLight, 800);
-    brush.text('You are a true master of fishing.', width / 2, height / 2 + 20 * unit, 16 * unit, COLORS.textLight, 600);
-    return;
+  const { unit } = layout;
+  const { daily, goals } = computeGoals(layout);
+  const heading = (text: string, { x, y }: Point) => brush.text(text, x, y, 16 * unit, COLORS.textLight, 700);
+
+  heading('Today only', daily.heading);
+  progress.daily.tasks.forEach((task, i) => {
+    const challenge = challengeOf(task);
+    const box = daily.cards[i];
+    if (challenge && box) drawGoalCard(brush, challenge, task.count, box);
+  });
+
+  const open = activeGoals(progress);
+  heading(open.length > 0 ? 'Next goals' : 'All goals done!', goals.heading);
+  open.forEach((goal, i) => drawGoalCard(brush, goal, goalProgress(goal, collection, progress), goals.cards[i]!));
+  const [first] = goals.cards;
+  if (open.length === 0 && first) {
+    const middle = first.y + first.height / 2;
+    brush.text('You are a true master of fishing.', goals.heading.x, middle, 16 * unit, COLORS.textLight, 600);
   }
-  // Always the same card size, however many goals are left.
-  const { cards } = computeMenu(layout, 'goals', CONFIG.goalsShown);
-  goals.forEach((goal, i) => drawGoalCard(brush, goal, goalProgress(goal, collection, progress), cards[i]!));
 }
 
 /** Designed at 340 x 78 and scaled to fit. */
-function drawGoalCard(brush: Brush, goal: Goal, value: number, box: Box): void {
+function drawGoalCard(brush: Brush, goal: Pick<Goal, 'text' | 'target' | 'reward'>, value: number, box: Box): void {
   const scale = Math.min(box.width / 340, box.height / 78);
   const x = box.x + box.width / 2;
   const middle = box.y + box.height / 2;
-  drawCard(brush, box, scale, false);
+  const part = value / goal.target;
+  const isDone = part >= 1;
+  drawCard(brush, box, scale, isDone);
   brush.text(goal.text, x, middle - 19 * scale, 16 * scale, COLORS.text, 700);
   const bar = { x: x - 150 * scale, y: middle + 6 * scale, width: 216 * scale, height: 18 * scale };
   brush.rounded(bar.x, bar.y, bar.width, bar.height, bar.height / 2, COLORS.starEmpty);
-  const part = value / goal.target;
-  if (part > 0) brush.rounded(bar.x, bar.y, Math.max(bar.height, bar.width * part), bar.height, bar.height / 2, COLORS.barFull);
+  const fill = isDone ? COLORS.tensionSafe : COLORS.barFull;
+  if (part > 0) brush.rounded(bar.x, bar.y, Math.max(bar.height, bar.width * part), bar.height, bar.height / 2, fill);
   const shown = Number.isInteger(value) ? value : value.toFixed(1);
-  brush.text(`${shown} / ${goal.target}`, bar.x + bar.width / 2, bar.y + bar.height / 2, 12 * scale, COLORS.text, 700);
-  drawCoins(brush, `+${goal.reward}`, x + 112 * scale, bar.y + bar.height / 2, 16 * scale, COLORS.text);
+  const rowY = bar.y + bar.height / 2;
+  brush.text(`${shown} / ${goal.target}`, bar.x + bar.width / 2, rowY, 12 * scale, COLORS.text, 700);
+  if (isDone) brush.text('Done!', x + 112 * scale, rowY, 16 * scale, COLORS.praise, 800);
+  else drawCoins(brush, `+${goal.reward}`, x + 112 * scale, rowY, 16 * scale, COLORS.text);
 }
 
 /** A caught fish in colour with its numbers, or a dark silhouette if not caught yet. */

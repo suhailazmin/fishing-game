@@ -49,6 +49,36 @@ export interface Goal {
   reward: number;
 }
 
+/** A daily challenge. A catch counts when it fits everything that is filled in. */
+export interface Challenge {
+  id: string;
+  text: string;
+  level: 'easy' | 'medium' | 'hard';
+  /** 'row' starts again when a fish gets away. */
+  measure: 'catch' | 'row' | 'great-cast';
+  target: number;
+  /** Coins paid when it is done. */
+  reward: number;
+  fish?: string;
+  rarities?: Rarity[];
+  minWeight?: number;
+  during?: BiteTime;
+}
+
+export interface DailyTask {
+  /** Id of the challenge. */
+  id: string;
+  count: number;
+}
+
+export interface Daily {
+  /** The day these are for, like 2026-12-31. */
+  date: string;
+  /** The player has opened the Goals screen since they started. */
+  seen: boolean;
+  tasks: DailyTask[];
+}
+
 /** Everything the player has earned, apart from the fish collection. */
 export interface Progress {
   coins: number;
@@ -58,6 +88,7 @@ export interface Progress {
   places: PlaceId[];
   place: PlaceId;
   goalsDone: string[];
+  daily: Daily;
   /** Time of day to continue from, in seconds. */
   clock: number;
   greatCasts: number;
@@ -66,9 +97,10 @@ export interface Progress {
   bestStreak: number;
 }
 
-/** A finished goal, shown on screen for a moment. */
+/** A finished goal or challenge, shown on screen for a moment. */
 export interface Notice {
-  goal: Goal;
+  text: string;
+  reward: number;
   age: number;
 }
 
@@ -131,14 +163,15 @@ export interface Fight {
 /**
  * The game is always in exactly one phase.
  * `distance` is how far the bobber went, from 0 (nearest) to 1 (farthest).
+ * `times` is the time of day and weather when the fish bit.
  */
 export type Phase =
   | { kind: 'idle' }
   | { kind: 'charging'; elapsed: number; power: number }
   | { kind: 'casting'; elapsed: number; duration: number; distance: number }
   | { kind: 'waiting'; timeLeft: number; distance: number }
-  | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish }
-  | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; fight: Fight }
+  | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
+  | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord }
   /** `place` is the page shown on the fish screen. */
   | { kind: 'menu'; screen: Screen; place: PlaceId }

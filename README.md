@@ -9,6 +9,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 20 kinds of fish to find, from Sardine to Greenland Shark
 - 3 places to fish: Pine Lake, Palm Reef and Frost Bay
 - 4 rods to use, and 18 goals to finish
+- 3 new challenges every day, for bonus coins
 - Day, night, rain and snow. Some fish only bite at certain times.
 
 ## How to play
@@ -54,18 +55,18 @@ Then open the address it shows, usually http://localhost:5173.
 
 ## The code
 
-It is written in TypeScript and drawn on an HTML canvas, with Vite as the build tool. There is no game engine. Apart from the logo and tab icon, all art and sound is made in code.
+It is written in TypeScript and drawn on an HTML canvas, with Vite as the build tool. There is no game engine. Apart from the pictures in `public/`, all art and sound is made in code.
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, places, goals and all balance settings |
+| `src/config.ts` | Fish, rods, places, goals, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/audio/` | Sound effects |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/main.ts` | Connects the parts and runs the game |
-| `public/` | The logo and the tab icon |
+| `public/` | The logo, the tab icon and the picture for shared links |
 
 To change how the game feels, start with `src/config.ts`.
 

@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { newProgress } from './game/progress';
-import type { Collection, CollectionEntry, Progress } from './game/types';
+import type { Collection, CollectionEntry, Daily, Progress } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -52,6 +52,17 @@ function ownedFrom<Id extends string>(saved: unknown, options: { id: Id }[]): Id
   return options.filter(({ id }, i) => i === 0 || list.includes(id)).map(({ id }) => id);
 }
 
+/** Returns null if anything is damaged, and the game then starts today's challenges again. */
+function dailyFrom(saved: unknown): Daily | null {
+  if (!isObject(saved) || typeof saved.date !== 'string' || !Array.isArray(saved.tasks)) return null;
+  const tasks = saved.tasks.flatMap((task: unknown) => {
+    if (!isObject(task) || !Number.isSafeInteger(task.count) || (task.count as number) < 0) return [];
+    const challenge = CONFIG.challenges.find(({ id }) => id === task.id);
+    return challenge ? [{ id: challenge.id, count: Math.min(challenge.target, task.count as number) }] : [];
+  });
+  return tasks.length === saved.tasks.length ? { date: saved.date, seen: saved.seen === true, tasks } : null;
+}
+
 /** Reads coins, rods, places and goals. Anything damaged falls back to a fresh start. */
 export function loadProgress(): Progress {
   const progress = newProgress();
@@ -67,6 +78,7 @@ export function loadProgress(): Progress {
     progress.places = ownedFrom(saved.places, CONFIG.places);
     progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
     progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
+    progress.daily = dailyFrom(saved.daily) ?? progress.daily;
     const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
     progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
   } catch (error) {

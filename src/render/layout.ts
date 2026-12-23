@@ -139,6 +139,44 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   };
 }
 
+export interface GoalSection {
+  /** Middle of the heading. */
+  heading: Point;
+  cards: Box[];
+}
+
+/** Today's challenges and the goals: side by side on wide screens, one above the other on tall ones. */
+export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalSection } {
+  const { width, height, unit } = layout;
+  const isWide = width > height;
+  const gap = 10 * unit;
+  const headingHeight = 30 * unit;
+  const top = 50 * unit;
+  const spaceHeight = computeMenu(layout, 'goals', 1).close.y - gap - top;
+  const columns = isWide ? 2 : 1;
+  const count = CONFIG.goalsShown;
+  const cardWidth = Math.min(380 * unit, (width - gap * (columns + 1)) / columns);
+  const room = (isWide ? spaceHeight : (spaceHeight - gap) / 2) - headingHeight;
+  const cardHeight = Math.min(84 * unit, (room - gap * (count - 1)) / count);
+  const sectionHeight = headingHeight + cardHeight * count + gap * (count - 1);
+  const totalHeight = isWide ? sectionHeight : sectionHeight * 2 + gap;
+  const left = (width - cardWidth * columns - gap * (columns - 1)) / 2;
+  const start = top + (spaceHeight - totalHeight) / 2;
+  const section = (x: number, y: number): GoalSection => ({
+    heading: { x: x + cardWidth / 2, y: y + headingHeight / 2 },
+    cards: Array.from({ length: count }, (_, i) => ({
+      x,
+      y: y + headingHeight + i * (cardHeight + gap),
+      width: cardWidth,
+      height: cardHeight,
+    })),
+  });
+  return {
+    daily: section(left, start),
+    goals: isWide ? section(left + cardWidth + gap, start) : section(left, start + sectionHeight + gap),
+  };
+}
+
 /** What the player can press on a screen. */
 export type MenuTarget =
   | { kind: 'close' }
