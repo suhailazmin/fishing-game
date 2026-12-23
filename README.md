@@ -1,4 +1,6 @@
-# Fishing Game
+# Fishing Life
+
+<img src="public/logo.webp" alt="Fishing Life logo" width="480">
 
 A 2D fishing game that runs in the browser, on a computer or a phone.
 
@@ -52,7 +54,7 @@ Then open the address it shows, usually http://localhost:5173.
 
 ## The code
 
-It is written in TypeScript and drawn on an HTML canvas, with Vite as the build tool. There is no game engine. All art and sound is made in code, so there are no image or audio files.
+It is written in TypeScript and drawn on an HTML canvas, with Vite as the build tool. There is no game engine. Apart from the logo and tab icon, all art and sound is made in code.
 
 | Path | What is inside |
 | --- | --- |
@@ -63,6 +65,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/main.ts` | Connects the parts and runs the game |
+| `public/` | The logo and the tab icon |
 
 To change how the game feels, start with `src/config.ts`.
 

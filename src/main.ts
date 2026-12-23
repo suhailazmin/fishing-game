@@ -111,6 +111,11 @@ window.addEventListener('storage', (event) => {
   if (event.key === PROGRESS_KEY || event.key === null) game.progress = loadProgress();
 });
 
+// The logo is a title screen: the first press starts the game and hides it.
+const hideLogo = () => document.querySelector('#logo')?.classList.add('gone');
+window.addEventListener('pointerdown', hideLogo, { once: true });
+window.addEventListener('keydown', hideLogo, { once: true });
+
 let last = performance.now();
 function frame(now: number): void {
   const dt = Math.min(MAX_STEP, Math.max(0, (now - last) / 1000));

@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Fishing Game</title>
-    <link rel="icon" href="data:," />
+    <title>Fishing Life</title>
+    <meta name="description" content="Fishing Life, a 2D fishing game to play in your browser." />
+    <link rel="icon" type="image/png" href="/icon.png" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe5e8; }
       canvas {
@@ -18,10 +19,28 @@
         -webkit-user-select: none;
         -webkit-touch-callout: none;
       }
+      /* The title over the opening scene. It goes away on the first press. */
+      #logo {
+        position: fixed;
+        top: 17vh;
+        left: 50%;
+        width: auto;
+        height: auto;
+        max-width: min(90vw, 560px);
+        max-height: 40vh;
+        transform: translateX(-50%);
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: opacity 0.35s, transform 0.35s;
+      }
+      #logo.gone { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+      @media (orientation: landscape) { #logo { top: 14.5vh; } }
     </style>
   </head>
   <body>
-    <canvas id="game" role="img" aria-label="Fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
+    <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
+    <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
