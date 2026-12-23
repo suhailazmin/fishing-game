@@ -228,8 +228,9 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const { progress, rod, world, random } = this;
-          const fish = rollFish(phase.distance, currentPlace(progress).id, rod, currentBait(progress), world, random);
+          const { collection, progress, rod, world, random } = this;
+          const place = currentPlace(progress).id;
+          const fish = rollFish(phase.distance, place, rod, currentBait(progress), world, collection, random);
           useBait(progress);
           this.save();
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];

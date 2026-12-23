@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity, Screen } from '../game/types';
+import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity, Screen, SoundMode } from '../game/types';
 import type { Brush } from './brush';
 import { drawFish } from './fishArt';
 import type { Box, Layout } from './layout';
@@ -7,6 +7,7 @@ import { COLORS, RARITY_COLORS, RARITY_STARS, ROD_LOOKS } from './theme';
 
 const CATCH_MESSAGES: Record<CatchRecord, string> = {
   'new-species': 'New fish! Press to continue',
+  trophy: 'Trophy fish! Press to continue',
   'new-heaviest': 'New heaviest! Press to continue',
   none: 'You caught a fish! Press to continue',
 };
@@ -327,6 +328,43 @@ export function drawStars(brush: Brush, rarity: Rarity, x: number, y: number, si
   }
 }
 
+/** A gold cup for a trophy fish, or a faint one for a trophy still to win. `size` is its height. */
+export function drawTrophy(brush: Brush, x: number, y: number, size: number, isWon = true): void {
+  const color = isWon ? COLORS.trophy : COLORS.trophyEmpty;
+  const s = size / 20;
+  const { ctx } = brush;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  // The bowl, the stem and the foot are one shape, so a faint cup has no darker overlaps.
+  ctx.moveTo(-6, -10);
+  ctx.lineTo(6, -10);
+  ctx.bezierCurveTo(6, -2, 4, 2, 1.4, 3);
+  ctx.lineTo(1.4, 6.5);
+  ctx.lineTo(5, 7.5);
+  ctx.lineTo(5, 10);
+  ctx.lineTo(-5, 10);
+  ctx.lineTo(-5, 7.5);
+  ctx.lineTo(-1.4, 6.5);
+  ctx.lineTo(-1.4, 3);
+  ctx.bezierCurveTo(-4, 2, -6, -2, -6, -10);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 6.8, -8);
+    ctx.bezierCurveTo(side * 11, -8, side * 10, -1.5, side * 5.6, -1);
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (!isWon) return;
+  brush.rounded(x - 5 * s, y + 8.6 * s, 10 * s, 1.4 * s, 0.5 * s, COLORS.trophyShade);
+  brush.polygon(starPoints(x, y - 4.4 * s, 3.4 * s), COLORS.panel);
+}
+
 /** Slowly turning beams behind the catch card. Rarer fish shine more. */
 function drawRays(brush: Brush, rarity: Rarity, time: number, unit: number): void {
   const { ctx } = brush;
@@ -348,7 +386,7 @@ function drawRays(brush: Brush, rarity: Rarity, time: number, unit: number): voi
 /** Pops in when the fish is landed. `age` is seconds since then. */
 export function drawCatchCard(
   brush: Brush,
-  { species, weight }: CaughtFish,
+  { species, weight, isTrophy }: CaughtFish,
   coins: number,
   age: number,
   time: number,
@@ -357,14 +395,14 @@ export function drawCatchCard(
   const { ctx } = brush;
   const w = 250 * unit;
   const h = 206 * unit;
-  const color = RARITY_COLORS[species.rarity];
+  const color = isTrophy ? COLORS.trophy : RARITY_COLORS[species.rarity];
   const grow = Math.min(1, age / 0.25);
   const scale = 1 - (1 - grow) ** 3 + Math.sin(grow * Math.PI) * 0.06;
 
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
-  drawRays(brush, species.rarity, time, unit);
+  drawRays(brush, isTrophy ? 'legendary' : species.rarity, time, unit);
   const top = -h / 2;
   brush.rounded(-w / 2 - 4 * unit, top - 4 * unit, w + 8 * unit, h + 8 * unit, 20 * unit, color);
   brush.rounded(-w / 2, top, w, h, 16 * unit);
@@ -390,19 +428,31 @@ export function drawCatchCard(
   brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);
   drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
   drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit);
-  brush.text(species.rarity.toUpperCase(), 0, top + 190 * unit, 12 * unit, color, 800);
+  const rank = isTrophy ? `TROPHY · ${species.rarity.toUpperCase()}` : species.rarity.toUpperCase();
+  brush.text(rank, 0, top + 190 * unit, 12 * unit, RARITY_COLORS[species.rarity], 800);
+  if (isTrophy) drawTrophy(brush, w / 2 - 28 * unit, top + 29 * unit, 30 * unit);
   ctx.restore();
 }
 
-export function drawSoundButton(brush: Brush, muted: boolean, { soundButton: box }: Layout): void {
+/** A speaker with waves, a buzzing phone, or a speaker with a cross. */
+export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: box }: Layout): void {
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   brush.circle(x, y, 18, COLORS.glass);
+  if (mode === 'vibrate') {
+    brush.rounded(x - 5, y - 9, 10, 18, 2.5, COLORS.textLight);
+    brush.rounded(x - 3, y - 6.5, 6, 11, 1, COLORS.text);
+    for (const side of [-1, 1]) {
+      brush.line({ x: x + side * 8.5, y: y - 5 }, { x: x + side * 8.5, y: y + 5 }, 2, COLORS.textLight);
+      brush.line({ x: x + side * 12, y: y - 2.5 }, { x: x + side * 12, y: y + 2.5 }, 2, COLORS.textLight);
+    }
+    return;
+  }
   const speaker: [number, number][] = [
     [x - 9, y - 3], [x - 5, y - 3], [x, y - 8], [x, y + 8], [x - 5, y + 3], [x - 9, y + 3],
   ];
   brush.polygon(speaker, COLORS.textLight);
-  if (muted) {
+  if (mode === 'silent') {
     brush.line({ x: x + 4, y: y - 4 }, { x: x + 11, y: y + 4 }, 2, COLORS.textLight);
     brush.line({ x: x + 11, y: y - 4 }, { x: x + 4, y: y + 4 }, 2, COLORS.textLight);
   } else {

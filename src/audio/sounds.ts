@@ -81,10 +81,11 @@ export class Sounds {
         this.wasBursting = false;
         this.splash(0.7);
         synth.tone({ from: 190, to: 70, length: 0.22, volume: 0.6 });
+        if (phase.fish.isTrophy) this.playTrophyHooked();
         break;
       case 'caught':
         this.splash(0.9);
-        this.playFanfare(phase.caught.species.rarity);
+        this.playFanfare(phase.caught.isTrophy ? 'legendary' : phase.caught.species.rarity);
         break;
       case 'missed':
         this.playMiss(phase.reason);
@@ -124,6 +125,13 @@ export class Sounds {
     this.lastMove = fight.move;
     if (fight.bursting && !this.wasBursting) this.splash(0.3 + fight.burstStrength * 0.6);
     this.wasBursting = fight.bursting;
+  }
+
+  /** A deep, rising call: something big is on the hook. */
+  private playTrophyHooked(): void {
+    [196, 294, 392, 587].forEach((note, i) => {
+      this.synth.tone({ from: note, length: 0.3, volume: 0.24, shape: 'triangle', delay: 0.12 + i * 0.12 });
+    });
   }
 
   private playFanfare(rarity: Rarity): void {

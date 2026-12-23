@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { sizeOf } from './fish';
 import type { Bait, CaughtFish, Place, PlaceId, Progress, RodSpec } from './types';
 
 const [firstRod] = CONFIG.rods;
@@ -44,8 +45,10 @@ const findPlace = (id: PlaceId): Place => CONFIG.places.find((place) => place.id
 export const currentPlace = (progress: Progress): Place => findPlace(progress.place);
 
 /** What a fish sells for. Rare and heavy fish are worth more, and so are far-away places. */
-export function coinsFor({ species, weight }: CaughtFish): number {
-  const size = (weight - species.weightMin) / (species.weightMax - species.weightMin);
+export function coinsFor(fish: CaughtFish): number {
+  const { species, isTrophy } = fish;
   const { rarityValue, heavyBonus } = CONFIG.coins;
-  return Math.round(rarityValue[species.rarity] * (1 + size * heavyBonus) * findPlace(species.place).coinBonus);
+  const trophyBonus = isTrophy ? CONFIG.trophy.coins : 1;
+  const value = rarityValue[species.rarity] * (1 + sizeOf(fish) * heavyBonus) * trophyBonus;
+  return Math.round(value * findPlace(species.place).coinBonus);
 }

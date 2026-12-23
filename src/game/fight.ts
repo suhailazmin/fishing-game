@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { Random } from './fish';
+import { sizeOf, type Random } from './fish';
 import type { CaughtFish, Fight, FightMove, Range, RodSpec } from './types';
 
 export type FightResult = 'ongoing' | 'landed' | 'snapped' | 'slipped';
@@ -77,14 +77,14 @@ export function updateFight(
   dt: number,
   random: Random,
 ): FightResult {
-  const { reel, moves } = CONFIG;
-  const { species, weight } = fish;
+  const { reel, moves, trophy } = CONFIG;
+  const { species, isTrophy } = fish;
   const style = species.fight;
   fight.elapsed += dt;
   fight.sincePress += dt;
   fight.sinceYank += dt;
 
-  updateMove(fight, species.moves ?? [], dt, random);
+  updateMove(fight, species.moves ?? (isTrophy ? trophy.moves : []), dt, random);
   const move = activeMove(fight);
 
   // Fish switch between calm moments and bursts. The style decides how long and how strong.
@@ -97,11 +97,16 @@ export function updateFight(
     fight.burstStrength = pick(style.burstPull, random);
   }
 
-  const size = (weight - species.weightMin) / (species.weightMax - species.weightMin);
-  fight.tired = Math.min(1, fight.tired + dt / style.tireTime);
-  const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + size * reel.heavyBonus) * rod.pull;
+  const tireTime = style.tireTime * (isTrophy ? trophy.stamina : 1);
+  fight.tired = Math.min(1, fight.tired + dt / tireTime);
+  const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + sizeOf(fish) * reel.heavyBonus) * rod.pull;
+  const trophyPull = species.moves ? trophy.extraPullWithMoves : trophy.extraPull;
+  const steadyPull = style.steadyPull + (isTrophy ? trophyPull : 0);
   const extraPull = move ? moves[move].pull : fight.bursting ? fight.burstStrength : 0;
-  const targetPull = move === 'jump' ? extraPull : (style.steadyPull + extraPull) * strength;
+  const fishPull = (steadyPull + extraPull) * strength;
+  // A dash is meant to be too strong, because the answer is to let go.
+  const strongest = isTrophy && move !== 'dash' ? trophy.maxPull : Infinity;
+  const targetPull = move === 'jump' ? extraPull : Math.min(fishPull, strongest);
   const pullStep = (move ? moves.ramp : reel.pullRamp) * dt;
   fight.pull += clamp(targetPull - fight.pull, -pullStep, pullStep);
 

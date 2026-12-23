@@ -8,7 +8,8 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 - 20 kinds of fish to find, from Sardine to Greenland Shark
 - 3 places to fish: Pine Lake, Palm Reef and Frost Bay
-- 4 rods to use, and 18 goals to finish
+- Trophy fish: giants that fight harder and pay more. Can you get all 20?
+- 4 rods to use, and 21 goals to finish
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
 - Day, night, rain and snow. Some fish only bite at certain times.
@@ -31,6 +32,8 @@ Many fish have special moves. A message warns you just before each one:
 
 Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Fish screen shows when each fish bites, in green if it is biting now.
 
+**Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold on the Fish screen.
+
 ### Controls
 
 | Action | Control |
@@ -41,9 +44,9 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 | Map | P |
 | Goals | G |
 | Close a screen | Esc |
-| Sound on or off | M |
+| Sound | M |
 
-Every screen also has a button. Progress is saved in your browser, so it does not move to other devices.
+Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser, so it does not move to other devices.
 
 ## Install it like an app
 
@@ -81,7 +84,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/config.ts` | Fish, rods, bait, places, goals, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
-| `src/audio/` | Sound effects |
+| `src/audio/` | Sound effects and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/install.ts` | The install button and offline play |

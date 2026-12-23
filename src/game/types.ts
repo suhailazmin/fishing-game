@@ -53,12 +53,14 @@ export interface Bait {
   luck: number;
   /** Higher makes heavy fish more common. */
   size: number;
+  /** Trophy fish bite this many times more often. */
+  trophy: number;
   /** Fish bite at any time of day and in any weather. */
   anyTime: boolean;
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
-export type GoalMeasure = Rarity | 'species' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'places';
+export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'places';
 
 export interface Goal {
   id: string;
@@ -155,17 +157,24 @@ export type MissReason = 'early' | 'late' | 'snapped' | 'slipped';
 export interface CaughtFish {
   species: FishSpecies;
   weight: number;
+  /** A giant, heavier than its species normally gets. */
+  isTrophy: boolean;
 }
 
 export interface CollectionEntry {
   count: number;
   heaviest: number;
+  /** How many of them were trophy fish. */
+  trophies: number;
 }
+
+/** How the phone answers the player. 'vibrate' is for a phone on silent. */
+export type SoundMode = 'sound' | 'vibrate' | 'silent';
 
 /** Caught species by fish id. Species not caught yet are missing. */
 export type Collection = Map<string, CollectionEntry>;
 
-export type CatchRecord = 'new-species' | 'new-heaviest' | 'none';
+export type CatchRecord = 'new-species' | 'trophy' | 'new-heaviest' | 'none';
 
 export interface Fight {
   elapsed: number;

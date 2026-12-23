@@ -16,6 +16,8 @@ export function goalProgress({ measure, target }: Goal, collection: Collection, 
     switch (measure) {
       case 'species':
         return collection.size;
+      case 'trophies':
+        return [...collection.values()].filter((entry) => entry.trophies > 0).length;
       case 'heaviest':
         return Math.max(0, ...[...collection.values()].map((entry) => entry.heaviest));
       case 'great-casts':

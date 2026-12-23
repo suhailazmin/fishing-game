@@ -27,10 +27,6 @@ export class Synth {
 
   constructor(private muted: boolean) {}
 
-  get isMuted(): boolean {
-    return this.muted;
-  }
-
   /** Browsers only allow sound after a press, so this must run from one. */
   unlock(): void {
     if (!this.context) this.start();

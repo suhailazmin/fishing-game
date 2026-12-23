@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { newProgress } from './game/progress';
-import type { Collection, CollectionEntry, Daily, Progress } from './game/types';
+import type { Collection, CollectionEntry, Daily, Progress, SoundMode } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -8,7 +8,9 @@ const VERSION = 1;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-function isEntry(value: unknown): value is CollectionEntry {
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+function isEntry(value: unknown): value is Omit<CollectionEntry, 'trophies'> {
   return (
     isObject(value) &&
     Number.isInteger(value.count) &&
@@ -26,7 +28,10 @@ export function loadCollection(): Collection {
     if (!isObject(saved) || !isObject(saved.fish)) return collection;
     for (const { id } of CONFIG.fish) {
       const entry = saved.fish[id];
-      if (isEntry(entry)) collection.set(id, { count: entry.count, heaviest: entry.heaviest });
+      if (!isEntry(entry)) continue;
+      // Saves from before trophy fish existed have no number for them.
+      const trophies = 'trophies' in entry && isCount(entry.trophies) ? Math.min(entry.count, entry.trophies) : 0;
+      collection.set(id, { count: entry.count, heaviest: entry.heaviest, trophies });
     }
   } catch (error) {
     console.warn('Could not read the saved collection, starting empty.', error);
@@ -101,19 +106,23 @@ export function saveProgress(progress: Progress): void {
   }
 }
 
-const MUTED_KEY = 'fishing-game.muted';
+/** The name and the yes / no are from when there was only sound to switch off. */
+const SOUND_KEY = 'fishing-game.muted';
+const SOUND_WORDS: Record<SoundMode, string> = { sound: 'no', vibrate: 'vibrate', silent: 'yes' };
 
-export function loadMuted(): boolean {
+export function loadSoundMode(): SoundMode {
   try {
-    return localStorage.getItem(MUTED_KEY) === 'yes';
+    const saved = localStorage.getItem(SOUND_KEY);
+    if (saved === SOUND_WORDS.vibrate) return 'vibrate';
+    return saved === SOUND_WORDS.silent ? 'silent' : 'sound';
   } catch {
-    return false;
+    return 'sound';
   }
 }
 
-export function saveMuted(muted: boolean): void {
+export function saveSoundMode(mode: SoundMode): void {
   try {
-    localStorage.setItem(MUTED_KEY, muted ? 'yes' : 'no');
+    localStorage.setItem(SOUND_KEY, SOUND_WORDS[mode]);
   } catch {
     // Not saved, so the choice only lasts until the page is reloaded.
   }

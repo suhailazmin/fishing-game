@@ -1,11 +1,11 @@
 import { CONFIG } from '../config';
-import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen, Weather } from '../game/types';
+import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen, SoundMode, Weather } from '../game/types';
 import type { World } from '../game/world';
 import { activeMove } from '../game/fight';
 import { baitLeft } from '../game/progress';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
-import { css, getDaylight, mix, type Daylight } from './daylight';
+import { css, getDaylight, mix, type Daylight, type Rgb } from './daylight';
 import { drawDock, drawNightLights } from './dock';
 import { Effects } from './effects';
 import { drawFish } from './fishArt';
@@ -41,6 +41,10 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Seconds a caught fish takes to fly from the water to its card. */
 const FLY_TIME = 0.5;
+
+/** Trophy fish look this many times longer in the water, with a golden shadow. */
+const TROPHY_LENGTH = 1.35;
+const TROPHY_GLOW: Rgb = [214, 158, 44];
 
 const MISS_WORDS: Partial<Record<MissReason, string>> = { snapped: 'SNAP!', slipped: 'Slipped off!' };
 
@@ -78,7 +82,7 @@ export class Renderer {
   }
 
   /** `time` is seconds since the page opened, used for movement. */
-  draw(game: GameView, time: number, muted: boolean): void {
+  draw(game: GameView, time: number, soundMode: SoundMode): void {
     const { brush, effects } = this;
     const { ctx } = brush;
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
@@ -128,7 +132,7 @@ export class Renderer {
     if (phase.kind === 'caught') this.drawCatch(phase.caught, phase.coins, phase.elapsed, layout, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, layout);
     drawPrompt(brush, phase, layout);
-    drawSoundButton(brush, muted, layout);
+    drawSoundButton(brush, soundMode, layout);
     drawWallet(brush, progress.coins, 82 * layout.unit, layout);
     drawWorldSign(brush, world, progress.place, layout);
     const left = baitLeft(progress, progress.bait);
@@ -181,8 +185,8 @@ export class Renderer {
     }
     if (!this.cardShown) {
       this.cardShown = true;
-      const stars = RARITY_STARS[species.rarity];
-      const colors = [RARITY_COLORS[species.rarity], COLORS.star, COLORS.bobber, COLORS.foam];
+      const stars = RARITY_STARS[caught.isTrophy ? 'legendary' : species.rarity];
+      const colors = [caught.isTrophy ? COLORS.trophy : RARITY_COLORS[species.rarity], COLORS.star, COLORS.bobber, COLORS.foam];
       this.effects.burst(middle, 14 + stars * 16, unit, colors);
       this.effects.shake(0.25 + stars * 0.1);
     }
@@ -284,7 +288,8 @@ export class Renderer {
         sag = (1 - fight.tension) * 35 * unit;
         if (isTooTight(fight)) lineColor = COLORS.alert;
         // Heavier fish cast a bigger shadow: a small hint about what is on the hook.
-        const length = (52 + 14 * Math.log10(fish.weight / 0.05)) * unit;
+        const normal = (52 + 14 * Math.log10(fish.weight / 0.05)) * unit;
+        const length = fish.isTrophy ? normal * TROPHY_LENGTH : normal;
         const move = activeMove(fight);
         if (move === 'jump' && fight.move) {
           const inAir = 1 - fight.move.timeLeft / CONFIG.moves.jump.time;
@@ -306,7 +311,7 @@ export class Renderer {
           x: mouth.x - (Math.cos(heading) * length) / 2,
           y: mouth.y - (Math.sin(heading) * length) / 2,
           length,
-          silhouette: css(mix(light.waterDeep, [10, 30, 45], 0.45)),
+          silhouette: css(mix(light.waterDeep, fish.isTrophy ? TROPHY_GLOW : [10, 30, 45], 0.45)),
           reveal: 0.25,
           swish: Math.sin(time * (6 + pull * 30)),
           heading,
@@ -383,7 +388,8 @@ export class Renderer {
       }
       if (phase.kind === 'bite') effects.shake(0.3);
       if (phase.kind === 'reeling') {
-        effects.popup('Hooked!', above(bobber), COLORS.alert);
+        if (phase.fish.isTrophy) effects.popup('Trophy fish!', above(bobber), COLORS.trophy);
+        else effects.popup('Hooked!', above(bobber), COLORS.alert);
         effects.shake(0.6);
       }
       if (phase.kind === 'missed') {

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { World } from './world';
-import type { Bait, CaughtFish, FishSpecies, PlaceId, Rarity, RodSpec } from './types';
+import type { Bait, CaughtFish, Collection, FishSpecies, PlaceId, Rarity, RodSpec } from './types';
 
 /** Returns a number from 0 up to (not including) 1, like Math.random. */
 export type Random = () => number;
@@ -42,18 +42,29 @@ function pickSpecies(
   return species;
 }
 
-/** Longer casts (`castDistance` nearer 1), luckier rods and bait give better odds. */
+/** How big a fish is for its species: 0 is the lightest and 1 the heaviest. Trophies count as 1. */
+export const sizeOf = ({ species, weight }: CaughtFish): number =>
+  Math.min(1, (weight - species.weightMin) / (species.weightMax - species.weightMin));
+
+/** Longer casts (`castDistance` nearer 1), luckier rods and bait give better odds. `collection` decides which fish can be trophies. */
 export function rollFish(
   castDistance: number,
   place: PlaceId,
   rod: RodSpec,
   bait: Bait,
   world: World,
+  collection: Collection,
   random: Random,
 ): CaughtFish {
   const species = pickSpecies(castDistance, place, rod.luck * bait.luck, bait.anyTime, world, random);
+  const entry = collection.get(species.id);
+  const { firstChance, nextChance, weight: heavier } = CONFIG.trophy;
+  const trophyChance = entry ? (entry.trophies > 0 ? nextChance : firstChance) * bait.trophy : 0;
+  const isTrophy = random() < trophyChance;
   const curve = lerp(CONFIG.weightCurve.near, CONFIG.weightCurve.far, castDistance);
   const size = random() ** (curve / bait.size);
-  const weight = species.weightMin + (species.weightMax - species.weightMin) * size;
-  return { species, weight: Math.round(weight * 100) / 100 };
+  const weight = isTrophy
+    ? species.weightMax * lerp(heavier[0], heavier[1], size)
+    : lerp(species.weightMin, species.weightMax, size);
+  return { species, weight: Math.round(weight * 100) / 100, isTrophy };
 }

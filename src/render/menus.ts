@@ -7,7 +7,7 @@ import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
-import { drawBait, drawCoins, drawRod, drawStars, drawWallet } from './hud';
+import { drawBait, drawCoins, drawRod, drawStars, drawTrophy, drawWallet } from './hud';
 import { computeGoals, computeMenu, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawPreview } from './scene';
 import { COLORS, RARITY_COLORS } from './theme';
@@ -263,7 +263,8 @@ function drawSlot(
   const border = 2 * scale;
   if (entry) {
     const { x: bx, y: by, width: w, height: h } = box;
-    brush.rounded(bx - border, by - border, w + border * 2, h + border * 2, 13 * scale, color);
+    const edge = entry.trophies > 0 ? COLORS.trophy : color;
+    brush.rounded(bx - border, by - border, w + border * 2, h + border * 2, 13 * scale, edge);
   }
   brush.rounded(box.x, box.y, box.width, box.height, 11 * scale, entry ? COLORS.panel : COLORS.slotEmpty);
   const pad = 5 * scale;
@@ -278,6 +279,9 @@ function drawSlot(
     silhouette: entry ? undefined : COLORS.silhouette,
     swish: entry ? Math.sin(time * 4) : 0,
   });
+  if (entry) {
+    drawTrophy(brush, box.x + box.width - pad - 12 * scale, box.y + pad + 12 * scale, 16 * scale, entry.trophies > 0);
+  }
 
   line(entry ? species.name : '???', 13, 16, COLORS.text, 800);
   drawStars(brush, species.rarity, x, textTop + 29 * scale, 4.2 * scale);

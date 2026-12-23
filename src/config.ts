@@ -1,4 +1,4 @@
-import type { Bait, Challenge, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
+import type { Bait, Challenge, FightMove, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -89,6 +89,26 @@ export const CONFIG = {
     rallyRun: 1.6,
   },
 
+  /** Giant fish that bite now and then, but only of a species the player has caught before. */
+  trophy: {
+    /** Chance of a trophy at each bite: the first one of a species, and after that. */
+    firstChance: 0.12,
+    nextChance: 0.05,
+    /** Times the normal heaviest weight. */
+    weight: [1.25, 1.6] as Range,
+    /** Added to its steady pull. Species with special moves are hard already, so they get less. */
+    extraPull: 0.08,
+    extraPullWithMoves: 0.02,
+    /** Its pull can never get stronger than this, so letting go always helps. */
+    maxPull: 0.6,
+    /** Takes this many times longer to tire. */
+    stamina: 1.5,
+    /** Special moves for trophies of a species that has none. */
+    moves: ['dash', 'rally'] as FightMove[],
+    /** Sells for this many times the heaviest normal fish. */
+    coins: 2,
+  },
+
   sound: {
     /** Overall loudness, from 0 to 1. */
     volume: 0.5,
@@ -126,10 +146,10 @@ export const CONFIG = {
   baitPack: 5,
   /** The first bait is free and never runs out. */
   baits: [
-    { id: 'worm', name: 'Worm', text: 'Good for any fish', price: 0, luck: 1, size: 1, anyTime: false },
-    { id: 'big', name: 'Big Bait', text: 'Brings heavier fish', price: 20, luck: 1, size: 3, anyTime: false },
-    { id: 'glow', name: 'Glow Bait', text: 'Ignores bite times', price: 40, luck: 1, size: 1, anyTime: true },
-    { id: 'lucky', name: 'Lucky Bait', text: 'Brings rarer fish', price: 60, luck: 2.6, size: 1, anyTime: false },
+    { id: 'worm', name: 'Worm', text: 'Good for any fish', price: 0, luck: 1, size: 1, trophy: 1, anyTime: false },
+    { id: 'big', name: 'Big Bait', text: 'Brings heavier fish', price: 20, luck: 1, size: 3, trophy: 2, anyTime: false },
+    { id: 'glow', name: 'Glow Bait', text: 'Ignores bite times', price: 40, luck: 1, size: 1, trophy: 1, anyTime: true },
+    { id: 'lucky', name: 'Lucky Bait', text: 'Brings rarer fish', price: 60, luck: 2.6, size: 1, trophy: 1, anyTime: false },
   ] satisfies Bait[] as Bait[],
   /** With an any-time bait, fish that would not bite now are this many times likelier than others as rare as them. */
   awayBonus: 3,
@@ -157,13 +177,16 @@ export const CONFIG = {
     { id: 'place-2', text: 'Travel to a new place', measure: 'places', target: 2, reward: 60 },
     { id: 'great-casts-15', text: 'Make 15 great casts', measure: 'great-casts', target: 15, reward: 60 },
     { id: 'kinds-10', text: 'Find 10 kinds of fish', measure: 'species', target: 10, reward: 100 },
+    { id: 'trophy-1', text: 'Catch a trophy fish', measure: 'trophies', target: 1, reward: 100 },
     { id: 'row-6', text: 'Catch 6 fish in a row', measure: 'streak', target: 6, reward: 100 },
     { id: 'epic-1', text: 'Catch an epic fish or better', measure: 'epic', target: 1, reward: 120 },
     { id: 'place-3', text: 'Open every place', measure: 'places', target: 3, reward: 150 },
     { id: 'heavy-60', text: 'Catch a fish of 60 kg or more', measure: 'heaviest', target: 60, reward: 150 },
     { id: 'catch-75', text: 'Catch 75 fish', measure: 'common', target: 75, reward: 200 },
     { id: 'legendary-1', text: 'Catch a legendary fish', measure: 'legendary', target: 1, reward: 300 },
+    { id: 'trophy-5', text: 'Get trophies of 5 kinds of fish', measure: 'trophies', target: 5, reward: 300 },
     { id: 'kinds-20', text: 'Find all 20 kinds of fish', measure: 'species', target: 20, reward: 1000 },
+    { id: 'trophy-20', text: 'Get trophies of all 20 kinds', measure: 'trophies', target: 20, reward: 3000 },
   ] satisfies Goal[] as Goal[],
 
   /**

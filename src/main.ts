@@ -1,20 +1,21 @@
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
+import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
 import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
 import { getDaylight } from './render/daylight';
-import type { Screen, ShopPage } from './game/types';
+import type { Screen, ShopPage, SoundMode } from './game/types';
 import { computeLayout, isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import {
   loadCollection,
-  loadMuted,
   loadProgress,
+  loadSoundMode,
   PROGRESS_KEY,
   saveCollection,
-  saveMuted,
   saveProgress,
+  saveSoundMode,
   STORAGE_KEY,
 } from './storage';
 
@@ -29,12 +30,21 @@ const game = new Game(loadCollection(), loadProgress(), () => {
   saveProgress(game.progress);
 });
 const renderer = new Renderer(canvas);
-const synth = new Synth(loadMuted());
+// Where nothing can buzz, "vibrate only" would just be silent.
+const soundModes: SoundMode[] = canVibrate() ? ['sound', 'vibrate', 'silent'] : ['sound', 'silent'];
+let soundMode = loadSoundMode();
+if (!soundModes.includes(soundMode)) soundMode = 'silent';
+const synth = new Synth(soundMode !== 'sound');
 const sounds = new Sounds(synth);
+const vibration = new Vibration(canVibrate() && soundMode !== 'silent');
 
-function toggleSound(): void {
-  synth.setMuted(!synth.isMuted);
-  saveMuted(synth.isMuted);
+/** Goes to the next choice, like the ringer on a phone. */
+function changeSoundMode(): void {
+  soundMode = soundModes[(soundModes.indexOf(soundMode) + 1) % soundModes.length] ?? 'sound';
+  synth.setMuted(soundMode !== 'sound');
+  vibration.isOn = canVibrate() && soundMode !== 'silent';
+  if (soundMode === 'vibrate') vibration.test();
+  saveSoundMode(soundMode);
 }
 
 /** Runs a choice in the shop or on the map with the right sound: coins for buying, a click otherwise. */
@@ -78,7 +88,7 @@ listenForHold(canvas, {
     const layout = computeLayout(canvas.clientWidth, canvas.clientHeight);
     const { phase } = game;
     if (phase.kind === 'menu') return pressMenu(point, phase.screen, phase.shopPage, layout);
-    if (isInside(point, layout.soundButton)) return toggleSound();
+    if (isInside(point, layout.soundButton)) return changeSoundMode();
     const screens = Object.keys(layout.menuButtons) as Screen[];
     const screen = screens.find((name) => isInside(point, layout.menuButtons[name]));
     if (screen && game.canOpenMenu) game.openMenu(screen);
@@ -106,7 +116,7 @@ listenForKeys({
   KeyP: toggleMenu('map'),
   KeyG: toggleMenu('goals'),
   Escape: () => game.closeMenu(),
-  KeyM: toggleSound,
+  KeyM: changeSoundMode,
 });
 
 document.addEventListener('visibilitychange', () => synth.setPaused(document.hidden));
@@ -145,7 +155,8 @@ function frame(now: number): void {
   sounds.update(game.phase, game.notices[0], time, getDaylight(world.clock, progress.place).night);
   // Falling snow makes no sound.
   synth.setRain(progress.place === 'ice' ? 0 : world.rain);
-  renderer.draw(game, time, synth.isMuted);
+  vibration.update(game.phase);
+  renderer.draw(game, time, soundMode);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
