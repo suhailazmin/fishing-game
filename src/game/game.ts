@@ -1,0 +1,228 @@
+import { CONFIG } from '../config';
+import { addCatch } from './collection';
+import { startFight, updateFight } from './fight';
+import { rollFish, type Random } from './fish';
+import { activeGoals, goalProgress } from './goals';
+import { coinsFor, currentPlace, currentRod, newProgress } from './progress';
+import type { Collection, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen } from './types';
+
+/** Rules and state only. This file knows nothing about drawing or the browser. */
+export class Game {
+  private current: Phase = { kind: 'idle' };
+
+  /** Finished goals waiting to be shown. The first one is on screen. */
+  readonly notices: Notice[] = [];
+
+  /** `onChange` runs when the collection or the progress changes, so the caller can save. */
+  constructor(
+    public collection: Collection = new Map(),
+    public progress: Progress = newProgress(),
+    private readonly onChange: () => void = () => {},
+    private readonly random: Random = Math.random,
+  ) {}
+
+  get rod(): RodSpec {
+    return currentRod(this.progress);
+  }
+
+  get phase(): Readonly<Phase> {
+    return this.current;
+  }
+
+  /** Only when nothing is at stake: not while casting, waiting or fighting a fish. */
+  get canOpenMenu(): boolean {
+    const phase = this.current;
+    if (phase.kind === 'caught') return phase.elapsed >= CONFIG.result.catchDelay;
+    if (phase.kind === 'missed') return phase.elapsed >= CONFIG.result.inputDelay;
+    return phase.kind === 'idle';
+  }
+
+  openMenu(screen: Screen): void {
+    if (!this.canOpenMenu) return;
+    this.current = { kind: 'menu', screen, place: this.progress.place };
+    // Fish caught before goals existed may have finished some already.
+    this.finishChange();
+  }
+
+  closeMenu(): void {
+    if (this.current.kind === 'menu') this.current = { kind: 'idle' };
+  }
+
+  /** Turns the fish screen to another place's page. */
+  showFishFrom(place: PlaceId): void {
+    if (this.current.kind === 'menu') this.current.place = place;
+  }
+
+  /** Uses a rod, buying it first if needed. Returns false if there are not enough coins. */
+  chooseRod(id: string): boolean {
+    const rod = CONFIG.rods.find((option) => option.id === id);
+    if (!rod || !this.unlock(this.progress.rods, rod)) return false;
+    this.progress.rod = rod.id;
+    this.finishChange();
+    return true;
+  }
+
+  /** Travels to a place, opening it first if needed. Returns false if there are not enough coins. */
+  choosePlace(id: PlaceId): boolean {
+    const place = CONFIG.places.find((option) => option.id === id);
+    if (!place || !this.unlock(this.progress.places, place)) return false;
+    this.progress.place = place.id;
+    this.finishChange();
+    return true;
+  }
+
+  private unlock<Id extends string>(owned: Id[], { id, price }: { id: Id; price: number }): boolean {
+    if (owned.includes(id)) return true;
+    if (this.progress.coins < price) return false;
+    this.progress.coins -= price;
+    owned.push(id);
+    return true;
+  }
+
+  /** Pays out any goals that are now done, then saves. */
+  private finishChange(): void {
+    const { collection, progress } = this;
+    const isDone = (goal: Notice['goal']) => goalProgress(goal, collection, progress) >= goal.target;
+    // Finishing a goal opens the next one, which may be done already.
+    for (let goal = activeGoals(progress).find(isDone); goal; goal = activeGoals(progress).find(isDone)) {
+      progress.goalsDone.push(goal.id);
+      progress.coins += goal.reward;
+      this.notices.push({ goal, age: 0 });
+    }
+    this.onChange();
+  }
+
+  private miss(reason: MissReason): void {
+    this.current = { kind: 'missed', elapsed: 0, reason };
+    this.progress.streak = 0;
+    this.onChange();
+  }
+
+  press(): void {
+    const phase = this.current;
+    switch (phase.kind) {
+      case 'idle':
+        this.startCharging();
+        break;
+      case 'waiting':
+        // Pulling before the bite loses the cast, so tapping non-stop does not work.
+        this.miss('early');
+        break;
+      case 'bite':
+        this.current = {
+          kind: 'reeling',
+          reeling: true,
+          distance: phase.distance,
+          fish: phase.fish,
+          fight: startFight(phase.fish, phase.distance, this.random),
+        };
+        break;
+      case 'reeling':
+        phase.reeling = true;
+        break;
+      case 'caught':
+        if (phase.elapsed >= CONFIG.result.catchDelay) this.current = { kind: 'idle' };
+        break;
+      case 'missed':
+        if (phase.elapsed >= CONFIG.result.inputDelay) this.startCharging();
+        break;
+      case 'menu':
+        this.closeMenu();
+        break;
+      case 'charging':
+      case 'casting':
+        break;
+    }
+  }
+
+  release(): void {
+    if (this.current.kind === 'reeling') this.current.reeling = false;
+    if (this.current.kind !== 'charging') return;
+    const distance = this.current.power;
+    const { flightTimeMin, flightTimeMax } = CONFIG.cast;
+    const duration = flightTimeMin + (flightTimeMax - flightTimeMin) * distance;
+    this.current = { kind: 'casting', elapsed: 0, duration, distance };
+  }
+
+  /** The hold was interrupted (for example the window lost focus), so do not throw. */
+  cancel(): void {
+    if (this.current.kind === 'reeling') this.current.reeling = false;
+    if (this.current.kind === 'charging') this.current = { kind: 'idle' };
+  }
+
+  update(dt: number): void {
+    const [notice] = this.notices;
+    if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();
+    const phase = this.current;
+    switch (phase.kind) {
+      case 'idle':
+      case 'menu':
+        break;
+      case 'charging': {
+        phase.elapsed += dt;
+        // Goes 0 → 1 → 0 → 1, so a strong cast needs good timing.
+        const cycle = (phase.elapsed / CONFIG.cast.chargeTime) % 2;
+        phase.power = cycle <= 1 ? cycle : 2 - cycle;
+        break;
+      }
+      case 'casting':
+        phase.elapsed += dt;
+        if (phase.elapsed >= phase.duration) {
+          const { waitMin, waitMax } = CONFIG.bite;
+          const timeLeft = waitMin + (waitMax - waitMin) * this.random();
+          this.current = { kind: 'waiting', timeLeft, distance: phase.distance };
+          if (phase.distance >= CONFIG.cast.greatPower) {
+            this.progress.greatCasts += 1;
+            this.finishChange();
+          }
+        }
+        break;
+      case 'waiting':
+        phase.timeLeft -= dt;
+        if (phase.timeLeft <= 0) {
+          // The fish is chosen now, because its rarity sets how long it stays on the hook.
+          const fish = rollFish(phase.distance, currentPlace(this.progress).id, this.rod, this.random);
+          const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
+          this.current = {
+            kind: 'bite',
+            timeLeft: hookWindow,
+            hookWindow,
+            distance: phase.distance,
+            fish,
+          };
+        }
+        break;
+      case 'bite':
+        phase.timeLeft -= dt;
+        if (phase.timeLeft <= 0) this.miss('late');
+        break;
+      case 'reeling': {
+        const result = updateFight(phase.fight, phase.fish, this.rod, phase.reeling, dt, this.random);
+        if (result === 'landed') {
+          const record = addCatch(this.collection, phase.fish);
+          const coins = coinsFor(phase.fish);
+          const { progress } = this;
+          progress.coins += coins;
+          progress.streak += 1;
+          progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
+          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record };
+          this.finishChange();
+        } else if (result !== 'ongoing') {
+          this.miss(result);
+        }
+        break;
+      }
+      case 'caught':
+        phase.elapsed += dt;
+        break;
+      case 'missed':
+        phase.elapsed += dt;
+        if (phase.elapsed >= CONFIG.result.missedMessageTime) this.current = { kind: 'idle' };
+        break;
+    }
+  }
+
+  private startCharging(): void {
+    this.current = { kind: 'charging', elapsed: 0, power: 0 };
+  }
+}

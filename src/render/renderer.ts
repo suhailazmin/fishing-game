@@ -1,0 +1,393 @@
+import { CONFIG } from '../config';
+import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen } from '../game/types';
+import { drawAngler, getRod, poseAngler } from './angler';
+import { Brush } from './brush';
+import { css, getDaylight, mix, type Daylight } from './daylight';
+import { drawDock, drawNightLights } from './dock';
+import { Effects } from './effects';
+import { drawFish } from './fishArt';
+import {
+  drawBiteAlert,
+  drawCatchCard,
+  drawDanger,
+  drawMenuButtons,
+  drawNotice,
+  drawPowerBar,
+  drawPrompt,
+  drawSoundButton,
+  drawTensionBar,
+  drawWallet,
+  isTooTight,
+} from './hud';
+import { Grain, startFrame } from './layer';
+import { computeLayout, type Layout, type Point } from './layout';
+import { drawMenu } from './menus';
+import { drawBackground } from './scene';
+import { Splashes } from './splashes';
+import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
+import { drawSurface, drawUnderwater } from './underwater';
+
+/** Drawing sharper than this costs a lot on phones and is hard to notice. */
+const MAX_PIXEL_RATIO = 2;
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Seconds a hooked fish spends in the air when it leaps. */
+const LEAP_TIME = 0.85;
+/** Seconds between leaps, at least. */
+const LEAP_GAP = 2.2;
+/** Seconds a caught fish takes to fly from the water to its card. */
+const FLY_TIME = 0.5;
+
+const MISS_WORDS: Partial<Record<MissReason, string>> = { snapped: 'SNAP!', slipped: 'Slipped off!' };
+
+/** The parts of the game that the renderer needs. */
+export interface GameView {
+  readonly phase: Readonly<Phase>;
+  readonly collection: Collection;
+  readonly progress: Progress;
+  readonly notices: readonly Notice[];
+  readonly canOpenMenu: boolean;
+}
+
+/** Reads the game and draws it. Never changes the game. */
+export class Renderer {
+  private readonly brush: Brush;
+  private readonly splashes = new Splashes();
+  private readonly effects = new Effects();
+  private readonly grain = new Grain();
+  private leapStart: number | null = null;
+  private nextLeap = 0;
+  private wasBursting = false;
+  private cardShown = false;
+  private lastKind: Phase['kind'] = 'idle';
+  private lastBobber: Point = { x: 0, y: 0 };
+  private lastTime = 0;
+  private waterY = 0;
+  private unit = 1;
+  private nextFightSplash = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('This browser does not support canvas');
+    this.brush = new Brush(ctx);
+  }
+
+  /** `time` is seconds since the page opened, used for movement. */
+  draw(game: GameView, time: number, muted: boolean): void {
+    const { brush, effects } = this;
+    const { ctx } = brush;
+    const { phase, collection, progress } = game;
+    const [notice] = game.notices;
+    const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
+    this.lastTime = time;
+    const layout = this.resize();
+    startFrame();
+
+    if (phase.kind === 'menu') {
+      this.splashes.clear();
+      effects.clear();
+      this.lastKind = phase.kind;
+      drawMenu(brush, phase, collection, progress, layout, time);
+      if (notice) drawNotice(brush, notice, layout);
+      return;
+    }
+
+    const light = getDaylight(time, progress.place);
+    ctx.save();
+    effects.applyShake(brush, layout, time, dt);
+    drawBackground(brush, layout, light, time);
+    drawUnderwater(brush, layout, light, time);
+    const pose = poseAngler(phase, layout);
+    const rod = getRod(phase, pose.layout);
+    drawDock(brush, layout, light);
+    drawAngler(brush, pose.layout, rod, time, pose, progress.rod);
+    drawSurface(brush, layout, light, time);
+    this.updateLeap(phase, time);
+    const bobber = this.drawTackle(phase, layout, light, rod.tip, time);
+    this.react(phase, layout, bobber, time);
+    this.splashes.draw(brush, dt, layout.waterY, layout.unit);
+    this.tint(layout, light);
+    drawNightLights(brush, layout, light, time);
+    ctx.restore();
+    if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
+
+    if (phase.kind === 'bite') {
+      const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
+      drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
+    }
+    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, layout);
+    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, layout);
+    if (phase.kind === 'caught') this.drawCatch(phase.caught, phase.coins, phase.elapsed, layout, time);
+    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress), progress.rod, layout);
+    drawPrompt(brush, phase, layout);
+    drawSoundButton(brush, muted, layout);
+    drawWallet(brush, progress.coins, 82 * layout.unit, layout);
+    if (notice) drawNotice(brush, notice, layout);
+    effects.draw(brush, layout, dt);
+  }
+
+  /** Marks the shop or map when there is something new the player can buy. */
+  private menuDots({ coins, rods, places }: Progress): Record<Screen, boolean> {
+    return {
+      fish: false,
+      shop: CONFIG.rods.some(({ id, price }) => price <= coins && !rods.includes(id)),
+      map: CONFIG.places.some(({ id, price }) => price <= coins && !places.includes(id)),
+      goals: false,
+    };
+  }
+
+  /** The fish flies out of the water, then its card pops open with confetti. */
+  private drawCatch(caught: CaughtFish, coins: number, elapsed: number, layout: Layout, time: number): void {
+    const { width, height, unit } = layout;
+    const { species } = caught;
+    const middle = { x: width / 2, y: height / 2 };
+    if (elapsed < FLY_TIME) {
+      const t = elapsed / FLY_TIME;
+      const from = { x: layout.dockEnd + 15 * unit, y: layout.waterY };
+      drawFish(this.brush, species.id, {
+        x: lerp(from.x, middle.x, t),
+        y: lerp(from.y, middle.y, t) - Math.sin(t * Math.PI) * 90 * unit,
+        length: lerp(70, 158, t) * unit,
+        heading: (t - 1) * Math.PI * 2,
+        swish: Math.sin(time * 30),
+      });
+      return;
+    }
+    if (!this.cardShown) {
+      this.cardShown = true;
+      const stars = RARITY_STARS[species.rarity];
+      const colors = [RARITY_COLORS[species.rarity], COLORS.star, COLORS.bobber, COLORS.foam];
+      this.effects.burst(middle, 14 + stars * 16, unit, colors);
+      this.effects.shake(0.25 + stars * 0.1);
+    }
+    drawCatchCard(this.brush, caught, coins, elapsed - FLY_TIME, time, layout);
+  }
+
+  /** Strong fish sometimes jump clear of the water when they pull. Only for looks. */
+  private updateLeap(phase: Readonly<Phase>, time: number): void {
+    if (phase.kind !== 'reeling') {
+      this.leapStart = null;
+      this.wasBursting = false;
+      return;
+    }
+    const { bursting, burstStrength } = phase.fight;
+    const startsPulling = bursting && !this.wasBursting;
+    this.wasBursting = bursting;
+    if (startsPulling && burstStrength > 0.2 && time > this.nextLeap && Math.random() < 0.75) {
+      this.leapStart = time;
+      this.nextLeap = time + LEAP_TIME + LEAP_GAP;
+      this.splashes.add({ x: this.lastBobber.x, y: this.waterY }, 1, this.unit);
+      this.effects.shake(0.45);
+    }
+    if (this.leapStart !== null && time - this.leapStart >= LEAP_TIME) {
+      this.leapStart = null;
+      this.splashes.add({ x: this.lastBobber.x + 28 * this.unit, y: this.waterY }, 1.2, this.unit);
+      this.effects.shake(0.5);
+    }
+  }
+
+  /** Colours the whole scene with the time of day, so everything belongs together. */
+  private tint({ width, height }: Layout, light: Daylight): void {
+    const { ctx } = this.brush;
+    ctx.globalCompositeOperation = 'multiply';
+    this.brush.rect(0, 0, width, height, css(light.tint));
+    ctx.globalCompositeOperation = 'source-over';
+    this.grain.draw(this.brush, width, height);
+  }
+
+  /** Matches the canvas to its size on screen, keeping it sharp on dense displays. */
+  private resize(): Layout {
+    const { canvas } = this;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const ratio = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    this.brush.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const layout = computeLayout(width, height);
+    this.waterY = layout.waterY;
+    this.unit = layout.unit;
+    return layout;
+  }
+
+  /** Draws the line, the bobber and a hooked fish. Returns where the bobber is. */
+  private drawTackle(
+    phase: Readonly<Phase>,
+    layout: Layout,
+    light: Daylight,
+    rodTip: Point,
+    time: number,
+  ): Point {
+    const { brush } = this;
+    const { unit, waterY, height } = layout;
+    const hookDepth = Math.min(58 * unit, (height - waterY) * 0.3);
+    const landingAt = (distance: number) => ({
+      x: lerp(layout.castNearX, layout.castFarX, distance),
+      y: waterY,
+    });
+    let bobber: Point = { x: rodTip.x + Math.sin(time * 1.5) * 2 * unit, y: rodTip.y + 30 * unit };
+    let sag = 0;
+    let lineColor = COLORS.line;
+
+    switch (phase.kind) {
+      case 'casting': {
+        const landing = landingAt(phase.distance);
+        const t = Math.min(1, phase.elapsed / phase.duration);
+        const arc = Math.sin(t * Math.PI) * 50 * unit;
+        bobber = { x: lerp(rodTip.x, landing.x, t), y: lerp(rodTip.y, landing.y, t) - arc };
+        break;
+      }
+      case 'waiting': {
+        const landing = landingAt(phase.distance);
+        bobber = { x: landing.x, y: landing.y + Math.sin(time * 2) * 2 * unit };
+        sag = 25 * unit;
+        const sway = Math.sin(time * 0.9) * 5 * unit;
+        this.drawHook(bobber, { x: bobber.x + sway, y: waterY + hookDepth }, unit);
+        brush.ripple(landing, (time * 0.4) % 1, 22 * unit, unit);
+        break;
+      }
+      case 'bite': {
+        const landing = landingAt(phase.distance);
+        const tug = Math.sin(time * 40) * 3 * unit;
+        this.drawHook(landing, { x: landing.x + tug, y: waterY + hookDepth * 1.1 }, unit);
+        bobber = { x: landing.x, y: landing.y + (9 + Math.sin(time * 40) * 3) * unit };
+        brush.ripple(landing, (time * 2) % 1, 45 * unit, 2.5 * unit);
+        brush.ripple(landing, (time * 2 + 0.5) % 1, 45 * unit, 2.5 * unit);
+        break;
+      }
+      case 'reeling': {
+        const { fight, fish } = phase;
+        const landing = landingAt(phase.distance);
+        const shake = Math.sin(time * 35) * fight.pull * 6 * unit;
+        bobber = {
+          x: lerp(layout.dockEnd + 15 * unit, landing.x, fight.line / fight.startLine) + shake,
+          y: waterY + 4 * unit,
+        };
+        sag = (1 - fight.tension) * 35 * unit;
+        if (isTooTight(fight)) lineColor = COLORS.alert;
+        // Heavier fish cast a bigger shadow: a small hint about what is on the hook.
+        const length = (52 + 14 * Math.log10(fish.weight / 0.05)) * unit;
+        if (this.leapStart !== null) {
+          return this.drawLeap(phase.fish, rodTip, bobber, length, (time - this.leapStart) / LEAP_TIME, time);
+        }
+        // The fish rises as the line gets shorter, and dives when it pulls.
+        const near = 1 - fight.line / fight.startLine;
+        const mouth = {
+          x: bobber.x + 6 * unit,
+          y: waterY + hookDepth * (0.85 - near * 0.5 + fight.pull * 0.5),
+        };
+        const heading = (-122 + Math.sin(time * 4) * 7 - fight.pull * 25) * (Math.PI / 180);
+        brush.line(bobber, mouth, Math.max(1, unit * 0.8), lineColor);
+        drawFish(brush, fish.species.id, {
+          x: mouth.x - (Math.cos(heading) * length) / 2,
+          y: mouth.y - (Math.sin(heading) * length) / 2,
+          length,
+          silhouette: css(mix(light.waterDeep, [10, 30, 45], 0.45)),
+          reveal: 0.25,
+          swish: Math.sin(time * (6 + fight.pull * 30)),
+          heading,
+        });
+        break;
+      }
+      case 'missed':
+        if (phase.reason === 'snapped') {
+          // The bobber went with the fish, leaving a loose end.
+          const end = { x: rodTip.x + 10 * unit, y: rodTip.y + 26 * unit };
+          const via = { x: rodTip.x - 8 * unit, y: rodTip.y + 14 * unit };
+          brush.curve(rodTip, via, end, Math.max(1, unit), COLORS.line);
+          return bobber;
+        }
+        break;
+    }
+
+    const via = { x: (rodTip.x + bobber.x) / 2, y: (rodTip.y + bobber.y) / 2 + sag };
+    brush.curve(rodTip, via, bobber, Math.max(1, unit), lineColor);
+    brush.circle(bobber.x, bobber.y, 6 * unit, COLORS.bobber);
+    brush.circle(bobber.x, bobber.y - 3 * unit, 3 * unit, COLORS.line);
+    return bobber;
+  }
+
+  /** The fish in the air, in full colour, with the line running to its mouth. */
+  private drawLeap(
+    { species }: CaughtFish,
+    rodTip: Point,
+    from: Point,
+    length: number,
+    t: number,
+    time: number,
+  ): Point {
+    const { brush, unit, waterY } = this;
+    const heading = lerp(-65, 65, t) * (Math.PI / 180);
+    const center = {
+      x: from.x + (t - 0.4) * 46 * unit,
+      y: waterY + 16 * unit - Math.sin(t * Math.PI) * 88 * unit,
+    };
+    const mouth = {
+      x: center.x + (Math.cos(heading) * length) / 2,
+      y: center.y + (Math.sin(heading) * length) / 2,
+    };
+    drawFish(brush, species.id, { ...center, length, heading, swish: Math.sin(time * 32) });
+    const via = { x: (rodTip.x + mouth.x) / 2, y: (rodTip.y + mouth.y) / 2 + 12 * unit };
+    brush.curve(rodTip, via, mouth, Math.max(1, unit), COLORS.line);
+    return from;
+  }
+
+  /** The line below the bobber, with a hook and a worm. */
+  private drawHook(from: Point, to: Point, unit: number): void {
+    const { brush } = this;
+    const { ctx } = brush;
+    ctx.globalAlpha = 0.6;
+    brush.line(from, to, Math.max(1, unit * 0.8), COLORS.line);
+    ctx.globalAlpha = 1;
+    const bend = { x: to.x + 6 * unit, y: to.y + 11 * unit };
+    brush.curve(to, { x: to.x - 2 * unit, y: to.y + 12 * unit }, bend, 1.6 * unit, COLORS.metalDark);
+    brush.curve(
+      { x: to.x - 3 * unit, y: to.y + 4 * unit },
+      { x: to.x + 1 * unit, y: to.y + 12 * unit },
+      { x: to.x + 6 * unit, y: to.y + 7 * unit },
+      3 * unit,
+      '#d98a86',
+    );
+  }
+
+  /** Watches for changes in the game and adds splashes, shaking and words to match. */
+  private react(phase: Readonly<Phase>, layout: Layout, bobber: Point, time: number): void {
+    const { unit, waterY } = layout;
+    const surface = (point: Point) => ({ x: point.x, y: waterY });
+
+    const { effects } = this;
+    const above = (point: Point) => ({ x: point.x, y: waterY - 95 * unit });
+
+    if (phase.kind !== this.lastKind) {
+      this.cardShown = false;
+      if (phase.kind === 'casting' && phase.distance >= CONFIG.cast.greatPower) {
+        effects.popup('Great cast!', { x: layout.width / 2, y: waterY - 130 * unit }, COLORS.praise);
+      }
+      if (phase.kind === 'bite') effects.shake(0.3);
+      if (phase.kind === 'reeling') {
+        effects.popup('Hooked!', above(bobber), COLORS.alert);
+        effects.shake(0.6);
+      }
+      if (phase.kind === 'missed') {
+        const word = MISS_WORDS[phase.reason];
+        if (word) effects.popup(word, above(this.lastBobber), COLORS.alert);
+        if (phase.reason === 'snapped') effects.shake(0.85);
+      }
+      if (phase.kind === 'waiting') this.splashes.add(surface(bobber), 0.35, unit);
+      if (phase.kind === 'bite') this.splashes.add(surface(bobber), 0.6, unit);
+      if (phase.kind === 'reeling') this.splashes.add(surface(bobber), 0.8, unit);
+      if (this.lastKind === 'reeling') this.splashes.add(surface(this.lastBobber), 1, unit);
+    }
+    if (phase.kind === 'reeling' && phase.fight.pull > 0.25 && time > this.nextFightSplash) {
+      this.splashes.add(surface(bobber), phase.fight.pull, unit);
+      this.nextFightSplash = time + 0.35;
+    }
+    this.lastKind = phase.kind;
+    this.lastBobber = bobber;
+  }
+}

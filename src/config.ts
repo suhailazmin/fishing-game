@@ -1,0 +1,235 @@
+import type { FishSpecies, Goal, Place, Rarity, RodSpec } from './game/types';
+
+/** All tuning values live here. Times are in seconds, weights in kilograms. */
+export const CONFIG = {
+  cast: {
+    /** Time for the power bar to go from empty to full. It then goes back down. */
+    chargeTime: 1.1,
+    /** How long the bobber flies: shortest cast and longest cast. */
+    flightTimeMin: 0.5,
+    flightTimeMax: 1.0,
+    /** Casts at least this strong count as great casts. */
+    greatPower: 0.9,
+  },
+
+  bite: {
+    /** Random wait before a fish bites. */
+    waitMin: 2,
+    waitMax: 6,
+    /** How long the player has to hook the fish. Rarer fish let go sooner. */
+    hookWindow: {
+      common: 0.65,
+      uncommon: 0.55,
+      rare: 0.48,
+      epic: 0.43,
+      legendary: 0.4,
+    } satisfies Record<Rarity, number>,
+  },
+
+  result: {
+    /** Presses are ignored for this long after a result, so a late tap does not skip it. */
+    inputDelay: 0.45,
+    /** Same, after a catch. Longer, so the fish can fly up before the card appears. */
+    catchDelay: 0.9,
+    /** How long the "it got away" message stays before returning to idle. */
+    missedMessageTime: 2,
+  },
+
+  /** The fight. Tension goes from 0 (loose) to 1 (tight). */
+  reel: {
+    startTension: 0.4,
+    /** Tension change per second while holding, and while letting go. */
+    tensionRise: 0.7,
+    /** Keep this above the strongest fish's pull, or easing off would not help. */
+    tensionFall: 0.75,
+    /** The safe zone is between these two. */
+    looseLimit: 0.2,
+    tightLimit: 0.8,
+    /** Seconds outside the safe zone before the line snaps or the fish slips off. */
+    snapTime: 0.7,
+    slipTime: 1.1,
+    /** Metres of line to reel in after the shortest and longest cast. */
+    lineNear: 9,
+    lineFar: 16,
+    /** Metres reeled in per second while holding. */
+    reelSpeed: 4.5,
+    /** Metres per second a fish swims away for each point of pull. */
+    runSpeed: 1.6,
+    /** How quickly a pull builds up. Lower gives more warning. */
+    pullRamp: 1.6,
+    /** The heaviest fish of a species pulls this much harder (0.15 = 15%). */
+    heavyBonus: 0.15,
+    /** Strength left once a fish is fully tired. */
+    tiredStrength: 0.45,
+  },
+
+  sound: {
+    /** Overall loudness, from 0 to 1. */
+    volume: 0.5,
+    waterVolume: 0.05,
+  },
+
+  scenery: {
+    /** Seconds for a full day: sunset, night, dawn and day. */
+    dayLength: 240,
+  },
+
+  coins: {
+    /** What the lightest fish of each rarity sells for. */
+    rarityValue: { common: 5, uncommon: 11, rare: 26, epic: 60, legendary: 140 } satisfies Record<Rarity, number>,
+    /** The heaviest fish of a species sells for this much more (1 = double). */
+    heavyBonus: 1,
+  },
+
+  /** The first rod is free. Better rods help, but no rod can win a fight by itself. */
+  rods: [
+    { id: 'old', name: 'Old Rod', price: 0, pull: 1, speed: 1, luck: 1 },
+    { id: 'river', name: 'River Rod', price: 120, pull: 0.92, speed: 1.06, luck: 1.2 },
+    { id: 'pro', name: 'Pro Rod', price: 500, pull: 0.84, speed: 1.12, luck: 1.5 },
+    { id: 'master', name: 'Master Rod', price: 1500, pull: 0.76, speed: 1.18, luck: 2 },
+  ] satisfies RodSpec[] as RodSpec[],
+
+  places: [
+    { id: 'lake', name: 'Pine Lake', price: 0, coinBonus: 1 },
+    { id: 'reef', name: 'Palm Reef', price: 300, coinBonus: 1.5 },
+    { id: 'ice', name: 'Frost Bay', price: 900, coinBonus: 2.2 },
+  ] satisfies Place[] as Place[],
+
+  /** How many goals are open at once. */
+  goalsShown: 3,
+  /** Seconds a finished goal stays on screen. */
+  noticeTime: 3.2,
+  /** Done in this order. */
+  goals: [
+    { id: 'catch-3', text: 'Catch 3 fish', measure: 'common', target: 3, reward: 15 },
+    { id: 'kinds-3', text: 'Find 3 kinds of fish', measure: 'species', target: 3, reward: 20 },
+    { id: 'great-casts-3', text: 'Make 3 great casts', measure: 'great-casts', target: 3, reward: 20 },
+    { id: 'row-3', text: 'Catch 3 fish in a row', measure: 'streak', target: 3, reward: 25 },
+    { id: 'heavy-5', text: 'Catch a fish of 5 kg or more', measure: 'heaviest', target: 5, reward: 30 },
+    { id: 'rod-2', text: 'Buy a better rod', measure: 'rods', target: 2, reward: 40 },
+    { id: 'uncommon-5', text: 'Catch 5 uncommon fish or better', measure: 'uncommon', target: 5, reward: 40 },
+    { id: 'rare-1', text: 'Catch a rare fish or better', measure: 'rare', target: 1, reward: 50 },
+    { id: 'place-2', text: 'Travel to a new place', measure: 'places', target: 2, reward: 60 },
+    { id: 'great-casts-15', text: 'Make 15 great casts', measure: 'great-casts', target: 15, reward: 60 },
+    { id: 'kinds-10', text: 'Find 10 kinds of fish', measure: 'species', target: 10, reward: 100 },
+    { id: 'row-6', text: 'Catch 6 fish in a row', measure: 'streak', target: 6, reward: 100 },
+    { id: 'epic-1', text: 'Catch an epic fish or better', measure: 'epic', target: 1, reward: 120 },
+    { id: 'place-3', text: 'Open every place', measure: 'places', target: 3, reward: 150 },
+    { id: 'heavy-60', text: 'Catch a fish of 60 kg or more', measure: 'heaviest', target: 60, reward: 150 },
+    { id: 'catch-75', text: 'Catch 75 fish', measure: 'common', target: 75, reward: 200 },
+    { id: 'legendary-1', text: 'Catch a legendary fish', measure: 'legendary', target: 1, reward: 300 },
+    { id: 'kinds-20', text: 'Find all 20 kinds of fish', measure: 'species', target: 20, reward: 1000 },
+  ] satisfies Goal[] as Goal[],
+
+  /** 1 makes all weights equally likely. Higher makes heavy fish less common. */
+  weightCurve: { near: 2.4, far: 1.3 },
+
+  /** Relative chance of each rarity, for the shortest and the longest cast. */
+  rarityOdds: {
+    near: { common: 78, uncommon: 18, rare: 3, epic: 0.8, legendary: 0.2 },
+    far: { common: 40, uncommon: 30, rare: 16, epic: 9, legendary: 5 },
+  } satisfies Record<'near' | 'far', Record<Rarity, number>>,
+
+  fish: [
+    {
+      id: 'sardine', name: 'Sardine', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 0.2,
+      // Barely pulls.
+      fight: { steadyPull: 0, burstPull: [0.05, 0.15], burstTime: [0.4, 0.8], calmTime: [1, 2], tireTime: 6 },
+    },
+    {
+      id: 'perch', name: 'Perch', place: 'lake', rarity: 'common', weightMin: 0.2, weightMax: 1.5,
+      // Small, quick tugs.
+      fight: { steadyPull: 0, burstPull: [0.2, 0.35], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 9 },
+    },
+    {
+      id: 'carp', name: 'Carp', place: 'lake', rarity: 'common', weightMin: 1, weightMax: 10,
+      // Slow, steady pull.
+      fight: { steadyPull: 0.14, burstPull: [0.04, 0.1], burstTime: [1, 2], calmTime: [1, 2], tireTime: 14 },
+    },
+    {
+      id: 'trout', name: 'Trout', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
+      // Frequent short darts.
+      fight: { steadyPull: 0.05, burstPull: [0.35, 0.5], burstTime: [0.3, 0.6], calmTime: [0.5, 1], tireTime: 14 },
+    },
+    {
+      id: 'catfish', name: 'Catfish', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
+      // Heavy, long pulls.
+      fight: { steadyPull: 0.12, burstPull: [0.2, 0.3], burstTime: [1.5, 2.5], calmTime: [1, 1.8], tireTime: 18 },
+    },
+    {
+      id: 'pike', name: 'Pike', place: 'lake', rarity: 'rare', weightMin: 2, weightMax: 15,
+      // Calm, then sudden bursts.
+      fight: { steadyPull: 0, burstPull: [0.5, 0.6], burstTime: [0.8, 1.4], calmTime: [1, 2.4], tireTime: 24 },
+    },
+    {
+      id: 'sturgeon', name: 'Sturgeon', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
+      // Very strong, tires slowly.
+      fight: { steadyPull: 0.18, burstPull: [0.22, 0.34], burstTime: [1.2, 2.4], calmTime: [0.8, 1.6], tireTime: 40 },
+    },
+    {
+      id: 'golden-koi', name: 'Golden Koi', place: 'lake', rarity: 'legendary', weightMin: 3, weightMax: 12,
+      // Unpredictable, keeps changing rhythm.
+      fight: { steadyPull: 0.12, burstPull: [0.28, 0.54], burstTime: [0.4, 1.8], calmTime: [0.2, 1.6], tireTime: 36 },
+    },
+    {
+      id: 'clownfish', name: 'Clownfish', place: 'reef', rarity: 'common', weightMin: 0.05, weightMax: 0.25,
+      // Tiny, nervous tugs.
+      fight: { steadyPull: 0, burstPull: [0.1, 0.22], burstTime: [0.2, 0.4], calmTime: [0.5, 1.1], tireTime: 7 },
+    },
+    {
+      id: 'blue-tang', name: 'Blue Tang', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      // Quick darts.
+      fight: { steadyPull: 0.02, burstPull: [0.24, 0.38], burstTime: [0.3, 0.6], calmTime: [0.7, 1.3], tireTime: 10 },
+    },
+    {
+      id: 'parrotfish', name: 'Parrotfish', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 9,
+      // Stubborn, steady pulling.
+      fight: { steadyPull: 0.16, burstPull: [0.16, 0.26], burstTime: [0.8, 1.6], calmTime: [0.8, 1.6], tireTime: 17 },
+    },
+    {
+      id: 'barracuda', name: 'Barracuda', place: 'reef', rarity: 'rare', weightMin: 3, weightMax: 25,
+      // Lightning-fast strikes, close together.
+      fight: { steadyPull: 0.02, burstPull: [0.48, 0.6], burstTime: [0.5, 0.9], calmTime: [0.6, 1.4], tireTime: 24 },
+    },
+    {
+      id: 'mahi-mahi', name: 'Mahi-Mahi', place: 'reef', rarity: 'epic', weightMin: 5, weightMax: 35,
+      // Lots of wild bursts.
+      fight: { steadyPull: 0.12, burstPull: [0.3, 0.48], burstTime: [0.6, 1.4], calmTime: [0.5, 1.2], tireTime: 34 },
+    },
+    {
+      id: 'sailfish', name: 'Sailfish', place: 'reef', rarity: 'legendary', weightMin: 20, weightMax: 100,
+      // Very long, powerful runs.
+      fight: { steadyPull: 0.12, burstPull: [0.36, 0.52], burstTime: [1, 2.4], calmTime: [0.5, 1.6], tireTime: 40 },
+    },
+    {
+      id: 'herring', name: 'Herring', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      // Light and jumpy.
+      fight: { steadyPull: 0, burstPull: [0.14, 0.26], burstTime: [0.3, 0.6], calmTime: [0.6, 1.3], tireTime: 8 },
+    },
+    {
+      id: 'cod', name: 'Cod', place: 'ice', rarity: 'common', weightMin: 1, weightMax: 12,
+      // Slow and heavy.
+      fight: { steadyPull: 0.16, burstPull: [0.06, 0.14], burstTime: [1, 2], calmTime: [1, 2], tireTime: 16 },
+    },
+    {
+      id: 'arctic-char', name: 'Arctic Char', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 8,
+      // Keeps darting away.
+      fight: { steadyPull: 0.07, burstPull: [0.36, 0.5], burstTime: [0.3, 0.7], calmTime: [0.5, 1], tireTime: 18 },
+    },
+    {
+      id: 'wolffish', name: 'Wolffish', place: 'ice', rarity: 'rare', weightMin: 3, weightMax: 20,
+      // Digs in, then lunges.
+      fight: { steadyPull: 0.14, burstPull: [0.36, 0.5], burstTime: [0.7, 1.5], calmTime: [0.7, 1.6], tireTime: 26 },
+    },
+    {
+      id: 'halibut', name: 'Halibut', place: 'ice', rarity: 'epic', weightMin: 20, weightMax: 150,
+      // Like lifting a table.
+      fight: { steadyPull: 0.24, burstPull: [0.2, 0.34], burstTime: [1.4, 2.6], calmTime: [0.8, 1.6], tireTime: 42 },
+    },
+    {
+      id: 'greenland-shark', name: 'Greenland Shark', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
+      // Slow, but terribly strong.
+      fight: { steadyPull: 0.26, burstPull: [0.24, 0.4], burstTime: [1.4, 2.8], calmTime: [0.6, 1.4], tireTime: 48 },
+    },
+  ] satisfies FishSpecies[] as FishSpecies[],
+};

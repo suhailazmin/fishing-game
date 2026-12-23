@@ -1,0 +1,164 @@
+import { CONFIG } from '../config';
+import type { PlaceId, Screen } from '../game/types';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const isInside = (point: Point, box: Box): boolean =>
+  point.x >= box.x &&
+  point.x <= box.x + box.width &&
+  point.y >= box.y &&
+  point.y <= box.y + box.height;
+
+export interface Layout {
+  width: number;
+  height: number;
+  /** Size unit: about 1 on a phone, larger on big screens. */
+  unit: number;
+  waterY: number;
+  dockEnd: number;
+  /** Size unit for the angler, who is drawn a little larger than the scenery. */
+  anglerUnit: number;
+  /** Where the angler holds the rod. */
+  hand: Point;
+  rodLength: number;
+  /** Nearest and farthest places the bobber can land. */
+  castNearX: number;
+  castFarX: number;
+  /** The row of buttons at the bottom that open each screen. */
+  menuButtons: Record<Screen, Box>;
+  soundButton: Box;
+}
+
+/** Works out where everything goes for any window shape. */
+export function computeLayout(width: number, height: number): Layout {
+  const unit = Math.min(1.7, Math.max(0.75, Math.min(width, height) / 400));
+  const waterY = height * 0.58;
+  const dockEnd = Math.min(width * 0.3, 300 * unit);
+  const anglerUnit = unit * 1.3;
+  const hand = { x: dockEnd - 8 * unit, y: waterY - 14 * unit - 37 * anglerUnit };
+  const menuButton = (index: number): Box => {
+    const buttonWidth = 82 * unit;
+    const gap = 7 * unit;
+    // At least 44 pixels tall, so it is easy to tap.
+    const buttonHeight = Math.max(44, 54 * unit);
+    const left = (width - buttonWidth * 4 - gap * 3) / 2;
+    return {
+      x: left + index * (buttonWidth + gap),
+      y: height - buttonHeight - 12 * unit,
+      width: buttonWidth,
+      height: buttonHeight,
+    };
+  };
+  return {
+    width,
+    height,
+    unit,
+    waterY,
+    dockEnd,
+    anglerUnit,
+    hand,
+    rodLength: 98 * unit,
+    castNearX: dockEnd + 88 * unit,
+    castFarX: width - 30 * unit,
+    menuButtons: { fish: menuButton(0), shop: menuButton(1), map: menuButton(2), goals: menuButton(3) },
+    // Below the message at the top, so the two never overlap on narrow screens.
+    soundButton: { x: width - 52, y: 60 * unit, width: 44, height: 44 },
+  };
+}
+
+/** How many cards go side by side, and the largest a card can be, in size units. */
+function gridShape(screen: Screen, count: number, isWide: boolean): { columns: number; width: number; height: number } {
+  switch (screen) {
+    case 'fish':
+      return { columns: isWide ? Math.ceil(count / 2) : 2, width: 210, height: 190 };
+    case 'shop':
+      return { columns: isWide ? 4 : 2, width: 200, height: 235 };
+    case 'map':
+      return { columns: isWide ? 3 : 1, width: 280, height: 215 };
+    case 'goals':
+      return { columns: 1, width: 380, height: 88 };
+  }
+}
+
+export interface MenuLayout {
+  cards: Box[];
+  /** One per place. Only the fish screen has them. */
+  tabs: Box[];
+  close: Box;
+}
+
+/** Works out where everything goes on one of the four screens, holding `count` cards. */
+export function computeMenu({ width, height, unit }: Layout, screen: Screen, count: number): MenuLayout {
+  const isWide = width > height;
+  const tabHeight = 40 * unit;
+  const hasTabs = screen === 'fish';
+  const tabCount = CONFIG.places.length;
+  const tabGap = 6 * unit;
+  // On wide screens the tabs share the title's row, to leave more room for the cards.
+  const tabWidth = Math.min(116 * unit, (width - 20 * unit - tabGap * (tabCount - 1)) / tabCount);
+  const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
+  const tabLeft = isWide ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
+  const tabs = CONFIG.places.map((_, i) => ({
+    x: tabLeft + i * (tabWidth + tabGap),
+    y: isWide ? 9 * unit : 54 * unit,
+    width: tabWidth,
+    height: tabHeight,
+  }));
+
+  const shape = gridShape(screen, count, isWide);
+  const rows = Math.ceil(count / shape.columns);
+  const gap = 10 * unit;
+  const top = hasTabs && !isWide ? 104 * unit : 58 * unit;
+  const closeHeight = Math.max(40, 38 * unit);
+  const bottom = closeHeight + 20 * unit;
+  const gridWidth = Math.min(width - gap * 2, shape.columns * shape.width * unit);
+  const gridHeight = Math.min(height - top - bottom, rows * shape.height * unit);
+  const cardWidth = (gridWidth - gap * (shape.columns - 1)) / shape.columns;
+  const cardHeight = (gridHeight - gap * (rows - 1)) / rows;
+  const left = (width - gridWidth) / 2;
+  const start = top + (height - top - bottom - gridHeight) / 2;
+  return {
+    cards: Array.from({ length: count }, (_, i) => ({
+      x: left + (i % shape.columns) * (cardWidth + gap),
+      y: start + Math.floor(i / shape.columns) * (cardHeight + gap),
+      width: cardWidth,
+      height: cardHeight,
+    })),
+    tabs: hasTabs ? tabs : [],
+    close: { x: width / 2 - 65 * unit, y: height - closeHeight - 10 * unit, width: 130 * unit, height: closeHeight },
+  };
+}
+
+/** What the player can press on a screen. */
+export type MenuTarget =
+  | { kind: 'close' }
+  | { kind: 'tab'; place: PlaceId }
+  | { kind: 'rod'; id: string }
+  | { kind: 'place'; id: PlaceId };
+
+/** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
+export function menuTargetAt(point: Point, layout: Layout, screen: Screen): MenuTarget | null {
+  const items = screen === 'shop' ? CONFIG.rods : screen === 'map' ? CONFIG.places : [];
+  const { cards, tabs, close } = computeMenu(layout, screen, Math.max(1, items.length));
+  if (isInside(point, close)) return { kind: 'close' };
+  const tab = CONFIG.places[tabs.findIndex((box) => isInside(point, box))];
+  if (tab) return { kind: 'tab', place: tab.id };
+  const index = cards.findIndex((box) =>
+    isInside(point, { ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 }),
+  );
+  const rod = CONFIG.rods[index];
+  if (screen === 'shop' && rod) return { kind: 'rod', id: rod.id };
+  const place = CONFIG.places[index];
+  if (screen === 'map' && place) return { kind: 'place', id: place.id };
+  return null;
+}

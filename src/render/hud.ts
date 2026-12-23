@@ -1,0 +1,347 @@
+import { CONFIG } from '../config';
+import type { CatchRecord, CaughtFish, Fight, MissReason, Notice, Phase, Rarity, Screen } from '../game/types';
+import type { Brush } from './brush';
+import { drawFish } from './fishArt';
+import type { Box, Layout } from './layout';
+import { COLORS, RARITY_COLORS, RARITY_STARS, ROD_LOOKS } from './theme';
+
+const CATCH_MESSAGES: Record<CatchRecord, string> = {
+  'new-species': 'New fish! Press to continue',
+  'new-heaviest': 'New heaviest! Press to continue',
+  none: 'You caught a fish! Press to continue',
+};
+
+const MISS_MESSAGES: Record<MissReason, string> = {
+  early: 'Too early! No fish yet',
+  late: 'Too slow! It got away',
+  snapped: 'The line snapped!',
+  slipped: 'Line too loose! It slipped off',
+};
+
+export const isTooTight = (fight: Fight) => fight.tension > CONFIG.reel.tightLimit;
+const isTooLoose = (fight: Fight) => fight.tension < CONFIG.reel.looseLimit;
+
+function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean } {
+  switch (phase.kind) {
+    case 'idle':
+      return { message: 'Hold to charge your cast' };
+    case 'charging':
+      return { message: 'Release to throw' };
+    case 'waiting':
+      return { message: 'Wait for a bite...' };
+    case 'bite':
+      return { message: 'Press now!', urgent: true };
+    case 'reeling':
+      if (isTooTight(phase.fight)) return { message: 'Too tight! Let go', urgent: true };
+      if (isTooLoose(phase.fight)) return { message: 'Too loose! Reel in', urgent: true };
+      return { message: 'Hold to reel, let go to ease off' };
+    case 'caught':
+      return { message: CATCH_MESSAGES[phase.record] };
+    case 'missed':
+      return { message: MISS_MESSAGES[phase.reason] };
+    case 'casting':
+    case 'menu':
+      return { message: '' };
+  }
+}
+
+export function drawPrompt(brush: Brush, phase: Readonly<Phase>, { width, unit }: Layout): void {
+  const { message, urgent } = promptFor(phase);
+  if (!message) return;
+  if (urgent) {
+    // A light panel keeps the warning readable over the sky and clouds.
+    brush.rounded(width / 2 - 145 * unit, 12 * unit, 290 * unit, 44 * unit, 14 * unit);
+    brush.text(message, width / 2, 35 * unit, 27 * unit, COLORS.alert, 800);
+  } else {
+    const textWidth = brush.measure(message, 18 * unit, 600);
+    const pill = textWidth + 36 * unit;
+    brush.rounded((width - pill) / 2, 15 * unit, pill, 38 * unit, 19 * unit, COLORS.glass);
+    brush.text(message, width / 2, 34.5 * unit, 18 * unit, COLORS.textLight, 600);
+  }
+}
+
+/** A gold coin with an amount beside it, centred on `x`. */
+export function drawCoins(brush: Brush, amount: string, x: number, y: number, size: number, color: string): void {
+  const textWidth = brush.measure(amount, size, 700);
+  const radius = size * 0.52;
+  const left = x - (textWidth + radius * 2 + size * 0.3) / 2;
+  drawCoin(brush, left + radius, y, radius);
+  brush.text(amount, left + radius * 2 + size * 0.3 + textWidth / 2, y, size, color, 700);
+}
+
+function drawCoin(brush: Brush, x: number, y: number, radius: number): void {
+  brush.circle(x, y + radius * 0.1, radius, COLORS.coinShade);
+  brush.circle(x, y - radius * 0.05, radius * 0.94, COLORS.coin);
+  brush.circle(x, y - radius * 0.05, radius * 0.66, COLORS.coinShade);
+  brush.circle(x, y, radius * 0.6, COLORS.coin);
+  brush.ellipse(x - radius * 0.3, y - radius * 0.45, radius * 0.3, radius * 0.16, COLORS.coinLight);
+}
+
+/** The player's coins, in the top left corner. */
+export function drawWallet(brush: Brush, coins: number, y: number, { unit }: Layout): void {
+  const amount = coins.toLocaleString('en');
+  const size = 16 * unit;
+  const width = brush.measure(amount, size, 700) + 42 * unit;
+  brush.rounded(10 * unit, y - 17 * unit, width, 34 * unit, 17 * unit, COLORS.glass);
+  drawCoins(brush, amount, 10 * unit + width / 2, y, size, COLORS.textLight);
+}
+
+/** A finished goal, sliding in below the message at the top. */
+export function drawNotice(brush: Brush, { goal, age }: Notice, { width, height, unit }: Layout): void {
+  const { ctx } = brush;
+  const slide = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, CONFIG.noticeTime - age) / 0.3);
+  const isWide = width > height;
+  const title = `Goal done: ${goal.text}`;
+  const size = 14 * unit;
+  const reward = `+${goal.reward}`;
+  const titleWidth = brush.measure(title, size, 700);
+  const rewardWidth = brush.measure(reward, size, 700) + 24 * unit;
+  const inner = isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);
+  const w = Math.min(width - 16 * unit, inner + 30 * unit);
+  const h = (isWide ? 32 : 50) * unit;
+  const y = (isWide ? 57 : 106) * unit;
+  ctx.save();
+  ctx.globalAlpha = slide;
+  ctx.translate(width / 2, y - (1 - slide) * 14 * unit);
+  brush.rounded(-w / 2 - 2 * unit, -2 * unit, w + 4 * unit, h + 4 * unit, 16 * unit, COLORS.star);
+  brush.rounded(-w / 2, 0, w, h, 14 * unit);
+  if (isWide) {
+    const left = -(titleWidth + rewardWidth + 10 * unit) / 2;
+    brush.text(title, left + titleWidth / 2, h / 2, size, COLORS.text, 700);
+    drawCoins(brush, reward, left + titleWidth + 10 * unit + rewardWidth / 2, h / 2, size, COLORS.text);
+  } else {
+    brush.text(title, 0, 16 * unit, size, COLORS.text, 700);
+    drawCoins(brush, reward, 0, 35 * unit, size, COLORS.text);
+  }
+  ctx.restore();
+}
+
+const MENU_LABELS: Record<Screen, string> = { fish: 'Fish', shop: 'Shop', map: 'Map', goals: 'Goals' };
+
+/** The buttons that open each screen. A dot means there is something new to afford. */
+export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rodId: string, layout: Layout): void {
+  const { unit, menuButtons } = layout;
+  for (const [screen, box] of Object.entries(menuButtons) as [Screen, Box][]) {
+    const x = box.x + box.width / 2;
+    brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, 14 * unit, COLORS.glass);
+    brush.rounded(box.x, box.y, box.width, box.height, 14 * unit);
+    drawMenuIcon(brush, screen, rodId, x, box.y + box.height * 0.36, unit);
+    brush.text(MENU_LABELS[screen], x, box.y + box.height * 0.78, 13 * unit, COLORS.text, 700);
+    if (!dots[screen]) continue;
+    brush.circle(box.x + box.width - 5 * unit, box.y + 5 * unit, 7.5 * unit, COLORS.panel);
+    brush.circle(box.x + box.width - 5 * unit, box.y + 5 * unit, 5.5 * unit, COLORS.alert);
+  }
+}
+
+function drawMenuIcon(brush: Brush, screen: Screen, rodId: string, x: number, y: number, unit: number): void {
+  switch (screen) {
+    case 'fish':
+      drawFish(brush, 'golden-koi', { x: x + 2 * unit, y, length: 34 * unit });
+      break;
+    case 'shop':
+      drawRod(brush, rodId, x, y, 38 * unit);
+      break;
+    case 'map':
+      brush.ellipse(x, y + 9 * unit, 15 * unit, 4 * unit, '#7cc7c4');
+      brush.polygon([[x - 6.6 * unit, y - 1 * unit], [x + 6.6 * unit, y - 1 * unit], [x, y + 9.5 * unit]], COLORS.alert);
+      brush.circle(x, y - 4 * unit, 7.4 * unit, COLORS.alert);
+      brush.circle(x, y - 4 * unit, 3 * unit, COLORS.panel);
+      break;
+    case 'goals':
+      brush.polygon(starPoints(x, y, 12 * unit), COLORS.star);
+      break;
+  }
+}
+
+/** A rod lying across `length`, with its handle at the lower left. */
+export function drawRod(brush: Brush, rodId: string, x: number, y: number, length: number): void {
+  const look = ROD_LOOKS[rodId] ?? ROD_LOOKS.old!;
+  const s = length / 100;
+  const at = (px: number, py: number) => ({ x: x + px * s, y: y + py * s });
+  brush.curve(at(-30, 16), at(8, -2), at(48, -28), 5 * s, look.rod);
+  brush.curve(at(-30, 15), at(8, -3), at(48, -29), 1.8 * s, look.light);
+  brush.curve(at(48, -28), at(52, -14), at(47, 0), 1.2 * s, COLORS.metalDark);
+  brush.circle(at(47, 3).x, at(47, 3).y, 4 * s, COLORS.bobber);
+  brush.line(at(-48, 25), at(-24, 13), 8.5 * s, look.grip);
+  const reel = at(-17, 18);
+  brush.circle(reel.x, reel.y, 9 * s, COLORS.metalDark);
+  brush.circle(reel.x, reel.y, 7 * s, look.reel);
+  brush.circle(reel.x, reel.y, 3 * s, COLORS.rope);
+}
+
+function starPoints(x: number, y: number, size: number): [number, number][] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const radius = i % 2 === 0 ? size : size * 0.45;
+    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
+  });
+}
+
+export function drawPowerBar(brush: Brush, power: number, { width, height, unit }: Layout): void {
+  const barWidth = Math.min(width - 72 * unit, 270 * unit);
+  const barHeight = 16 * unit;
+  const x = (width - barWidth) / 2;
+  const y = height - 46 * unit;
+  brush.rounded(x - 14 * unit, y - 34 * unit, barWidth + 28 * unit, 64 * unit, 18 * unit, COLORS.glass);
+  brush.text('Cast power', width / 2, y - 16 * unit, 14 * unit, COLORS.textLight, 600);
+  brush.rounded(x, y, barWidth, barHeight, 8 * unit, COLORS.barEmpty);
+  const filled = Math.max(barHeight, barWidth * power);
+  brush.rounded(x, y, filled, barHeight, 8 * unit, COLORS.barFull);
+  brush.rounded(x + 5 * unit, y + 3 * unit, filled - 10 * unit, 4 * unit, 2 * unit, COLORS.barFullLight);
+}
+
+export function drawTensionBar(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
+  const { looseLimit, tightLimit } = CONFIG.reel;
+  const barWidth = Math.min(width - 48 * unit, 320 * unit);
+  const barHeight = 22 * unit;
+  const x = (width - barWidth) / 2;
+  const y = height - 66 * unit;
+  const border = 4 * unit;
+
+  brush.rounded(x - 14 * unit, y - 16 * unit, barWidth + 28 * unit, 74 * unit, 18 * unit, COLORS.glass);
+  brush.rounded(x - border, y - border, barWidth + border * 2, barHeight + border * 2, 8 * unit);
+  brush.rect(x, y, barWidth * looseLimit, barHeight, COLORS.tensionLoose);
+  const safeWidth = barWidth * (tightLimit - looseLimit);
+  brush.rect(x + barWidth * looseLimit, y, safeWidth, barHeight, COLORS.tensionSafe);
+  const tightX = barWidth * tightLimit;
+  brush.rect(x + tightX, y, barWidth - tightX, barHeight, COLORS.tensionTight);
+
+  const markerX = x + barWidth * fight.tension;
+  brush.rounded(markerX - 5 * unit, y - 9 * unit, 10 * unit, barHeight + 18 * unit, 4 * unit);
+  brush.rect(markerX - 2 * unit, y - 6 * unit, 4 * unit, barHeight + 12 * unit, COLORS.text);
+
+  const labelY = y + barHeight + 20 * unit;
+  brush.text('Loose', x + 20 * unit, labelY, 13 * unit, COLORS.textLight, 600);
+  brush.text('Tight', x + barWidth - 18 * unit, labelY, 13 * unit, COLORS.textLight, 600);
+  const metres = `${Math.ceil(fight.line)} m to go`;
+  brush.text(metres, width / 2, labelY, 14 * unit, COLORS.textLight, 700);
+}
+
+/** A red "!" badge whose ring shrinks as time runs out. `remaining` goes from 1 to 0. */
+export function drawBiteAlert(
+  brush: Brush,
+  x: number,
+  y: number,
+  remaining: number,
+  unit: number,
+): void {
+  const { ctx } = brush;
+  brush.circle(x, y, 28 * unit, COLORS.panel);
+  brush.circle(x, y, 18 * unit, COLORS.alert);
+  brush.text('!', x, y, 26 * unit, COLORS.textLight, 800);
+  ctx.strokeStyle = COLORS.alert;
+  ctx.lineWidth = 4 * unit;
+  ctx.beginPath();
+  ctx.arc(x, y, 23 * unit, -Math.PI / 2, -Math.PI / 2 + remaining * Math.PI * 2);
+  ctx.stroke();
+}
+
+/** Five stars in a row, filled up to the fish's rarity. */
+export function drawStars(brush: Brush, rarity: Rarity, x: number, y: number, size: number): void {
+  for (let i = 0; i < 5; i++) {
+    const centerX = x + (i - 2) * size * 2.3;
+    brush.polygon(starPoints(centerX, y, size), i < RARITY_STARS[rarity] ? COLORS.star : COLORS.starEmpty);
+  }
+}
+
+/** Slowly turning beams behind the catch card. Rarer fish shine more. */
+function drawRays(brush: Brush, rarity: Rarity, time: number, unit: number): void {
+  const { ctx } = brush;
+  const reach = (165 + RARITY_STARS[rarity] * 16) * unit;
+  brush.glow(0, 0, reach * 1.2, [255, 236, 180], 0.35 + RARITY_STARS[rarity] * 0.08);
+  const beams = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+  beams.addColorStop(0.3, 'rgba(255, 244, 205, 0.55)');
+  beams.addColorStop(1, 'rgba(255, 244, 205, 0)');
+  ctx.fillStyle = beams;
+  for (let i = 0; i < 12; i++) {
+    const angle = time * 0.15 + (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, reach, angle - 0.11, angle + 0.11);
+    ctx.fill();
+  }
+}
+
+/** Pops in when the fish is landed. `age` is seconds since then. */
+export function drawCatchCard(
+  brush: Brush,
+  { species, weight }: CaughtFish,
+  coins: number,
+  age: number,
+  time: number,
+  { width, height, unit }: Layout,
+): void {
+  const { ctx } = brush;
+  const w = 250 * unit;
+  const h = 206 * unit;
+  const color = RARITY_COLORS[species.rarity];
+  const grow = Math.min(1, age / 0.25);
+  const scale = 1 - (1 - grow) ** 3 + Math.sin(grow * Math.PI) * 0.06;
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(scale, scale);
+  drawRays(brush, species.rarity, time, unit);
+  const top = -h / 2;
+  brush.rounded(-w / 2 - 4 * unit, top - 4 * unit, w + 8 * unit, h + 8 * unit, 20 * unit, color);
+  brush.rounded(-w / 2, top, w, h, 16 * unit);
+
+  // A little window of water behind the fish.
+  const pad = 9 * unit;
+  brush.rounded(-w / 2 + pad, top + pad, w - pad * 2, 94 * unit, 10 * unit, COLORS.slotWater);
+  ctx.globalAlpha = 0.8;
+  for (let i = 0; i < 6; i++) {
+    const rise = (time * 0.25 + i * 0.29) % 1;
+    const bubbleY = top + pad + (88 - rise * 80) * unit;
+    brush.circle((-96 + i * 38) * unit, bubbleY, (1.5 + (i % 3)) * unit, COLORS.foam);
+  }
+  ctx.globalAlpha = 1;
+  drawFish(brush, species.id, {
+    x: 6 * unit,
+    y: top + 58 * unit + Math.sin(time * 2) * 2 * unit,
+    length: 158 * unit,
+    swish: Math.sin(time * 5),
+  });
+
+  brush.text(species.name, 0, top + 123 * unit, 24 * unit, COLORS.text, 800);
+  brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);
+  drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
+  drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit);
+  brush.text(species.rarity.toUpperCase(), 0, top + 190 * unit, 12 * unit, color, 800);
+  ctx.restore();
+}
+
+export function drawSoundButton(brush: Brush, muted: boolean, { soundButton: box }: Layout): void {
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  brush.circle(x, y, 18, COLORS.glass);
+  const speaker: [number, number][] = [
+    [x - 9, y - 3], [x - 5, y - 3], [x, y - 8], [x, y + 8], [x - 5, y + 3], [x - 9, y + 3],
+  ];
+  brush.polygon(speaker, COLORS.textLight);
+  if (muted) {
+    brush.line({ x: x + 4, y: y - 4 }, { x: x + 11, y: y + 4 }, 2, COLORS.textLight);
+    brush.line({ x: x + 11, y: y - 4 }, { x: x + 4, y: y + 4 }, 2, COLORS.textLight);
+  } else {
+    brush.curve({ x: x + 4, y: y - 4 }, { x: x + 7, y }, { x: x + 4, y: y + 4 }, 2, COLORS.textLight);
+    brush.curve({ x: x + 7, y: y - 8 }, { x: x + 13, y }, { x: x + 7, y: y + 8 }, 2, COLORS.textLight);
+  }
+}
+
+/** Colour creeping in from the sides as the line gets close to snapping or slipping. */
+export function drawDanger(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
+  const { snapTime, slipTime } = CONFIG.reel;
+  const tight = fight.tightTime / snapTime;
+  const loose = fight.looseTime / slipTime;
+  const danger = Math.min(1, Math.max(tight, loose));
+  if (danger <= 0) return;
+  const color = tight >= loose ? '226, 70, 50' : '60, 120, 190';
+  const edge = Math.min(width * 0.28, 150 * unit);
+  for (const [from, to] of [[0, edge], [width, width - edge]] as const) {
+    const fade = brush.ctx.createLinearGradient(from, 0, to, 0);
+    fade.addColorStop(0, `rgba(${color}, ${danger * 0.7})`);
+    fade.addColorStop(1, `rgba(${color}, 0)`);
+    brush.ctx.fillStyle = fade;
+    brush.ctx.fillRect(Math.min(from, to), 0, edge, height);
+  }
+}

@@ -1,0 +1,91 @@
+import type { Rarity } from '../game/types';
+
+export const COLORS = {
+  foam: '#ffffff',
+  wood: '#a5805f',
+  woodLight: '#c19a74',
+  woodDark: '#755743',
+  rope: '#dcc596',
+  metal: '#9aa7ab',
+  metalDark: '#4b5558',
+  lampGlass: '#ffe3a1',
+  skin: '#eab894',
+  skinShade: '#d79f7c',
+  nose: '#e09a7c',
+  noseShine: '#f8d5bd',
+  beard: '#f4efe5',
+  beardShade: '#d8cfc2',
+  scarf: '#e0a640',
+  shirt: '#d9654f',
+  shirtCheck: 'rgba(120, 35, 30, 0.35)',
+  shirtShade: '#bf5342',
+  vest: '#6d7f55',
+  vestLight: '#84966a',
+  vestDark: '#57683f',
+  trousers: '#40617a',
+  trousersLight: '#5b7d97',
+  trousersDark: '#344f65',
+  boots: '#5c4333',
+  bootLight: '#7d5f49',
+  bootSole: '#3f2d23',
+  hat: '#e9cf95',
+  hatShade: '#cfb277',
+  hatWeave: 'rgba(140, 105, 55, 0.4)',
+  hatBand: '#a9573f',
+  hatBandLight: '#c4745a',
+  feather: '#4d8f9c',
+  corkDark: '#a97c4d',
+  line: '#ffffff',
+  bobber: '#e2654f',
+  text: '#28434d',
+  textLight: '#ffffff',
+  panel: '#fbf8f0',
+  glass: 'rgba(20, 44, 60, 0.62)',
+  barEmpty: 'rgba(255, 255, 255, 0.18)',
+  barFull: '#f0b45f',
+  barFullLight: '#f8d08c',
+  alert: '#e2654f',
+  tensionLoose: '#8db4cf',
+  tensionSafe: '#7fbf8b',
+  tensionTight: '#e2654f',
+  slotEmpty: '#c6d5d8',
+  slotWater: '#d3eaec',
+  slotWaterEmpty: '#aebfc5',
+  silhouette: '#5b7480',
+  star: '#e9ad3d',
+  praise: '#2f8f6b',
+  starEmpty: '#d9d5c8',
+  coin: '#efb73e',
+  coinShade: '#c98a1e',
+  coinLight: '#fbdc8a',
+  button: '#2f8f6b',
+  buttonOff: '#c9cdc6',
+  buttonOffText: '#5c6a6c',
+};
+
+export const RARITY_COLORS: Record<Rarity, string> = {
+  common: '#607c86',
+  uncommon: '#3f7d4d',
+  rare: '#3f74b5',
+  epic: '#8558a8',
+  legendary: '#a36c08',
+};
+
+/** The colours of each rod, by its id. */
+export const ROD_LOOKS: Record<string, { rod: string; light: string; grip: string; reel: string }> = {
+  old: { rod: '#5a3d2b', light: '#8a6246', grip: '#cfa06b', reel: '#9aa7ab' },
+  river: { rod: '#3f7d5b', light: '#76b48c', grip: '#d8b27c', reel: '#c3cdd0' },
+  pro: { rod: '#2f5f9c', light: '#6fa3dd', grip: '#3b4650', reel: '#dfe6e8' },
+  master: { rod: '#7c4a97', light: '#d6a5e8', grip: '#4a3550', reel: '#eebd4c' },
+};
+
+export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+
+/** Stars shown for each rarity, out of 5. */
+export const RARITY_STARS: Record<Rarity, number> = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  epic: 4,
+  legendary: 5,
+};
