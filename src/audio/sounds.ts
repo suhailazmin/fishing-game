@@ -1,5 +1,4 @@
-import { CONFIG } from '../config';
-import type { MissReason, Notice, Phase, Rarity } from '../game/types';
+import type { Fight, FightMove, MissReason, Notice, Phase, Rarity } from '../game/types';
 import type { Synth } from './synth';
 
 /** Notes of a cheerful scale, in hertz. Rarer fish play more of them. */
@@ -12,11 +11,20 @@ const FANFARE_NOTES: Record<Rarity, number> = {
   legendary: 7,
 };
 
+/** Two quick notes that warn of each special move: up for a jump, down for a dive. */
+const MOVE_NOTES: Record<FightMove, [number, number]> = {
+  dash: [740, 740],
+  jump: [520, 1040],
+  dive: [520, 260],
+  rally: [390, 520],
+};
+
 /** Watches the game and plays matching sounds. Never changes the game. */
 export class Sounds {
   private lastKind: Phase['kind'] = 'idle';
   private lastPowerStep = 0;
   private wasBursting = false;
+  private lastMove: Fight['move'] = null;
   private nextClick = 0;
   private nextCreak = 0;
   private nextAnimal = 4;
@@ -104,10 +112,16 @@ export class Sounds {
       this.synth.tone({ from: pitch, to: pitch * 0.7, length: 0.025, volume: 0.13, shape: 'square' });
       this.nextClick = time + 0.075;
     }
-    if (fight.tension > CONFIG.reel.tightLimit && time > this.nextCreak) {
+    if (fight.tension > fight.tightLimit && time > this.nextCreak) {
       this.synth.tone({ from: 150, to: 230, length: 0.16, volume: 0.16, shape: 'sawtooth' });
       this.nextCreak = time + 0.2;
     }
+    if (fight.move && fight.move !== this.lastMove) {
+      MOVE_NOTES[fight.move.kind].forEach((note, i) => {
+        this.synth.tone({ from: note, length: 0.13, volume: 0.22, shape: 'triangle', delay: i * 0.12 });
+      });
+    }
+    this.lastMove = fight.move;
     if (fight.bursting && !this.wasBursting) this.splash(0.3 + fight.burstStrength * 0.6);
     this.wasBursting = fight.bursting;
   }

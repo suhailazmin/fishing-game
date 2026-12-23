@@ -9,6 +9,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 20 kinds of fish to find, from Sardine to Greenland Shark
 - 3 places to fish: Pine Lake, Palm Reef and Frost Bay
 - 4 rods to use, and 18 goals to finish
+- 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
 - Day, night, rain and snow. Some fish only bite at certain times.
 
@@ -19,7 +20,16 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 3. **Hook:** press quickly when it appears.
 4. **Reel:** hold to reel in, and let go to ease off. Keep the marker in the green. Too tight and the line snaps, too loose and the fish gets away. Fast tapping tightens the line.
 
-Catches earn coins for better rods and new places. The Fish screen shows when each fish bites, in green if it is biting now.
+Many fish have special moves. A message warns you just before each one:
+
+| Move | What to do |
+| --- | --- |
+| Dash | Let go |
+| Jump | Reel in, because the line goes slack |
+| Dive | Go easy. The green part gets smaller |
+| Rally | Keep going. The fish gets some strength and line back |
+
+Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Fish screen shows when each fish bites, in green if it is biting now.
 
 ### Controls
 
@@ -59,7 +69,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, places, goals, daily challenges and all balance settings |
+| `src/config.ts` | Fish, rods, bait, places, goals, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/audio/` | Sound effects |

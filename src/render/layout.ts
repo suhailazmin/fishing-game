@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { PlaceId, Screen } from '../game/types';
+import type { PlaceId, Screen, ShopPage } from '../game/types';
 
 export interface Point {
   x: number;
@@ -90,9 +90,11 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
   }
 }
 
+export const SHOP_PAGES: ShopPage[] = ['rods', 'bait'];
+
 export interface MenuLayout {
   cards: Box[];
-  /** One per place. Only the fish screen has them. */
+  /** One per place on the fish screen, and one per page in the shop. */
   tabs: Box[];
   close: Box;
 }
@@ -101,14 +103,14 @@ export interface MenuLayout {
 export function computeMenu({ width, height, unit }: Layout, screen: Screen, count: number): MenuLayout {
   const isWide = width > height;
   const tabHeight = 40 * unit;
-  const hasTabs = screen === 'fish';
-  const tabCount = CONFIG.places.length;
+  const tabCount = screen === 'fish' ? CONFIG.places.length : screen === 'shop' ? SHOP_PAGES.length : 0;
+  const hasTabs = tabCount > 0;
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
   const tabWidth = Math.min(116 * unit, (width - 20 * unit - tabGap * (tabCount - 1)) / tabCount);
   const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
   const tabLeft = isWide ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
-  const tabs = CONFIG.places.map((_, i) => ({
+  const tabs = Array.from({ length: tabCount }, (_, i) => ({
     x: tabLeft + i * (tabWidth + tabGap),
     y: isWide ? 9 * unit : 54 * unit,
     width: tabWidth,
@@ -134,7 +136,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
       width: cardWidth,
       height: cardHeight,
     })),
-    tabs: hasTabs ? tabs : [],
+    tabs,
     close: { x: width / 2 - 65 * unit, y: height - closeHeight - 10 * unit, width: 130 * unit, height: closeHeight },
   };
 }
@@ -181,21 +183,27 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
 export type MenuTarget =
   | { kind: 'close' }
   | { kind: 'tab'; place: PlaceId }
+  | { kind: 'page'; page: ShopPage }
+  | { kind: 'bait'; id: string }
   | { kind: 'rod'; id: string }
   | { kind: 'place'; id: PlaceId };
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
-export function menuTargetAt(point: Point, layout: Layout, screen: Screen): MenuTarget | null {
-  const items = screen === 'shop' ? CONFIG.rods : screen === 'map' ? CONFIG.places : [];
+export function menuTargetAt(point: Point, layout: Layout, screen: Screen, shopPage: ShopPage): MenuTarget | null {
+  const goods = shopPage === 'rods' ? CONFIG.rods : CONFIG.baits;
+  const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : [];
   const { cards, tabs, close } = computeMenu(layout, screen, Math.max(1, items.length));
   if (isInside(point, close)) return { kind: 'close' };
-  const tab = CONFIG.places[tabs.findIndex((box) => isInside(point, box))];
-  if (tab) return { kind: 'tab', place: tab.id };
+  const tab = tabs.findIndex((box) => isInside(point, box));
+  const tabPlace = CONFIG.places[tab];
+  if (screen === 'fish' && tabPlace) return { kind: 'tab', place: tabPlace.id };
+  const page = SHOP_PAGES[tab];
+  if (screen === 'shop' && page) return { kind: 'page', page };
   const index = cards.findIndex((box) =>
     isInside(point, { ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 }),
   );
-  const rod = CONFIG.rods[index];
-  if (screen === 'shop' && rod) return { kind: 'rod', id: rod.id };
+  const item = goods[index];
+  if (screen === 'shop' && item) return { kind: shopPage === 'rods' ? 'rod' : 'bait', id: item.id };
   const place = CONFIG.places[index];
   if (screen === 'map' && place) return { kind: 'place', id: place.id };
   return null;

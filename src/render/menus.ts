@@ -1,13 +1,14 @@
 import { CONFIG } from '../config';
 import { challengeOf } from '../game/daily';
 import { activeGoals, goalProgress } from '../game/goals';
-import type { Collection, CollectionEntry, FishSpecies, Goal, Phase, Place, Progress, RodSpec, Screen } from '../game/types';
+import { baitLeft } from '../game/progress';
+import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, Phase, Place, Progress, RodSpec, Screen, ShopPage } from '../game/types';
 import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
-import { drawCoins, drawRod, drawStars, drawWallet } from './hud';
-import { computeGoals, computeMenu, type Box, type Layout, type Point } from './layout';
+import { drawBait, drawCoins, drawRod, drawStars, drawWallet } from './hud';
+import { computeGoals, computeMenu, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawPreview } from './scene';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
@@ -35,11 +36,13 @@ export function drawMenu(
   const isWide = width > height;
   const titles: Record<Screen, string> = {
     fish: `Fish ${collection.size}/${CONFIG.fish.length}`,
-    shop: 'Rods',
+    shop: 'Shop',
     map: 'Places',
     goals: `Goals ${progress.goalsDone.length}/${CONFIG.goals.length}`,
   };
-  const titleX = screen === 'fish' && isWide ? 80 * unit : width / 2;
+  // On wide screens the tabs are on the title's row, so the title moves out of their way.
+  const [firstTab] = computeMenu(layout, screen, 1).tabs;
+  const titleX = !firstTab || !isWide ? width / 2 : screen === 'fish' ? 80 * unit : (110 * unit + firstTab.x) / 2;
   brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800);
   if (screen !== 'fish') drawWallet(brush, progress.coins, 30 * unit, layout);
 
@@ -47,11 +50,9 @@ export function drawMenu(
     case 'fish':
       drawFishScreen(brush, menu, collection, world, layout, time);
       break;
-    case 'shop': {
-      const { cards } = computeMenu(layout, screen, CONFIG.rods.length);
-      CONFIG.rods.forEach((rod, i) => drawRodCard(brush, rod, progress, cards[i]!));
+    case 'shop':
+      drawShopScreen(brush, menu, progress, layout, time);
       break;
-    }
     case 'map': {
       const { cards } = computeMenu(layout, screen, CONFIG.places.length);
       CONFIG.places.forEach((option, i) => drawPlaceCard(brush, option, collection, progress, cards[i]!));
@@ -78,17 +79,48 @@ function drawFishScreen(
   const { unit } = layout;
   const species = CONFIG.fish.filter((fish) => fish.place === menu.place);
   const { cards, tabs } = computeMenu(layout, 'fish', species.length);
-  CONFIG.places.forEach(({ id, name }, i) => {
-    const box = tabs[i]!;
-    const isOpen = id === menu.place;
-    brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
-    const color = isOpen ? COLORS.text : COLORS.textLight;
-    brush.text(name, box.x + box.width / 2, box.y + box.height / 2, 14 * unit, color, 700);
-  });
+  CONFIG.places.forEach(({ id, name }, i) => drawTab(brush, name, id === menu.place, tabs[i]!, unit));
   species.forEach((fish, i) => drawSlot(brush, fish, collection.get(fish.id), world.isBiting(fish), cards[i]!, time + i));
 }
 
-/** The button on a rod or place card. */
+function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: number): void {
+  brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
+  const color = isOpen ? COLORS.text : COLORS.textLight;
+  brush.text(name, box.x + box.width / 2, box.y + box.height / 2, 14 * unit, color, 700);
+}
+
+const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', bait: 'Bait' };
+
+function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Progress, layout: Layout, time: number): void {
+  const isRods = shopPage === 'rods';
+  const { cards, tabs } = computeMenu(layout, 'shop', isRods ? CONFIG.rods.length : CONFIG.baits.length);
+  SHOP_PAGES.forEach((page, i) => drawTab(brush, SHOP_TITLES[page], page === shopPage, tabs[i]!, layout.unit));
+  if (isRods) CONFIG.rods.forEach((rod, i) => drawRodCard(brush, rod, progress, cards[i]!));
+  else CONFIG.baits.forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
+}
+
+/** Designed at 150 x 170 and scaled to fit. Spare height goes to the picture. */
+function drawBaitCard(brush: Brush, bait: Bait, progress: Progress, box: Box, time: number): void {
+  const scale = Math.min(box.width / 150, box.height / 170);
+  const x = box.x + box.width / 2;
+  const inUse = progress.bait === bait.id;
+  const left = baitLeft(progress, bait.id);
+  const pad = 5 * scale;
+  const textTop = box.y + box.height - 104 * scale;
+  drawCard(brush, box, scale, inUse);
+  brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, textTop - box.y - pad, 8 * scale, COLORS.slotWater);
+  drawBait(brush, bait.id, x, (box.y + pad + textTop) / 2 + Math.sin(time * 2) * scale, 40 * scale);
+  brush.text(bait.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800);
+  brush.text(bait.text, x, textTop + 33 * scale, 12.5 * scale, COLORS.text, 600);
+  const stock = bait.price === 0 ? 'Never runs out' : left > 0 ? `${left} left` : `Pack of ${CONFIG.baitPack}`;
+  brush.text(stock, x, textTop + 50 * scale, 12.5 * scale, left > 0 ? COLORS.praise : COLORS.timeOff, 700);
+  const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
+  // A bait in use can be topped up, so its button shows the price again.
+  const state = inUse && bait.price === 0 ? 'in-use' : left > 0 && !inUse ? 'owned' : bait.price;
+  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, progress.coins);
+}
+
+/** The button on a rod, bait or place card. */
 function drawChoice(
   brush: Brush,
   { x, y, width, height }: Box,

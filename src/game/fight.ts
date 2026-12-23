@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { Random } from './fish';
-import type { CaughtFish, Fight, Range, RodSpec } from './types';
+import type { CaughtFish, Fight, FightMove, Range, RodSpec } from './types';
 
 export type FightResult = 'ongoing' | 'landed' | 'snapped' | 'slipped';
 
@@ -21,6 +21,10 @@ export function startFight(fish: CaughtFish, castDistance: number, random: Rando
     burstStrength: 0,
     // Every fight opens with a calm moment, so the player can settle in.
     moodTimeLeft: pick(fish.species.fight.calmTime, random),
+    tired: 0,
+    move: null,
+    nextMove: pick(CONFIG.moves.gap, random),
+    tightLimit: CONFIG.reel.tightLimit,
     sincePress: Infinity,
     sinceYank: Infinity,
     tightTime: 0,
@@ -37,6 +41,33 @@ export function startReeling(fight: Fight): void {
   fight.sincePress = 0;
 }
 
+/** Runs the special moves: a warning, the move itself, then a break. */
+function updateMove(fight: Fight, options: FightMove[], dt: number, random: Random): void {
+  const { moves } = CONFIG;
+  const { move } = fight;
+  if (!move) {
+    fight.nextMove -= dt;
+    if (fight.nextMove > 0 || fight.line < moves.lastLine) return;
+    const lineIn = 1 - fight.line / fight.startLine;
+    const ready = options.filter((kind) => kind !== 'rally' || lineIn >= moves.rallyFrom);
+    const kind = ready[Math.floor(random() * ready.length)];
+    if (kind) fight.move = { kind, warning: moves.warning, timeLeft: moves[kind].time };
+    return;
+  }
+  if (move.warning > 0) {
+    move.warning -= dt;
+    if (move.warning <= 0 && move.kind === 'rally') fight.tired = Math.max(0, fight.tired - moves.rallyRest);
+    return;
+  }
+  move.timeLeft -= dt;
+  if (move.timeLeft > 0) return;
+  fight.move = null;
+  fight.nextMove = pick(moves.gap, random);
+}
+
+/** The move the fish is making right now, once the warning is over. */
+export const activeMove = ({ move }: Fight): FightMove | null => (move && move.warning <= 0 ? move.kind : null);
+
 /** Moves the fight forward and says how it stands. `reeling` is true while the player holds. */
 export function updateFight(
   fight: Fight,
@@ -46,15 +77,20 @@ export function updateFight(
   dt: number,
   random: Random,
 ): FightResult {
-  const { reel } = CONFIG;
+  const { reel, moves } = CONFIG;
   const { species, weight } = fish;
   const style = species.fight;
   fight.elapsed += dt;
   fight.sincePress += dt;
   fight.sinceYank += dt;
 
+  updateMove(fight, species.moves ?? [], dt, random);
+  const move = activeMove(fight);
+
   // Fish switch between calm moments and bursts. The style decides how long and how strong.
-  fight.moodTimeLeft -= dt;
+  // They stay calm around a special move, so the warning is easy to notice.
+  if (fight.move) fight.bursting = false;
+  else fight.moodTimeLeft -= dt;
   if (fight.moodTimeLeft <= 0) {
     fight.bursting = !fight.bursting;
     fight.moodTimeLeft = pick(fight.bursting ? style.burstTime : style.calmTime, random);
@@ -62,23 +98,26 @@ export function updateFight(
   }
 
   const size = (weight - species.weightMin) / (species.weightMax - species.weightMin);
-  const tiredness = lerp(1, reel.tiredStrength, Math.min(1, fight.elapsed / style.tireTime));
-  const targetPull =
-    (style.steadyPull + (fight.bursting ? fight.burstStrength : 0)) *
-    (1 + size * reel.heavyBonus) *
-    rod.pull *
-    tiredness;
-  const pullStep = reel.pullRamp * dt;
+  fight.tired = Math.min(1, fight.tired + dt / style.tireTime);
+  const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + size * reel.heavyBonus) * rod.pull;
+  const extraPull = move ? moves[move].pull : fight.bursting ? fight.burstStrength : 0;
+  const targetPull = move === 'jump' ? extraPull : (style.steadyPull + extraPull) * strength;
+  const pullStep = (move ? moves.ramp : reel.pullRamp) * dt;
   fight.pull += clamp(targetPull - fight.pull, -pullStep, pullStep);
 
   const tensionChange = (reeling ? reel.tensionRise : -reel.tensionFall) + fight.pull;
   fight.tension = clamp(fight.tension + tensionChange * dt, 0, 1);
 
-  const lineChange = fight.pull * reel.runSpeed - (reeling ? reel.reelSpeed * rod.speed : 0);
+  const run = fight.pull * reel.runSpeed + (move === 'rally' ? moves.rallyRun : 0);
+  const lineChange = run - (reeling ? reel.reelSpeed * rod.speed : 0);
   fight.line = clamp(fight.line + lineChange * dt, 0, fight.startLine);
 
+  const limit = move === 'dive' ? moves.diveLimit : reel.tightLimit;
+  const limitStep = moves.limitSpeed * dt;
+  fight.tightLimit += clamp(limit - fight.tightLimit, -limitStep, limitStep);
+
   // Danger builds up while outside the safe zone and fades again inside it.
-  fight.tightTime = Math.max(0, fight.tightTime + (fight.tension > reel.tightLimit ? dt : -dt));
+  fight.tightTime = Math.max(0, fight.tightTime + (fight.tension > fight.tightLimit ? dt : -dt));
   fight.looseTime = Math.max(0, fight.looseTime + (fight.tension < reel.looseLimit ? dt : -dt));
 
   if (fight.tightTime >= reel.snapTime) return 'snapped';

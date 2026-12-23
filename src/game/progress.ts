@@ -1,14 +1,17 @@
 import { CONFIG } from '../config';
-import type { CaughtFish, Place, PlaceId, Progress, RodSpec } from './types';
+import type { Bait, CaughtFish, Place, PlaceId, Progress, RodSpec } from './types';
 
 const [firstRod] = CONFIG.rods;
 const [firstPlace] = CONFIG.places;
-if (!firstRod || !firstPlace) throw new Error('CONFIG needs at least one rod and one place');
+const [firstBait] = CONFIG.baits;
+if (!firstRod || !firstPlace || !firstBait) throw new Error('CONFIG needs at least one rod, one place and one bait');
 
 export const newProgress = (): Progress => ({
   coins: 0,
   rods: [firstRod.id],
   rod: firstRod.id,
+  bait: firstBait.id,
+  baits: {},
   places: [firstPlace.id],
   place: firstPlace.id,
   goalsDone: [],
@@ -21,6 +24,20 @@ export const newProgress = (): Progress => ({
 
 export const currentRod = (progress: Progress): RodSpec =>
   CONFIG.rods.find(({ id }) => id === progress.rod) ?? firstRod;
+
+export const currentBait = (progress: Progress): Bait =>
+  CONFIG.baits.find(({ id }) => id === progress.bait) ?? firstBait;
+
+/** How many of a bait are left. The free one never runs out. */
+export const baitLeft = ({ baits }: Progress, id: string): number => (id === firstBait.id ? Infinity : (baits[id] ?? 0));
+
+/** Takes one of the bait in use. Goes back to the free one when it was the last. */
+export const useBait = (progress: Progress): void => {
+  const { bait, baits } = progress;
+  if (bait === firstBait.id) return;
+  baits[bait] = Math.max(0, (baits[bait] ?? 0) - 1);
+  if (baits[bait] === 0) progress.bait = firstBait.id;
+};
 
 const findPlace = (id: PlaceId): Place => CONFIG.places.find((place) => place.id === id) ?? firstPlace;
 

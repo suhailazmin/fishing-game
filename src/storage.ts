@@ -78,6 +78,12 @@ export function loadProgress(): Progress {
     progress.places = ownedFrom(saved.places, CONFIG.places);
     progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
     progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
+    const baits = isObject(saved.baits) ? saved.baits : {};
+    for (const { id, price } of CONFIG.baits) {
+      const count = baits[id];
+      if (price > 0 && Number.isSafeInteger(count) && (count as number) > 0) progress.baits[id] = count as number;
+    }
+    if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
     progress.daily = dailyFrom(saved.daily) ?? progress.daily;
     const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
     progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);

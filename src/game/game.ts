@@ -4,8 +4,8 @@ import { breakRow, countCatch, countGreatCast, localDate, refreshDaily } from '.
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
-import { coinsFor, currentPlace, currentRod, newProgress } from './progress';
-import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen } from './types';
+import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
+import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage } from './types';
 import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
@@ -46,7 +46,7 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, place: this.progress.place };
+    this.current = { kind: 'menu', screen, place: this.progress.place, shopPage: 'rods' };
     refreshDaily(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
@@ -60,6 +60,26 @@ export class Game {
   /** Turns the fish screen to another place's page. */
   showFishFrom(place: PlaceId): void {
     if (this.current.kind === 'menu') this.current.place = place;
+  }
+
+  showShopPage(page: ShopPage): void {
+    if (this.current.kind === 'menu') this.current.shopPage = page;
+  }
+
+  /** Uses a bait. Buys a pack if there is none left, or if it is in use already. Returns false if nothing changed. */
+  chooseBait(id: string): boolean {
+    const { progress } = this;
+    const bait = CONFIG.baits.find((option) => option.id === id);
+    if (!bait) return false;
+    const inUse = progress.bait === id;
+    if (inUse || baitLeft(progress, id) === 0) {
+      if (bait.price === 0 || progress.coins < bait.price) return false;
+      progress.coins -= bait.price;
+      progress.baits[id] = (progress.baits[id] ?? 0) + CONFIG.baitPack;
+    }
+    progress.bait = id;
+    this.finishChange();
+    return true;
   }
 
   /** Uses a rod, buying it first if needed. Returns false if there are not enough coins. */
@@ -208,7 +228,10 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const fish = rollFish(phase.distance, currentPlace(this.progress).id, this.rod, this.world, this.random);
+          const { progress, rod, world, random } = this;
+          const fish = rollFish(phase.distance, currentPlace(progress).id, rod, currentBait(progress), world, random);
+          useBait(progress);
+          this.save();
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
           this.current = {
             kind: 'bite',

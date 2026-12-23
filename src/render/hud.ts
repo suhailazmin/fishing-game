@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { CatchRecord, CaughtFish, Fight, MissReason, Notice, Phase, Rarity, Screen } from '../game/types';
+import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity, Screen } from '../game/types';
 import type { Brush } from './brush';
 import { drawFish } from './fishArt';
 import type { Box, Layout } from './layout';
@@ -18,10 +18,17 @@ const MISS_MESSAGES: Record<MissReason, string> = {
   slipped: 'Line too loose! It slipped off',
 };
 
-export const isTooTight = (fight: Fight) => fight.tension > CONFIG.reel.tightLimit;
+export const isTooTight = (fight: Fight) => fight.tension > fight.tightLimit;
 /** Seconds the "don't tap" warning stays after a yank. */
 const YANK_WARNING = 0.9;
 const isTooLoose = (fight: Fight) => fight.tension < CONFIG.reel.looseLimit;
+
+const MOVE_MESSAGES: Record<FightMove, string> = {
+  dash: "It's dashing! Let go",
+  jump: "It's jumping! Reel in",
+  dive: "It's diving! Go easy",
+  rally: "It's not done yet!",
+};
 
 function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean } {
   switch (phase.kind) {
@@ -37,6 +44,7 @@ function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean 
       if (phase.fight.sinceYank < YANK_WARNING) return { message: "Don't tap! Hold it", urgent: true };
       if (isTooTight(phase.fight)) return { message: 'Too tight! Let go', urgent: true };
       if (isTooLoose(phase.fight)) return { message: 'Too loose! Reel in', urgent: true };
+      if (phase.fight.move) return { message: MOVE_MESSAGES[phase.fight.move.kind], urgent: true };
       return { message: 'Hold to reel, let go to ease off' };
     case 'caught':
       return { message: CATCH_MESSAGES[phase.record] };
@@ -119,6 +127,46 @@ export function drawWallet(brush: Brush, coins: number, y: number, { unit }: Lay
   const width = brush.measure(amount, size, 700) + 42 * unit;
   brush.rounded(10 * unit, y - 17 * unit, width, 34 * unit, 17 * unit, COLORS.glass);
   drawCoins(brush, amount, 10 * unit + width / 2, y, size, COLORS.textLight);
+}
+
+/** Draws a bait about `size` wide, on the hook or on its card in the shop. */
+export function drawBait(brush: Brush, id: string, x: number, y: number, size: number): void {
+  const at = (dx: number, dy: number) => ({ x: x + dx * size, y: y + dy * size });
+  switch (id) {
+    case 'big': {
+      // A small silver fish.
+      brush.polygon([[x - 0.3 * size, y], [x - 0.58 * size, y - 0.2 * size], [x - 0.58 * size, y + 0.2 * size]], '#8fa6b5');
+      brush.ellipse(x + 0.06 * size, y, 0.42 * size, 0.19 * size, '#b9cad4');
+      brush.ellipse(x + 0.08 * size, y + 0.07 * size, 0.34 * size, 0.09 * size, '#e4edf1');
+      brush.circle(x + 0.32 * size, y - 0.04 * size, 0.045 * size, COLORS.text);
+      break;
+    }
+    case 'glow':
+      brush.glow(x, y, 0.75 * size, [120, 240, 170], 0.75);
+      brush.circle(x, y, 0.24 * size, '#5fd694');
+      brush.circle(x - 0.07 * size, y - 0.08 * size, 0.09 * size, '#d9ffe6');
+      break;
+    case 'lucky':
+      brush.polygon(starPoints(x, y, 0.4 * size), COLORS.coinShade);
+      brush.polygon(starPoints(x, y - 0.03 * size, 0.33 * size), COLORS.coin);
+      brush.circle(x - 0.07 * size, y - 0.1 * size, 0.06 * size, COLORS.coinLight);
+      break;
+    default:
+      brush.curve(at(-0.4, 0.1), at(-0.12, -0.5), at(0.04, 0.02), 0.15 * size, '#d98a86');
+      brush.curve(at(0.04, 0.02), at(0.18, 0.45), at(0.42, -0.1), 0.15 * size, '#d98a86');
+  }
+}
+
+/** The bought bait in use and how many are left, below the time of day. */
+export function drawBaitSign(brush: Brush, id: string, left: number, { unit }: Layout): void {
+  if (!Number.isFinite(left)) return;
+  const label = `x${left}`;
+  const size = 13 * unit;
+  const textWidth = brush.measure(label, size, 700);
+  const y = 150 * unit;
+  brush.rounded(10 * unit, y - 14 * unit, textWidth + 46 * unit, 28 * unit, 14 * unit, COLORS.glass);
+  drawBait(brush, id, 28 * unit, y, 24 * unit);
+  brush.text(label, 44 * unit + textWidth / 2, y, size, COLORS.textLight, 700);
 }
 
 /** A finished goal, sliding in below the message at the top. */
@@ -225,7 +273,8 @@ export function drawPowerBar(brush: Brush, power: number, { width, height, unit 
 }
 
 export function drawTensionBar(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
-  const { looseLimit, tightLimit } = CONFIG.reel;
+  const { looseLimit } = CONFIG.reel;
+  const { tightLimit } = fight;
   const barWidth = Math.min(width - 48 * unit, 320 * unit);
   const barHeight = 22 * unit;
   const x = (width - barWidth) / 2;

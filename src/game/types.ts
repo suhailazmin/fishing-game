@@ -14,6 +14,12 @@ export interface FightStyle {
   tireTime: number;
 }
 
+/**
+ * A special move, with a warning first. Each needs its own answer:
+ * dash: let go. jump: reel in. dive: keep the line looser. rally: keep going, it takes back some line.
+ */
+export type FightMove = 'dash' | 'jump' | 'dive' | 'rally';
+
 export type PlaceId = 'lake' | 'reef' | 'ice';
 
 export interface Place {
@@ -35,6 +41,20 @@ export interface RodSpec {
   speed: number;
   /** Rare, epic and legendary fish bite this many times more often. */
   luck: number;
+}
+
+export interface Bait {
+  id: string;
+  name: string;
+  text: string;
+  /** Coins for one pack. */
+  price: number;
+  /** Works like a rod's luck, on top of it. */
+  luck: number;
+  /** Higher makes heavy fish more common. */
+  size: number;
+  /** Fish bite at any time of day and in any weather. */
+  anyTime: boolean;
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
@@ -85,6 +105,9 @@ export interface Progress {
   /** Ids of rods owned, and the one in use. */
   rods: string[];
   rod: string;
+  /** Id of the bait in use, and how many are left of each bought kind. */
+  bait: string;
+  baits: Record<string, number>;
   places: PlaceId[];
   place: PlaceId;
   goalsDone: string[];
@@ -106,6 +129,8 @@ export interface Notice {
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
+export type ShopPage = 'rods' | 'bait';
+
 export type DayPart = 'evening' | 'night' | 'dawn' | 'day';
 export type Weather = 'clear' | 'rain';
 /** In Frost Bay, rain falls as snow. */
@@ -121,6 +146,8 @@ export interface FishSpecies {
   /** Bites only at any of these times. Leave out for a fish that always bites. */
   bites?: BiteTime[];
   fight: FightStyle;
+  /** Special moves it uses in a fight. Easy fish have none. */
+  moves?: FightMove[];
 }
 
 export type MissReason = 'early' | 'late' | 'snapped' | 'slipped';
@@ -152,6 +179,14 @@ export interface Fight {
   burstStrength: number;
   /** Time until the fish switches between calm and bursting. */
   moodTimeLeft: number;
+  /** How tired the fish is, from 0 to 1. */
+  tired: number;
+  /** The special move going on. `warning` runs out first, then `timeLeft`. */
+  move: { kind: FightMove; warning: number; timeLeft: number } | null;
+  /** Time until the next special move. */
+  nextMove: number;
+  /** Where the green zone ends now. A dive lowers it. */
+  tightLimit: number;
   /** Time since the player last started to reel, and since they last yanked the line by tapping. */
   sincePress: number;
   sinceYank: number;
@@ -173,6 +208,6 @@ export type Phase =
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord }
-  /** `place` is the page shown on the fish screen. */
-  | { kind: 'menu'; screen: Screen; place: PlaceId }
+  /** `place` is the page shown on the fish screen, and `shopPage` the one in the shop. */
+  | { kind: 'menu'; screen: Screen; place: PlaceId; shopPage: ShopPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

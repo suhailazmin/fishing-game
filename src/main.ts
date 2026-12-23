@@ -3,7 +3,7 @@ import { Synth } from './audio/synth';
 import { Game } from './game/game';
 import { listenForHold, listenForKeys } from './input/input';
 import { getDaylight } from './render/daylight';
-import type { Screen } from './game/types';
+import type { Screen, ShopPage } from './game/types';
 import { computeLayout, isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import {
@@ -36,18 +36,16 @@ function toggleSound(): void {
   saveMuted(synth.isMuted);
 }
 
-/** Runs a rod or place choice with the right sound: coins for buying, a click otherwise. */
+/** Runs a choice in the shop or on the map with the right sound: coins for buying, a click otherwise. */
 function choose(action: () => boolean): void {
-  const { rods, places } = game.progress;
-  const owned = rods.length + places.length;
+  const { coins } = game.progress;
   const works = action();
-  const bought = rods.length + places.length > owned;
-  if (bought) sounds.coins();
+  if (game.progress.coins < coins) sounds.coins();
   else sounds.click(works);
 }
 
-function pressMenu(point: Point, screen: Screen, layout: Layout): void {
-  const target = menuTargetAt(point, layout, screen);
+function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Layout): void {
+  const target = menuTargetAt(point, layout, screen, shopPage);
   switch (target?.kind) {
     case 'close':
       game.closeMenu();
@@ -55,6 +53,13 @@ function pressMenu(point: Point, screen: Screen, layout: Layout): void {
     case 'tab':
       game.showFishFrom(target.place);
       sounds.click(true);
+      break;
+    case 'page':
+      game.showShopPage(target.page);
+      sounds.click(true);
+      break;
+    case 'bait':
+      choose(() => game.chooseBait(target.id));
       break;
     case 'rod':
       choose(() => game.chooseRod(target.id));
@@ -71,7 +76,7 @@ listenForHold(canvas, {
     if (!point) return game.press();
     const layout = computeLayout(canvas.clientWidth, canvas.clientHeight);
     const { phase } = game;
-    if (phase.kind === 'menu') return pressMenu(point, phase.screen, layout);
+    if (phase.kind === 'menu') return pressMenu(point, phase.screen, phase.shopPage, layout);
     if (isInside(point, layout.soundButton)) return toggleSound();
     const screens = Object.keys(layout.menuButtons) as Screen[];
     const screen = screens.find((name) => isInside(point, layout.menuButtons[name]));
