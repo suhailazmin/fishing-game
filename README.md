@@ -1,0 +1,71 @@
+# Fishing Game
+
+A 2D fishing game that runs in the browser, on a computer or a phone.
+
+**[Play it here](https://suhailazmin.github.io/fishing-game/)**
+
+- 20 kinds of fish to find, from Sardine to Greenland Shark
+- 3 places to fish: Pine Lake, Palm Reef and Frost Bay
+- 4 rods to use, and 18 goals to finish
+- Day, night, rain and snow. Some fish only bite at certain times.
+
+## How to play
+
+1. **Cast:** hold to fill the power bar, then let go. Longer casts find rarer fish.
+2. **Wait:** don't press until you see the red **!**
+3. **Hook:** press quickly when it appears.
+4. **Reel:** hold to reel in, and let go to ease off. Keep the marker in the green. Too tight and the line snaps, too loose and the fish gets away. Fast tapping tightens the line.
+
+Catches earn coins for better rods and new places. The Fish screen shows when each fish bites, in green if it is biting now.
+
+### Controls
+
+| Action | Control |
+| --- | --- |
+| Cast, hook and reel | Mouse, finger or Space |
+| Fish | C |
+| Shop | S |
+| Map | P |
+| Goals | G |
+| Close a screen | Esc |
+| Sound on or off | M |
+
+Every screen also has a button. Progress is saved in your browser, so it does not move to other devices.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org/) (the game is built with version 24).
+
+```sh
+npm install
+npm run dev
+```
+
+Then open the address it shows, usually http://localhost:5173.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Runs the game and updates it as you edit |
+| `npm run typecheck` | Checks the code for type errors |
+| `npm run build` | Checks the code and builds the game into `dist` |
+| `npm run preview` | Runs the built game |
+
+## The code
+
+It is written in TypeScript and drawn on an HTML canvas, with Vite as the build tool. There is no game engine. All art and sound is made in code, so there are no image or audio files.
+
+| Path | What is inside |
+| --- | --- |
+| `src/config.ts` | Fish, rods, places, goals and all balance settings |
+| `src/game/` | The rules of the game, with no drawing code |
+| `src/render/` | Everything drawn on screen |
+| `src/audio/` | Sound effects |
+| `src/input/` | Mouse, touch and keyboard |
+| `src/storage.ts` | Saving and loading |
+| `src/main.ts` | Connects the parts and runs the game |
+
+To change how the game feels, start with `src/config.ts`.
+
+## Publishing
+
+Every push to `main` builds the game and updates the live page through GitHub Actions.
