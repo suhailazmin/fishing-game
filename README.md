@@ -107,7 +107,7 @@ You only get one try at a giant once it bites. Fish from a school and giants do 
 | Shop | S |
 | Map | P |
 | Goals | G |
-| Save game | K |
+| Profile | K |
 | Close a screen | Esc |
 | Sound | M |
 
@@ -117,7 +117,7 @@ Every screen also has a button. On phones that can vibrate, the sound button goe
 
 ### Guest or account
 
-Everyone can play as a guest. The game is then only on that device. With **Continue with Google**, it is also saved online, and you can go on playing on any phone or computer. Open **Goals**, then **Save game**, to log in, log out or delete your account.
+Everyone can play as a guest. The game is then only on that device. With **Continue with Google**, it is also saved online, and you can go on playing on any phone or computer. Press **Profile**, below the sound button, to see your results, log in, log out or delete your account.
 
 - Logging in keeps the game you played as a guest.
 - If your account and the device have different games, you choose which one to keep.
@@ -130,8 +130,8 @@ The buttons only show once accounts are set up. See [docs/accounts.md](docs/acco
 
 Clearing your browser's data deletes your progress, so keep a save code somewhere safe:
 
-1. Open **Goals**, press **Save game**, then **Copy code**.
-2. On the other device, open the same window, paste the code and press **Load**.
+1. Press **Profile**, open **Save code**, then press **Copy code**.
+2. On the other device, open **Save code** the same way, paste the code and press **Load**.
 
 A code holds the game as it was when you copied it. Loading one replaces the game on that device.
 
@@ -175,7 +175,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/audio/` | Sound effects, the sounds of each place, and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
-| `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the window for them |
+| `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the profile window |
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
 | `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |

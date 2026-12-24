@@ -1,3 +1,5 @@
+import { CONFIG } from '../config';
+import { measureOf } from '../game/goals';
 import type { SavedGame } from '../saveCode';
 import { hasAccounts, readAccount, startLogin, type LoginResult } from './online';
 import type { Sync, SyncStatus } from './sync';
@@ -24,7 +26,10 @@ const LOGIN_WORDS: Record<Exclude<LoginResult, 'none' | 'done'>, string> = {
   offline: 'No internet, so the login did not finish. Please try again.',
 };
 
-/** The account part of the save window. Returns what to call when things change. */
+/** The dot in front of the words: green, red, or yellow for the rest. */
+const STATUS_LOOKS: Partial<Record<SyncStatus, string>> = { saved: 'good', ended: 'bad' };
+
+/** The player's name, results and account in the profile window. Returns what to call when things change. */
 export function setUpAccountScreen(sync: Sync, open: () => void, current: () => SavedGame, summary: (game: SavedGame) => string) {
   const area = find('account');
   const message = find('account-message');
@@ -43,12 +48,18 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     find('account-choose').hidden = !isChoosing;
     // One question at a time.
     find('save-codes').hidden = isChoosing;
+    find('profile-name').textContent = account ? account.name || 'My profile' : 'Guest';
     find('account-email').textContent = account?.email ?? '';
     find('account-status').textContent = STATUS_WORDS[status];
+    find('account-status').className = STATUS_LOOKS[status] ?? '';
+    const { collection, progress } = current();
+    find('stat-fish').textContent = `${collection.size} / ${CONFIG.fish.length}`;
+    find('stat-trophies').textContent = `${measureOf('trophies', collection, progress)} / ${CONFIG.fish.length}`;
+    find('stat-coins').textContent = progress.coins.toLocaleString('en');
+    find('stat-goals').textContent = `${progress.goalsDone.length} / ${CONFIG.goals.length}`;
     find('account-again').hidden = status !== 'ended';
     find('account-stay').hidden = status !== 'ended';
-    find('account-out').hidden = status === 'ended';
-    find('account-delete').hidden = status === 'ended';
+    find('account-leave').hidden = account === null || isChoosing || status === 'ended' || agreed !== null;
     if (isChoosing) {
       find('account-theirs').textContent = summary(other);
       find('account-ours').textContent = summary(current());
@@ -61,6 +72,9 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     message.textContent = '';
     agreed = action;
     confirm.hidden = false;
+    // The question takes the place of the buttons.
+    refresh();
+    confirm.scrollIntoView({ block: 'nearest' });
     find('account-no').focus();
   };
   const closeQuestion = () => {
@@ -99,12 +113,16 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     sync.leave();
     message.textContent = 'You are playing as a guest, with the game on this device.';
   });
-  find('account-no').addEventListener('click', closeQuestion);
+  find('account-no').addEventListener('click', () => {
+    closeQuestion();
+    refresh();
+  });
   yes.addEventListener('click', async () => {
     const action = agreed;
     if (!action) return;
     closeQuestion();
     message.textContent = 'One moment...';
+    find('save').scrollTop = 0;
     message.textContent = await action();
     refresh();
   });
@@ -120,7 +138,8 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
       refresh();
     },
     showLogin(result: LoginResult): void {
-      if (result !== 'none') message.textContent = result === 'done' ? 'You are logged in.' : LOGIN_WORDS[result];
+      // After a good login, the player's name says enough.
+      if (result !== 'none' && result !== 'done') message.textContent = LOGIN_WORDS[result];
     },
   };
 }

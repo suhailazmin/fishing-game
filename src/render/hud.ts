@@ -559,6 +559,59 @@ export function drawCatchCard(
   ctx.restore();
 }
 
+/** The angler's face in a round picture, for the profile. */
+export function drawFace(brush: Brush, x: number, y: number, radius: number): void {
+  const { ctx } = brush;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.scale(radius / 50, radius / 50);
+  brush.rect(-50, -50, 100, 100, '#9fd3d2');
+  brush.ellipse(0, 58, 40, 24, COLORS.shirt);
+  brush.polygon([[-40, 60], [-30, 38], [-14, 36], [-10, 60]], COLORS.vest);
+  brush.polygon([[40, 60], [30, 38], [14, 36], [10, 60]], COLORS.vest);
+  brush.ellipse(-24, 6, 5, 7, COLORS.skinShade);
+  brush.ellipse(24, 6, 5, 7, COLORS.skinShade);
+  brush.ellipse(0, 4, 24, 26, COLORS.skin);
+  // The beard, with a moustache over it.
+  brush.polygon([[-25, 6], [-19, 13], [19, 13], [25, 6], [23, 26], [12, 40], [0, 45], [-12, 40], [-23, 26]], COLORS.beard);
+  brush.ellipse(0, 24, 6, 3.4, '#b5614f');
+  brush.ellipse(-8, 18, 10, 5, COLORS.beardShade);
+  brush.ellipse(8, 18, 10, 5, COLORS.beardShade);
+  brush.ellipse(-8, 16.6, 10, 4.6, COLORS.foam);
+  brush.ellipse(8, 16.6, 10, 4.6, COLORS.foam);
+  brush.ellipse(0, 9.5, 6, 5.4, COLORS.nose);
+  brush.ellipse(-2, 7.6, 1.9, 1.5, COLORS.noseShine);
+  for (const side of [-1, 1]) {
+    brush.circle(side * 10, 2, 2.8, COLORS.text);
+    brush.circle(side * 10 + 0.9, 1.1, 0.9, COLORS.foam);
+    brush.curve({ x: side * 5.5, y: -4.5 }, { x: side * 10, y: -7.5 }, { x: side * 15, y: -4 }, 3, COLORS.beard);
+  }
+  // The straw hat.
+  brush.rounded(-21, -38, 42, 30, 14, COLORS.hat);
+  brush.rect(-21, -20, 42, 8, COLORS.hatBand);
+  brush.ellipse(0, -9.5, 40, 7.5, COLORS.hatShade);
+  brush.ellipse(0, -11, 40, 7, COLORS.hat);
+  brush.rect(-21, -18.5, 42, 6, COLORS.hatBand);
+  brush.curve({ x: 17, y: -16 }, { x: 25, y: -30 }, { x: 33, y: -36 }, 4, COLORS.feather);
+  ctx.restore();
+}
+
+/** Opens the profile. A red dot means that the player must log in again. */
+export function drawProfileButton(brush: Brush, needsLogin: boolean, { profileButton: box }: Layout): void {
+  const s = box.width / 54;
+  brush.rounded(box.x, box.y + 3 * s, box.width, box.height, 14 * s, COLORS.glass);
+  brush.rounded(box.x, box.y, box.width, box.height, 14 * s);
+  const x = box.x + box.width / 2;
+  drawFace(brush, x, box.y + 22 * s, 17 * s);
+  brush.text('Profile', x, box.y + 48 * s, 12 * s, COLORS.text, 700);
+  if (!needsLogin) return;
+  brush.circle(box.x + 5 * s, box.y + 5 * s, 7.5 * s, COLORS.panel);
+  brush.circle(box.x + 5 * s, box.y + 5 * s, 5.5 * s, COLORS.alert);
+}
+
 /** A speaker with waves, a buzzing phone, or a speaker with a cross. */
 export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: box }: Layout): void {
   const x = box.x + box.width / 2;

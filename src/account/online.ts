@@ -23,6 +23,8 @@ const LOGIN_KEY = 'fishing-game.login';
 export interface Account {
   id: string;
   email: string;
+  /** Their name from Google. Empty for a login from before it was kept, until that is renewed. */
+  name: string;
   access: string;
   refresh: string;
   /** When `access` stops working, in milliseconds. */
@@ -58,6 +60,7 @@ export function readAccount(): Account | null {
     return {
       id: saved.id,
       email: String(saved.email ?? ''),
+      name: String(saved.name ?? ''),
       access: String(saved.access ?? ''),
       refresh: saved.refresh,
       expires: Number(saved.expires) || 0,
@@ -120,12 +123,14 @@ export async function startLogin(): Promise<void> {
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${query}`);
 }
 
-function sessionFrom(answer: unknown): Pick<Account, 'id' | 'email' | 'access' | 'refresh' | 'expires'> | null {
+function sessionFrom(answer: unknown): Pick<Account, 'id' | 'email' | 'name' | 'access' | 'refresh' | 'expires'> | null {
   if (!isObject(answer) || !isObject(answer.user) || typeof answer.user.id !== 'string') return null;
   const { access_token: access, refresh_token: refresh, expires_in: seconds, user } = answer;
   if (typeof access !== 'string' || typeof refresh !== 'string') return null;
   const expires = Date.now() + (Number(seconds) || 3600) * 1000;
-  return { id: user.id as string, email: String(user.email ?? ''), access, refresh, expires };
+  const about = isObject(user.user_metadata) ? user.user_metadata : {};
+  const name = String(about.full_name ?? about.name ?? '');
+  return { id: user.id as string, email: String(user.email ?? ''), name, access, refresh, expires };
 }
 
 /** What happened to a login. 'none' means the page was opened normally. */

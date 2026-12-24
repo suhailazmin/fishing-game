@@ -1,4 +1,6 @@
 import { CONFIG } from './config';
+import { Brush } from './render/brush';
+import { drawFace } from './render/hud';
 import { fromSaveCode, toSaveCode, type SavedGame } from './saveCode';
 
 function find<T extends HTMLElement>(id: string): T {
@@ -12,7 +14,7 @@ export const summary = ({ collection, progress }: SavedGame): string =>
   `${progress.goalsDone.length} of ${CONFIG.goals.length} goals`;
 
 /**
- * The window for moving a game to another device. It is made of normal page parts and not drawn
+ * The profile window, with the save code for moving a game to another device. It is made of normal page parts and not drawn
  * on the canvas, because phones only offer copy and paste in real text boxes.
  * Returns a function that opens it.
  */
@@ -25,6 +27,10 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
   const check = find<HTMLButtonElement>('save-check');
   const confirm = find('save-confirm');
   let waiting: SavedGame | null = null;
+
+  const face = find<HTMLCanvasElement>('profile-face');
+  const picture = face.getContext('2d');
+  if (picture) drawFace(new Brush(picture), face.width / 2, face.height / 2, face.width / 2);
 
   /** Forgets a code that was checked but not loaded yet. */
   const reset = (text = '') => {
@@ -72,11 +78,16 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
     code.value = toSaveCode(current());
     copied.textContent = '';
     input.value = '';
+    onOpen();
     reset('Your game is loaded. Have fun!');
-    find('save-close').focus();
+    check.focus();
   });
 
   find('save-close').addEventListener('click', () => dialog.close());
+  // A press beside the window closes it too. The window has no edge of its own, so only the backdrop counts.
+  dialog.addEventListener('click', ({ target }) => {
+    if (target === dialog) dialog.close();
+  });
 
   // While it is open, keys are for typing and must not reach the game. This runs before the game's own listeners.
   window.addEventListener(
@@ -94,8 +105,10 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
     input.value = '';
     reset();
     onOpen();
+    find<HTMLDetailsElement>('save-codes').open = false;
     dialog.showModal();
-    // It opens at the Close button, which can be further down on a phone.
+    // Otherwise it opens with a ring around the Close button.
+    dialog.focus();
     dialog.scrollTop = 0;
   };
 }

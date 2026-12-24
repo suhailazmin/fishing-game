@@ -38,6 +38,8 @@ export interface Layout {
   /** The row of buttons at the bottom that open each screen. */
   menuButtons: Record<Screen, Box>;
   soundButton: Box;
+  /** Opens the profile window. Only there between casts, like the menu buttons. */
+  profileButton: Box;
 }
 
 /** Space at each edge that the phone uses itself, such as the camera notch and the home bar. */
@@ -87,6 +89,8 @@ export function computeLayout(width: number, height: number): Layout {
       height: buttonHeight,
     };
   };
+  // Never smaller than on a phone, so it is easy to tap.
+  const large = Math.max(1, unit);
   return {
     width,
     height,
@@ -101,6 +105,7 @@ export function computeLayout(width: number, height: number): Layout {
     menuButtons: { fish: menuButton(0), shop: menuButton(1), map: menuButton(2), goals: menuButton(3) },
     // Below the message at the top, so the two never overlap on narrow screens.
     soundButton: { x: width - 52, y: 60 * unit, width: 44, height: 44 },
+    profileButton: { x: width - 8 - 54 * large, y: 60 * unit + 50, width: 54 * large, height: 58 * large },
   };
 }
 
@@ -129,8 +134,6 @@ export interface MenuLayout {
   /** One per page of the journal or the shop. */
   tabs: Box[];
   close: Box;
-  /** Opens the save code window. Only on the goals screen. */
-  saveCode: Box | null;
   /** Turns to the next sheet of fish, or the next story. Only in the journal. */
   nextSheet: Box | null;
 }
@@ -178,7 +181,6 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
     })),
     tabs,
     close,
-    saveCode: screen === 'goals' ? beside(106) : null,
     nextSheet: screen === 'fish' ? beside(106) : null,
   };
 }
@@ -255,7 +257,6 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
 /** What the player can press on a screen. */
 export type MenuTarget =
   | { kind: 'close' }
-  | { kind: 'save-code' }
   | { kind: 'journal-page'; page: JournalPage }
   | { kind: 'next-sheet' }
   | { kind: 'fish'; id: string }
@@ -270,9 +271,8 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
   const goods = GOODS[shopPage];
   const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
   const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : fish;
-  const { cards, tabs, close, saveCode, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));
+  const { cards, tabs, close, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));
   if (isInside(point, close)) return { kind: 'close' };
-  if (saveCode && isInside(point, saveCode)) return { kind: 'save-code' };
   if (nextSheet && isInside(point, nextSheet)) return { kind: 'next-sheet' };
   const tab = tabs.findIndex((box) => isInside(point, box));
   const journalPage = JOURNAL_PAGES[tab];

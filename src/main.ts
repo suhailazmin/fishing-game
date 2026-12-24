@@ -97,12 +97,12 @@ void finishLogin().then(async (result) => {
   await sync.check();
 });
 
-/** The press now going on began on the save code button. */
-let pressedSaveCode = false;
+/** The press now going on began on the profile button. */
+let pressedProfile = false;
 // Opens once the finger lifts. Any sooner, and the same tap could press something in the window.
 canvas.addEventListener('click', () => {
-  if (pressedSaveCode) openSaveScreen();
-  pressedSaveCode = false;
+  if (pressedProfile) openSaveScreen();
+  pressedProfile = false;
 });
 
 /** What pressing a card does on each page of the shop. */
@@ -118,10 +118,6 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
   switch (target?.kind) {
     case 'close':
       game.goBack();
-      break;
-    case 'save-code':
-      pressedSaveCode = true;
-      sounds.click(true);
       break;
     case 'journal-page':
       game.showJournalPage(target.page);
@@ -150,13 +146,17 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
 listenForHold(canvas, {
   onPress: (touch) => {
     synth.unlock();
-    pressedSaveCode = false;
+    pressedProfile = false;
     if (!touch) return game.press();
     const { ui: layout, origin } = readScreen(canvas);
     const point = { x: touch.x - origin.x, y: touch.y - origin.y };
     const { phase } = game;
     if (phase.kind === 'menu') return pressMenu(point, phase, layout);
     if (isInside(point, layout.soundButton)) return changeSoundMode();
+    if (game.canOpenMenu && isInside(point, layout.profileButton)) {
+      pressedProfile = true;
+      return sounds.click(true);
+    }
     const screens = Object.keys(layout.menuButtons) as Screen[];
     const screen = screens.find((name) => isInside(point, layout.menuButtons[name]));
     if (screen && game.canOpenMenu) game.openMenu(screen);
@@ -229,7 +229,7 @@ function frame(now: number): void {
   sounds.update(game.phase, game.notice, game.spot, time);
   ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, time);
   vibration.update(game.phase);
-  renderer.draw(game, time, soundMode);
+  renderer.draw(game, time, soundMode, sync.status === 'ended');
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

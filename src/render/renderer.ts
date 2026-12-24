@@ -22,6 +22,7 @@ import {
   drawMenuButtons,
   drawNotice,
   drawPowerBar,
+  drawProfileButton,
   drawPrompt,
   drawSoundButton,
   drawTensionBar,
@@ -114,7 +115,7 @@ export class Renderer {
   }
 
   /** `time` is seconds since the page opened, used for movement. */
-  draw(game: GameView, time: number, soundMode: SoundMode): void {
+  draw(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean): void {
     const { brush, effects } = this;
     const { ctx } = brush;
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
@@ -194,6 +195,7 @@ export class Renderer {
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui);
     drawSoundButton(brush, soundMode, ui);
+    if (game.canOpenMenu) drawProfileButton(brush, needsLogin, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
     drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
