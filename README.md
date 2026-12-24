@@ -6,9 +6,9 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 **[Play it here](https://suhailazmin.github.io/fishing-game/)**
 
-- 20 kinds of fish to find, from Sardine to Greenland Shark
+- 23 kinds of fish to find, from Sardine to Greenland Shark
 - 3 places to fish: Pine Lake, Palm Reef and Frost Bay
-- Trophy fish: giants that fight harder and pay more. Can you get all 20?
+- Trophy fish: giants that fight harder and pay more. Can you get all 23?
 - 4 rods to use, and 21 goals to finish
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins

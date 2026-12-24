@@ -80,7 +80,7 @@ export function computeLayout(width: number, height: number): Layout {
 function gridShape(screen: Screen, count: number, isWide: boolean): { columns: number; width: number; height: number } {
   switch (screen) {
     case 'fish':
-      return { columns: isWide ? Math.ceil(count / 2) : 2, width: 210, height: 190 };
+      return { columns: isWide ? Math.ceil(count / 2) : count > 8 ? 3 : 2, width: 210, height: 190 };
     case 'shop':
       return { columns: isWide ? 4 : 2, width: 200, height: 235 };
     case 'map':

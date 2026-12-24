@@ -10,7 +10,7 @@ import { scatter } from './scene';
 const bed = new StillLayer();
 
 const SWIMMERS: Record<PlaceId, string[]> = {
-  lake: ['carp', 'perch', 'trout', 'catfish', 'pike', 'perch', 'trout'],
+  lake: ['carp', 'perch', 'trout', 'catfish', 'pike', 'bluegill', 'largemouth-bass'],
   reef: ['parrotfish', 'blue-tang', 'clownfish', 'mahi-mahi', 'barracuda', 'blue-tang', 'clownfish'],
   ice: ['cod', 'arctic-char', 'herring', 'halibut', 'wolffish', 'cod', 'arctic-char'],
 };

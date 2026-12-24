@@ -17,11 +17,13 @@ interface FishArt {
   tailSize: number;
   /** Fin on the back: where it starts and ends, and how tall it is. */
   dorsal: { from: number; to: number; tall: number; spiky?: boolean };
-  pattern?: 'bands' | 'bars' | 'spots' | 'patches' | 'scales' | 'plates';
+  pattern?: 'bands' | 'bars' | 'spots' | 'patches' | 'scales' | 'plates' | 'stripe';
   patternColor?: string;
   whiskers?: number;
   /** A long spike on the nose. */
   bill?: number;
+  /** A long, wavy body like a snake's, with one fin all the way round. It has no pattern. */
+  isEel?: boolean;
 }
 
 const ART: Record<string, FishArt> = {
@@ -35,6 +37,11 @@ const ART: Record<string, FishArt> = {
     tail: 'forked', tailSize: 0.14, dorsal: { from: -0.12, to: 0.2, tall: 0.12, spiky: true },
     pattern: 'bars', patternColor: '#5c6d38',
   },
+  bluegill: {
+    back: '#4f7a80', belly: '#eda85a', fin: '#3f6370', height: 0.48, snout: 0.25,
+    tail: 'forked', tailSize: 0.13, dorsal: { from: -0.22, to: 0.16, tall: 0.1, spiky: true },
+    pattern: 'bars', patternColor: '#365f6b',
+  },
   carp: {
     back: '#a8804e', belly: '#e6cf9c', fin: '#8c6239', height: 0.42, snout: 0.2,
     tail: 'forked', tailSize: 0.17, dorsal: { from: -0.24, to: 0.14, tall: 0.09 },
@@ -45,6 +52,11 @@ const ART: Record<string, FishArt> = {
     tail: 'fan', tailSize: 0.13, dorsal: { from: -0.06, to: 0.1, tall: 0.09 },
     pattern: 'spots', patternColor: '#b4553f',
   },
+  'largemouth-bass': {
+    back: '#6f8f4a', belly: '#eef0d6', fin: '#5d7a42', height: 0.33, snout: 0.3,
+    tail: 'forked', tailSize: 0.15, dorsal: { from: -0.22, to: 0.12, tall: 0.11, spiky: true },
+    pattern: 'stripe', patternColor: '#3c5230',
+  },
   catfish: {
     back: '#6b6a73', belly: '#c9c3bd', fin: '#55545d', height: 0.31, snout: 0,
     tail: 'fan', tailSize: 0.12, dorsal: { from: 0.06, to: 0.16, tall: 0.11 },
@@ -54,6 +66,11 @@ const ART: Record<string, FishArt> = {
     back: '#5f8060', belly: '#dfe2bd', fin: '#a3764a', height: 0.19, snout: 1,
     tail: 'forked', tailSize: 0.13, dorsal: { from: -0.34, to: -0.2, tall: 0.1 },
     pattern: 'spots', patternColor: '#c3cf93',
+  },
+  eel: {
+    back: '#6a6a45', belly: '#dccf93', fin: '#4d4e36', height: 0.125, snout: 0.7,
+    tail: 'fan', tailSize: 0.06, dorsal: { from: -0.37, to: 0.12, tall: 0.035 },
+    isEel: true,
   },
   sturgeon: {
     back: '#66707f', belly: '#d5d8d9', fin: '#525b69', height: 0.2, snout: 0.9,
@@ -159,7 +176,9 @@ export function drawFish(brush: Brush, id: string, drawing: FishDrawing): void {
   ctx.translate(x, y);
   ctx.rotate(heading);
   ctx.scale(length, Math.cos(heading) < 0 ? -length : length);
-  if (silhouette) {
+  if (silhouette && art.isEel) {
+    brush.polygon(eelShape(art, swish, 0.02), silhouette);
+  } else if (silhouette) {
     drawTail(brush, art, silhouette, swish, false);
     drawDorsal(brush, art, silhouette, false);
     drawLowerFins(brush, art, silhouette);
@@ -182,6 +201,7 @@ export function drawFish(brush: Brush, id: string, drawing: FishDrawing): void {
 
 /** The whole fish in full detail, one unit long. */
 function paintFish(brush: Brush, art: FishArt, swish: number): void {
+  if (art.isEel) return paintEel(brush, art, swish);
   const { ctx } = brush;
   drawTail(brush, art, art.fin, swish, true);
   drawDorsal(brush, art, art.fin, true);
@@ -206,6 +226,67 @@ function paintFish(brush: Brush, art: FishArt, swish: number): void {
   brush.circle(eye.x, eye.y, 0.025, '#f7ecc4');
   brush.circle(eye.x + 0.003, eye.y, 0.0165, '#1c2a31');
   brush.circle(eye.x - 0.004, eye.y - 0.007, 0.006, '#ffffff');
+}
+
+/** The middle of an eel's body, from the nose (0) to the tip of the tail (1). */
+const eelMiddle = (t: number, swish: number) => ({
+  x: 0.5 - t * 1.08,
+  y: Math.sin(t * 7.5 + swish * 0.9) * 0.085 * Math.min(1, t * 1.8) - Math.sin(swish * 0.9) * 0.02,
+});
+
+/** Half as thick as the body at this point. */
+const eelReach = (t: number, height: number): number =>
+  (height / 2) * (t < 0.14 ? Math.sqrt(0.12 + (t / 0.14) * 0.88) : 1 - ((t - 0.14) / 0.86) ** 1.8 * 0.92);
+
+/** The outline of the body. `fin` adds the fin, which starts behind the head. */
+function eelShape({ height }: FishArt, swish: number, fin = 0): [number, number][] {
+  const steps = 44;
+  const side = (dir: number) =>
+    Array.from({ length: steps + 1 }, (_, i): [number, number] => {
+      const t = i / steps;
+      const { x, y } = eelMiddle(t, swish);
+      const finStart = dir < 0 ? 0.28 : 0.45;
+      return [x, y + dir * (eelReach(t, height) + fin * Math.min(1, Math.max(0, (t - finStart) * 8)))];
+    });
+  return [...side(-1), ...side(1).reverse()];
+}
+
+function paintEel(brush: Brush, art: FishArt, swish: number): void {
+  const { ctx } = brush;
+  const { height: h, back, belly, fin } = art;
+  brush.polygon(eelShape(art, swish, 0.024), fin);
+  const outline = eelShape(art, swish);
+  brush.polygon(outline, back);
+  ctx.save();
+  ctx.beginPath();
+  for (const [x, y] of outline) ctx.lineTo(x, y);
+  ctx.clip();
+  /** Paints a stripe that follows the body, between two heights from -1 (back) to 1 (belly). */
+  const stripe = (from: number, to: number, color: string) => {
+    const edge = (at: number) =>
+      Array.from({ length: 45 }, (_, i): [number, number] => {
+        const { x, y } = eelMiddle(i / 44, swish);
+        return [x, y + eelReach(i / 44, h) * at];
+      });
+    brush.polygon([...edge(from), ...edge(to).reverse()], color);
+  };
+  stripe(0.25, 1.1, belly);
+  stripe(0.75, 1.1, 'rgba(15, 30, 50, 0.22)');
+  stripe(-1.1, -0.7, 'rgba(15, 30, 50, 0.3)');
+  stripe(-0.5, -0.28, 'rgba(255, 255, 255, 0.24)');
+  ctx.restore();
+
+  const at = (t: number, up: number) => {
+    const { x, y } = eelMiddle(t, swish);
+    return { x, y: y + h * up };
+  };
+  const sideFin = at(0.2, 0.12);
+  brush.polygon([[sideFin.x, sideFin.y - 0.016], [sideFin.x - 0.075, sideFin.y - 0.012], [sideFin.x - 0.06, sideFin.y + 0.03]], fin);
+  brush.curve(at(0.01, 0.1), at(0.05, 0.16), at(0.085, 0.1), 0.007, 'rgba(20, 35, 45, 0.6)');
+  const eye = at(0.075, -0.14);
+  brush.circle(eye.x, eye.y, 0.016, '#f7ecc4');
+  brush.circle(eye.x + 0.002, eye.y, 0.0105, '#1c2a31');
+  brush.circle(eye.x - 0.003, eye.y - 0.004, 0.004, '#ffffff');
 }
 
 /** Rows of tiny scales, faint enough to read as texture. */
@@ -359,6 +440,12 @@ function drawPattern(brush: Brush, art: FishArt): void {
     case 'spots':
       for (let i = 0; i < 14; i++) {
         brush.circle(-0.3 + i * 0.041, h * (-0.24 + 0.13 * ((i * 2) % 3)), 0.012, color);
+      }
+      break;
+    case 'stripe':
+      // A dark, broken line from the gills to the tail.
+      for (let i = 0; i < 9; i++) {
+        brush.ellipse(-0.33 + i * 0.065, -h * 0.03, 0.036, h * (0.07 + 0.03 * (i % 2)), color);
       }
       break;
     case 'plates':

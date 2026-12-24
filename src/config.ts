@@ -186,7 +186,7 @@ export const CONFIG = {
   goalsShown: 3,
   /** Seconds a finished goal stays on screen. */
   noticeTime: 3.2,
-  /** Done in this order. */
+  /** Done in this order. An id stays the same when its target changes, so finished goals stay finished. */
   goals: [
     { id: 'catch-3', text: 'Catch 3 fish', measure: 'common', target: 3, reward: 15 },
     { id: 'kinds-3', text: 'Find 3 kinds of fish', measure: 'species', target: 3, reward: 20 },
@@ -207,8 +207,8 @@ export const CONFIG = {
     { id: 'catch-75', text: 'Catch 75 fish', measure: 'common', target: 75, reward: 200 },
     { id: 'legendary-1', text: 'Catch a legendary fish', measure: 'legendary', target: 1, reward: 300 },
     { id: 'trophy-5', text: 'Get trophies of 5 kinds of fish', measure: 'trophies', target: 5, reward: 300 },
-    { id: 'kinds-20', text: 'Find all 20 kinds of fish', measure: 'species', target: 20, reward: 1000 },
-    { id: 'trophy-20', text: 'Get trophies of all 20 kinds', measure: 'trophies', target: 20, reward: 3000 },
+    { id: 'kinds-20', text: 'Find all 23 kinds of fish', measure: 'species', target: 23, reward: 1000 },
+    { id: 'trophy-20', text: 'Get trophies of all 23 kinds', measure: 'trophies', target: 23, reward: 3000 },
   ] satisfies Goal[] as Goal[],
 
   /**
@@ -264,6 +264,11 @@ export const CONFIG = {
       fight: { steadyPull: 0, burstPull: [0.2, 0.35], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 9 },
     },
     {
+      id: 'bluegill', name: 'Bluegill', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 1,
+      // Small, but never stops tugging.
+      fight: { steadyPull: 0.03, burstPull: [0.18, 0.32], burstTime: [0.3, 0.5], calmTime: [0.5, 1], tireTime: 9 },
+    },
+    {
       id: 'carp', name: 'Carp', place: 'lake', rarity: 'common', weightMin: 1, weightMax: 10,
       // Slow, steady pull.
       fight: { steadyPull: 0.14, burstPull: [0.04, 0.1], burstTime: [1, 2], calmTime: [1, 2], tireTime: 14 },
@@ -274,6 +279,13 @@ export const CONFIG = {
       moves: ['jump'],
       // Frequent short darts.
       fight: { steadyPull: 0.05, burstPull: [0.35, 0.5], burstTime: [0.3, 0.6], calmTime: [0.5, 1], tireTime: 14 },
+    },
+    {
+      id: 'largemouth-bass', name: 'Largemouth Bass', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 9,
+      bites: ['dawn', 'day', 'evening'],
+      moves: ['jump'],
+      // Hits hard, rests, then hits again.
+      fight: { steadyPull: 0.06, burstPull: [0.34, 0.48], burstTime: [0.5, 1], calmTime: [0.8, 1.6], tireTime: 16 },
     },
     {
       id: 'catfish', name: 'Catfish', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
@@ -288,6 +300,13 @@ export const CONFIG = {
       moves: ['dash'],
       // Calm, then sudden bursts.
       fight: { steadyPull: 0, burstPull: [0.5, 0.6], burstTime: [0.8, 1.4], calmTime: [1, 2.4], tireTime: 24 },
+    },
+    {
+      id: 'eel', name: 'Eel', place: 'lake', rarity: 'rare', weightMin: 0.3, weightMax: 6,
+      bites: ['night'],
+      moves: ['dive', 'rally'],
+      // Twists and pulls without a break.
+      fight: { steadyPull: 0.16, burstPull: [0.26, 0.4], burstTime: [0.6, 1.2], calmTime: [0.4, 1], tireTime: 24 },
     },
     {
       id: 'sturgeon', name: 'Sturgeon', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
