@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, Landing, MedalRecord, Place, Range, Rarity, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, FightMove, FishSpecies, Goal, Landing, MedalRecord, Place, PlaceId, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -164,8 +164,19 @@ export const CONFIG = {
   sound: {
     /** Overall loudness, from 0 to 1. */
     volume: 0.5,
-    waterVolume: 0.05,
-    rainVolume: 0.07,
+    /** The steady background of each place. */
+    beds: {
+      lake: { lapping: 0.045, insects: 0.1, rain: 0.07 },
+      reef: { waves: 0.05, wind: 0.012, rain: 0.07 },
+      ice: { deep: 0.075, wind: 0.03, rain: 0.07 },
+    } as Record<PlaceId, Partial<Record<'rain' | 'lapping' | 'waves' | 'deep' | 'wind' | 'insects', number>>>,
+    /** How loud the jungle insects are at each time. Rain quietens them. */
+    insects: { evening: 1, night: 0.45, dawn: 0.35, day: 0.7 } satisfies Record<DayPart, number>,
+    /** How much louder rain makes the wind (1 = double). */
+    monsoonWind: 1.6,
+    /** Birds, boats, creaking wood and the like: how loud, and the seconds between them. */
+    callVolume: 0.05,
+    callGap: [4, 10] as Range,
   },
 
   scenery: {

@@ -1,10 +1,10 @@
+import { Ambience } from './audio/ambience';
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
 import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
 import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
-import { getDaylight } from './render/daylight';
 import type { Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
@@ -38,6 +38,7 @@ let soundMode = loadSoundMode();
 if (!soundModes.includes(soundMode)) soundMode = 'silent';
 const synth = new Synth(soundMode !== 'sound');
 const sounds = new Sounds(synth);
+const ambience = new Ambience(synth);
 const vibration = new Vibration(canVibrate() && soundMode !== 'silent');
 
 /** Goes to the next choice, like the ringer on a phone. */
@@ -179,8 +180,8 @@ function frame(now: number): void {
   game.update(dt);
   const time = now / 1000;
   const { world, progress } = game;
-  sounds.update(game.phase, game.notice, time, getDaylight(world.clock, progress.place).night);
-  synth.setRain(world.rain);
+  sounds.update(game.phase, game.notice, time);
+  ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, time);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode);
   requestAnimationFrame(frame);

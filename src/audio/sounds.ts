@@ -29,13 +29,11 @@ export class Sounds {
   private lastMove: Fight['move'] = null;
   private nextClick = 0;
   private nextCreak = 0;
-  private nextAnimal = 4;
   private lastNotice: Notice | undefined;
 
   constructor(private readonly synth: Synth) {}
 
-  /** `night` goes from 0 in the day to 1 at night, and picks birds or crickets. */
-  update(phase: Readonly<Phase>, notice: Notice | undefined, time: number, night: number): void {
+  update(phase: Readonly<Phase>, notice: Notice | undefined, time: number): void {
     if (notice && notice !== this.lastNotice) this.coins(0.5);
     this.lastNotice = notice;
     if (phase.kind !== this.lastKind) this.playChange(phase);
@@ -44,10 +42,6 @@ export class Sounds {
     this.lastElapsed = phase.kind === 'caught' ? phase.elapsed : 0;
     if (phase.kind === 'charging') this.playCharging(phase.power);
     if (phase.kind === 'reeling') this.playFight(phase, time);
-    if (time > this.nextAnimal) {
-      this.playAnimal(night);
-      this.nextAnimal = time + 5 + Math.random() * 7;
-    }
   }
 
   /** Clinking coins, for buying something or finishing a goal. */
@@ -187,18 +181,5 @@ export class Sounds {
     const length = 0.2 + power * 0.35;
     this.synth.hiss({ from: 2600, to: 350, length, volume: 0.2 + power * 0.4 });
     this.synth.hiss({ from: 5000, to: 1800, length: length * 0.6, volume: power * 0.12, filter: 'bandpass', delay: 0.05 });
-  }
-
-  private playAnimal(night: number): void {
-    if (night > 0.5) {
-      for (let i = 0; i < 6; i++) {
-        this.synth.tone({ from: 4100, length: 0.035, volume: 0.025, delay: i * 0.065 });
-      }
-      return;
-    }
-    const pitch = 2100 + Math.random() * 900;
-    for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
-      this.synth.tone({ from: pitch, to: pitch * 1.35, length: 0.09, volume: 0.035, delay: i * 0.15 });
-    }
   }
 }

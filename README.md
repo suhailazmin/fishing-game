@@ -75,6 +75,8 @@ Rain makes fish bite sooner, and use their special moves more often. Now and the
 | Close a screen | Esc |
 | Sound | M |
 
+Each place has its own sounds, and they change with the time of day and the weather. Listen for the burung tukang at the lake after dark.
+
 Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser.
 
 ### Back up your game or move it
@@ -122,7 +124,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/config.ts` | Fish, rods, bait, places, goals, records, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
-| `src/audio/` | Sound effects and vibration |
+| `src/audio/` | Sound effects, the sounds of each place, and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the window for them |
