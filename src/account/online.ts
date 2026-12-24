@@ -6,9 +6,10 @@
  */
 const SERVER = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, '');
 const KEY = import.meta.env.VITE_SUPABASE_KEY ?? '';
+const GOOGLE_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 
 /** Without a server there are no accounts, and everyone plays as a guest. */
-export const hasAccounts = SERVER !== '' && KEY !== '';
+export const hasAccounts = SERVER !== '' && KEY !== '' && GOOGLE_ID !== '';
 
 /** Seconds to wait for an answer. */
 const PATIENCE = 12;
@@ -97,24 +98,26 @@ async function request(path: string, options: RequestInit): Promise<Response> {
   return response;
 }
 
-const toText = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const toHex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/** Leaves the game for Google's login page. Google sends the player back to the same address. */
+/** Leaves the game for Google's login page. Google sends the player straight back to the game. */
 export async function startLogin(): Promise<void> {
-  // Only the browser that knows this secret can finish the login, so a stolen link is useless.
-  const secret = toText(crypto.getRandomValues(new Uint8Array(48)));
-  const proof = toText(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))));
+  // Google puts the proof in its answer. The server only accepts that answer together with the secret,
+  // which never leaves this browser until then, so a stolen or planted link is useless.
+  const secret = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  const proof = toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))));
   localStorage.setItem(LOGIN_KEY, secret);
   const query = new URLSearchParams({
-    provider: 'google',
-    redirect_to: location.origin + location.pathname,
-    code_challenge: proof,
-    code_challenge_method: 's256',
+    client_id: GOOGLE_ID,
+    // Must be exactly one of the addresses listed in Google, so without any "index.html".
+    redirect_uri: new URL('.', location.href).href,
+    response_type: 'id_token',
+    scope: 'openid email profile',
+    nonce: proof,
     // Lets people who share a device pick their own account.
     prompt: 'select_account',
   });
-  location.assign(`${SERVER}/auth/v1/authorize?${query}`);
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${query}`);
 }
 
 function sessionFrom(answer: unknown): Pick<Account, 'id' | 'email' | 'access' | 'refresh' | 'expires'> | null {
@@ -130,20 +133,19 @@ export type LoginResult = 'none' | 'done' | 'cancelled' | 'failed' | 'offline';
 
 /** Finishes a login when Google has just sent the player back. */
 export async function finishLogin(): Promise<LoginResult> {
-  const query = new URLSearchParams(location.search);
-  const extra = new URLSearchParams(location.hash.slice(1));
-  const code = query.get('code');
-  const error = query.get('error') ?? extra.get('error');
-  if (!hasAccounts || (!code && !error)) return 'none';
-  // The code works once, so it must not stay in the address.
+  const answer = new URLSearchParams(location.hash.slice(1));
+  const token = answer.get('id_token');
+  const error = answer.get('error') ?? new URLSearchParams(location.search).get('error');
+  if (!hasAccounts || (!token && !error)) return 'none';
+  // The answer says who the player is, so it must not stay in the address.
   history.replaceState(null, '', location.pathname);
   const secret = localStorage.getItem(LOGIN_KEY);
   localStorage.removeItem(LOGIN_KEY);
-  if (error || !code) return error === 'access_denied' ? 'cancelled' : 'failed';
+  if (error || !token) return error === 'access_denied' ? 'cancelled' : 'failed';
   if (!secret) return 'failed';
   try {
-    const body = JSON.stringify({ auth_code: code, code_verifier: secret });
-    const response = await request('/auth/v1/token?grant_type=pkce', { method: 'POST', body });
+    const body = JSON.stringify({ provider: 'google', id_token: token, nonce: secret });
+    const response = await request('/auth/v1/token?grant_type=id_token', { method: 'POST', body });
     const session = response.ok ? sessionFrom(await response.json()) : null;
     if (!session) return 'failed';
     // Logging in again as the same player goes on from the save this device had.

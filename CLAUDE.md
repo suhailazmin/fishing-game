@@ -18,7 +18,7 @@ There are no tests or linter. After a change, run `npm run build`, then try the 
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
 - `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
-- `src/account/`: login with Google and online saves (Supabase, by plain web requests). `.env` holds the address and public key, `supabase/setup.sql` the database, and `docs/accounts.md` the setup steps
+- `src/account/`: login with Google and online saves (Supabase, by plain web requests). `.env` holds the address, public key and Google client ID, `supabase/setup.sql` the database, and `docs/accounts.md` the setup steps
 - `src/main.ts`: connects everything and runs the frame loop
 - `public/sw.js`: offline copy
 

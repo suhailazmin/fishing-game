@@ -18,7 +18,7 @@ Never use or share the **secret** key. It opens every player's save.
 2. Under **Branding**, add the game's address and its privacy page: `https://suhailazmin.github.io/fishing-game/privacy.html`
 3. Under **Clients**, make a client of the type **Web application**.
    - Authorized JavaScript origins: `https://suhailazmin.github.io` and `http://localhost:5173`
-   - Authorized redirect URIs: `https://something.supabase.co/auth/v1/callback`, with your own project's address
+   - Authorized redirect URIs: `https://suhailazmin.github.io/fishing-game/` and `http://localhost:5173/`, both with the `/` at the end
 4. Copy the **Client ID** and **Client secret**.
 5. Under **Audience**, press **Publish app**. Before that, only the test users you list can log in.
 
@@ -35,18 +35,20 @@ The Client secret belongs only in Supabase. Never put it in this project.
 
 ## 4. Switch it on
 
-Fill in both lines in `.env`:
+Fill in these lines in `.env`:
 
 ```
 VITE_SUPABASE_URL=https://something.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_...
+VITE_GOOGLE_CLIENT_ID=....apps.googleusercontent.com
 ```
 
-Both are public, so they can be in Git. To try them only on your own computer first, put the same lines in a new file called `.env.local`. Git ignores that file.
+All of them are public, so they can be in Git. To try them only on your own computer first, put the same lines in a new file called `.env.local`. Git ignores that file.
 
 Restart `npm run dev`, then log in at http://localhost:5173.
 
 ## Good to know
 
+- Google sends players straight back to the game, and the game passes Google's answer to Supabase. That is why Google's page shows the game's address and not Supabase's. It shows the name "Fishing Life" only after Google has verified the app (**Branding** in the Google Cloud Console).
 - Free Supabase projects can be paused when nobody uses them for a while. Players can still play, and saving online goes on once you start the project again.
 - Google does not allow its login inside the browsers of some chat apps. Players then need to open the link in Chrome or Safari.
