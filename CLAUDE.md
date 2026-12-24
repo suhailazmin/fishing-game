@@ -1,0 +1,58 @@
+# Fishing Life
+
+A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vite, with no game engine and no runtime dependencies. `README.md` describes how the game plays.
+
+## Commands
+
+- `npm run dev`: dev server, usually http://localhost:5173
+- `npm run typecheck`: type check
+- `npm run build`: type check, then build into `dist/`
+- `npm run preview`: serve the build. Offline play only works in a build, not in dev.
+
+There are no tests or linter. After a change, run `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+
+## Layout
+
+- `src/config.ts`: fish, rods, bait, places, goals, challenges and balance numbers
+- `src/game/`: rules and state, no drawing or DOM code
+- `src/render/`: all canvas drawing
+- `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
+- `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
+- `src/main.ts`: connects everything and runs the frame loop
+- `public/sw.js`: offline copy
+
+## Conventions
+
+- Put tuning values in `config.ts`, not inline in the game logic.
+- Keep `game/` free of browser drawing and input. `Game` receives `random` and `today` as arguments; use those instead of calling `Math.random` or reading the date directly.
+- Art and sound are made in code. The only image files are the logo, icons and link preview in `public/`.
+- `tsconfig.json` is strict, including `noUncheckedIndexedAccess`.
+- Comments and in-game text use short, plain English.
+- Menu positions come from `render/layout.ts`, which serves both drawing and press detection. Change them there so the two stay matched.
+
+## Do not break saved games
+
+Players' progress is in `localStorage` and in save codes they have copied.
+
+- Do not rename or remove the ids of fish, rods, baits, places, goals or challenges.
+- Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
+- A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.
+- Old saves must still load. Give missing values a safe default.
+
+## Adding a fish
+
+- Add it to `CONFIG.fish` in `config.ts`.
+- Add its look to `ART` in `render/fishArt.ts`, under the same id. The type check will not catch a missing entry, and the fish is simply not drawn.
+- Optionally add it to `SWIMMERS` in `render/underwater.ts`.
+- Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals that use it.
+
+## Publishing
+
+- A push to `main` deploys to the live game on GitHub Pages. Ask before pushing.
+- The site is served from `/fishing-game/`, so use relative paths for files loaded at runtime.
+- After changing a picture or `sw.js`, raise the number in `CACHE` in `public/sw.js`.
+
+## Working with me
+
+- Ask before adding a dependency.
+- When behaviour or controls change, update `README.md` too.
