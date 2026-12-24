@@ -34,7 +34,7 @@ import { readScreen } from './screen';
 import { Splashes } from './splashes';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
-import { aimTip, currentTip, drawCurrent, drawSnowstorm, drawWaters, hookDepth, landingX } from './waters';
+import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
 
 /** Drawing sharper than this costs a lot on phones and is hard to notice. */
@@ -145,7 +145,7 @@ export class Renderer {
     this.splashes.draw(brush, dt * this.waterSpeed(phase), layout.waterY, layout.unit);
     this.tint(layout, light);
     drawRain(brush, layout, light, time);
-    if (progress.place === 'ice') drawSnowstorm(brush, layout, world.rain, time);
+    if (progress.place === 'ice') drawMonsoon(brush, layout, world.rain, time);
     drawNightLights(brush, layout, light, time);
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
@@ -161,14 +161,14 @@ export class Renderer {
     ctx.save();
     ctx.translate(origin.x, origin.y);
     if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, ui);
-    // Snowstorms come in gusts that frost over the colours of the bar.
-    const frost = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
-    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, frost, ui);
+    // The monsoon comes in gusts that hide the colours of the bar.
+    const downpour = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
+    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, ui);
     drawSoundButton(brush, soundMode, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
-    drawWorldSign(brush, world, progress.place, ui);
+    drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
     drawBaitSign(brush, progress.bait, left, ui);
     // Said between casts, so it does not get in the way of a fight.
@@ -189,7 +189,7 @@ export class Renderer {
     ctx.restore();
     if (world.weather !== this.lastWeather) {
       this.lastWeather = world.weather;
-      const words = progress.place === 'ice' ? 'Snowstorm!' : "It's raining!";
+      const words = progress.place === 'ice' ? 'Monsoon rain!' : "It's raining!";
       const at = { x: layout.width / 2, y: layout.waterY - 130 * layout.unit };
       if (world.weather === 'rain') effects.popup(words, at, RARITY_COLORS.rare);
     }
@@ -313,7 +313,7 @@ export class Renderer {
     const { unit, waterY } = layout;
     const landingAt = (distance: number) => ({ x: landingX(layout, place, distance), y: waterY });
     const deep = 'distance' in phase ? hookDepth(layout, place, phase.distance) : 0;
-    // Ripples stay inside the hole in the ice.
+    // Ripples stay inside the opening in the floor.
     const widest = (place === 'ice' ? 28 : 45) * unit;
     let bobber: Point = { x: rodTip.x + Math.sin(time * 1.5) * 2 * unit, y: rodTip.y + 30 * unit };
     let sag = 0;
@@ -350,7 +350,7 @@ export class Renderer {
         const landing = landingAt(phase.distance);
         const shake = Math.sin(time * 35) * fight.pull * 6 * unit;
         bobber = {
-          // Through a hole in the ice, the fish comes straight up.
+          // Through the kelong's floor, the fish comes straight up.
           x: (place === 'ice' ? landing.x : lerp(layout.dockEnd + 15 * unit, landing.x, fight.line / fight.startLine)) + shake,
           y: waterY + 4 * unit,
         };

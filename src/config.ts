@@ -146,18 +146,18 @@ export const CONFIG = {
     lily: { luck: 1.3, wait: 0.5 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
     /** A rare find, in any place. */
     golden: { luck: 3, size: 1.5, trophy: 3, wait: 0.4 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
-    /** Fish bite sooner in rain and snow, and make special moves sooner. */
+    /** Fish bite sooner in rain, and make special moves sooner. */
     rainWait: 0.7,
     rainMoveGap: 0.75,
-    /** Pine Lake at dawn. */
+    /** Tasik Rimba at dawn. */
     dawnLuck: 1.4,
-    /** Palm Reef: casts this long reach deep water, where fish are heavier. */
+    /** Jeti Kampung: casts this long reach deep water, where fish are heavier. */
     deepFrom: 0.7,
     deepSize: 1.7,
-    /** Frost Bay: the deepest drop brings heavier fish, and so does a snowstorm. */
+    /** Kelong Laut: the deepest drop brings heavier fish, and so does monsoon rain. */
     iceDepthSize: 1.6,
     stormSize: 1.4,
-    /** Palm Reef's current. It adds this much tension and takes this many metres of line per second. */
+    /** Jeti Kampung's current. It adds this much tension and takes this many metres of line per second. */
     current: { tension: 0.1, line: 0.9, calm: [1.5, 3] as Range, run: [2.2, 3.8] as Range, turnSpeed: 1.5 },
   },
 
@@ -207,9 +207,9 @@ export const CONFIG = {
   awayBonus: 3,
 
   places: [
-    { id: 'lake', name: 'Pine Lake', price: 0, coinBonus: 1 },
-    { id: 'reef', name: 'Palm Reef', price: 600, coinBonus: 1.5 },
-    { id: 'ice', name: 'Frost Bay', price: 3500, coinBonus: 2.2 },
+    { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1 },
+    { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5 },
+    { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2 },
   ] satisfies Place[] as Place[],
 
   /** How many goals are open at once. */
@@ -265,22 +265,22 @@ export const CONFIG = {
     { id: 'small-3', text: 'Catch 3 common fish', level: 'easy', measure: 'catch', target: 3, reward: 30, rarities: ['common'] },
     { id: 'day-3', text: 'Catch 3 fish in the day', level: 'easy', measure: 'catch', target: 3, reward: 30, during: 'day' },
 
-    { id: 'rain-3', text: 'Catch 3 fish in rain or snow', level: 'medium', measure: 'catch', target: 3, reward: 60, during: 'rain' },
+    { id: 'rain-3', text: 'Catch 3 fish in the rain', level: 'medium', measure: 'catch', target: 3, reward: 60, during: 'rain' },
     { id: 'night-4', text: 'Catch 4 fish at night', level: 'medium', measure: 'catch', target: 4, reward: 60, during: 'night' },
     { id: 'row-4', text: 'Catch 4 fish in a row', level: 'medium', measure: 'row', target: 4, reward: 60 },
-    { id: 'trout-2', text: 'Catch 2 Trout', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'trout' },
+    { id: 'trout-2', text: 'Catch 2 Tengas', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'trout' },
     { id: 'dawn-2', text: 'Catch 2 fish at dawn', level: 'medium', measure: 'catch', target: 2, reward: 60, during: 'dawn' },
-    { id: 'catfish-2', text: 'Catch 2 Catfish', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'catfish' },
-    { id: 'parrotfish-2', text: 'Catch 2 Parrotfish', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'parrotfish' },
-    { id: 'char-2', text: 'Catch 2 Arctic Char', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'arctic-char' },
+    { id: 'catfish-2', text: 'Catch 2 Patin', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'catfish' },
+    { id: 'parrotfish-2', text: 'Catch 2 Jenahak', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'parrotfish' },
+    { id: 'char-2', text: 'Catch 2 Siakap', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'arctic-char' },
 
-    { id: 'pike-1', text: 'Catch a Pike', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'pike' },
+    { id: 'pike-1', text: 'Catch a Toman', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'pike' },
     { id: 'heavy-10', text: 'Catch a fish of 10 kg or more', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 10 },
     { id: 'rare-2', text: 'Catch 2 rare fish or better', level: 'hard', measure: 'catch', target: 2, reward: 120, rarities: ['rare', 'epic', 'legendary'] },
     { id: 'heavy-night', text: 'Catch a fish of 5 kg or more at night', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 5, during: 'night' },
-    { id: 'rare-rain', text: 'Catch a rare fish in rain or snow', level: 'hard', measure: 'catch', target: 1, reward: 120, rarities: ['rare', 'epic', 'legendary'], during: 'rain' },
-    { id: 'barracuda-1', text: 'Catch a Barracuda', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'barracuda' },
-    { id: 'wolffish-1', text: 'Catch a Wolffish', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'wolffish' },
+    { id: 'rare-rain', text: 'Catch a rare fish in the rain', level: 'hard', measure: 'catch', target: 1, reward: 120, rarities: ['rare', 'epic', 'legendary'], during: 'rain' },
+    { id: 'barracuda-1', text: 'Catch an Alu-alu', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'barracuda' },
+    { id: 'wolffish-1', text: 'Catch a Gerepoh', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'wolffish' },
   ] satisfies Challenge[] as Challenge[],
 
   /** 1 makes all weights equally likely. Higher makes heavy fish less common. */
@@ -295,145 +295,146 @@ export const CONFIG = {
     far: { common: 40, uncommon: 30, rare: 16, epic: 9, legendary: 5 },
   } satisfies Record<'near' | 'far', Record<Rarity, number>>,
 
+  /** Names are Malaysian. The ids are from an older theme, and stay because saved games use them. */
   fish: [
     {
-      id: 'sardine', name: 'Sardine', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 0.2,
+      id: 'sardine', name: 'Seluang', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 0.2,
       // Barely pulls.
       fight: { steadyPull: 0, burstPull: [0.05, 0.15], burstTime: [0.4, 0.8], calmTime: [1, 2], tireTime: 6 },
     },
     {
-      id: 'perch', name: 'Perch', place: 'lake', rarity: 'common', weightMin: 0.2, weightMax: 1.5,
+      id: 'perch', name: 'Lampam', place: 'lake', rarity: 'common', weightMin: 0.2, weightMax: 1.5,
       // Small, quick tugs.
       fight: { steadyPull: 0, burstPull: [0.2, 0.35], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 9 },
     },
     {
-      id: 'bluegill', name: 'Bluegill', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 1,
+      id: 'bluegill', name: 'Puyu', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 1,
       // Small, but never stops tugging.
       fight: { steadyPull: 0.03, burstPull: [0.18, 0.32], burstTime: [0.3, 0.5], calmTime: [0.5, 1], tireTime: 9 },
     },
     {
-      id: 'carp', name: 'Carp', place: 'lake', rarity: 'common', weightMin: 1, weightMax: 10,
+      id: 'carp', name: 'Kalui', place: 'lake', rarity: 'common', weightMin: 1, weightMax: 10,
       // Slow, steady pull.
       fight: { steadyPull: 0.14, burstPull: [0.04, 0.1], burstTime: [1, 2], calmTime: [1, 2], tireTime: 14 },
     },
     {
-      id: 'trout', name: 'Trout', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
+      id: 'trout', name: 'Tengas', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
       bites: ['dawn', 'day'],
       moves: ['jump'],
       // Frequent short darts.
       fight: { steadyPull: 0.05, burstPull: [0.35, 0.5], burstTime: [0.3, 0.6], calmTime: [0.5, 1], tireTime: 14 },
     },
     {
-      id: 'largemouth-bass', name: 'Largemouth Bass', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 9,
+      id: 'largemouth-bass', name: 'Sebarau', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 9,
       bites: ['dawn', 'day', 'evening'],
       moves: ['jump'],
       // Hits hard, rests, then hits again.
       fight: { steadyPull: 0.06, burstPull: [0.34, 0.48], burstTime: [0.5, 1], calmTime: [0.8, 1.6], tireTime: 16 },
     },
     {
-      id: 'catfish', name: 'Catfish', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
+      id: 'catfish', name: 'Patin', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Heavy, long pulls.
       fight: { steadyPull: 0.12, burstPull: [0.2, 0.3], burstTime: [1.5, 2.5], calmTime: [1, 1.8], tireTime: 18 },
     },
     {
-      id: 'pike', name: 'Pike', place: 'lake', rarity: 'rare', weightMin: 2, weightMax: 15,
+      id: 'pike', name: 'Toman', place: 'lake', rarity: 'rare', weightMin: 2, weightMax: 15,
       bites: ['day', 'evening', 'rain'],
       moves: ['dash'],
       // Calm, then sudden bursts.
       fight: { steadyPull: 0, burstPull: [0.5, 0.6], burstTime: [0.8, 1.4], calmTime: [1, 2.4], tireTime: 24 },
     },
     {
-      id: 'eel', name: 'Eel', place: 'lake', rarity: 'rare', weightMin: 0.3, weightMax: 6,
+      id: 'eel', name: 'Tilan', place: 'lake', rarity: 'rare', weightMin: 0.3, weightMax: 6,
       bites: ['night'],
       moves: ['dive', 'rally'],
       // Twists and pulls without a break.
       fight: { steadyPull: 0.16, burstPull: [0.26, 0.4], burstTime: [0.6, 1.2], calmTime: [0.4, 1], tireTime: 24 },
     },
     {
-      id: 'sturgeon', name: 'Sturgeon', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
+      id: 'sturgeon', name: 'Tapah', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
       bites: ['night', 'rain'],
       moves: ['rally', 'dive'],
       // Very strong, tires slowly.
       fight: { steadyPull: 0.18, burstPull: [0.22, 0.34], burstTime: [1.2, 2.4], calmTime: [0.8, 1.6], tireTime: 40 },
     },
     {
-      id: 'golden-koi', name: 'Golden Koi', place: 'lake', rarity: 'legendary', weightMin: 3, weightMax: 12,
+      id: 'golden-koi', name: 'Kelah', place: 'lake', rarity: 'legendary', weightMin: 3, weightMax: 12,
       bites: ['dawn', 'rain'],
       moves: ['dash', 'jump', 'dive'],
       // Unpredictable, keeps changing rhythm.
       fight: { steadyPull: 0.17, burstPull: [0.32, 0.56], burstTime: [0.4, 1.8], calmTime: [0.2, 1.6], tireTime: 36 },
     },
     {
-      id: 'clownfish', name: 'Clownfish', place: 'reef', rarity: 'common', weightMin: 0.05, weightMax: 0.25,
+      id: 'clownfish', name: 'Selar Kuning', place: 'reef', rarity: 'common', weightMin: 0.05, weightMax: 0.25,
       // Tiny, nervous tugs.
       fight: { steadyPull: 0, burstPull: [0.1, 0.22], burstTime: [0.2, 0.4], calmTime: [0.5, 1.1], tireTime: 7 },
     },
     {
-      id: 'blue-tang', name: 'Blue Tang', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      id: 'blue-tang', name: 'Kembung', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
       // Quick darts.
       fight: { steadyPull: 0.02, burstPull: [0.24, 0.38], burstTime: [0.3, 0.6], calmTime: [0.7, 1.3], tireTime: 10 },
     },
     {
-      id: 'parrotfish', name: 'Parrotfish', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 9,
+      id: 'parrotfish', name: 'Jenahak', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 9,
       moves: ['rally'],
       // Stubborn, steady pulling.
       fight: { steadyPull: 0.16, burstPull: [0.16, 0.26], burstTime: [0.8, 1.6], calmTime: [0.8, 1.6], tireTime: 17 },
     },
     {
-      id: 'barracuda', name: 'Barracuda', place: 'reef', rarity: 'rare', weightMin: 3, weightMax: 25,
+      id: 'barracuda', name: 'Alu-alu', place: 'reef', rarity: 'rare', weightMin: 3, weightMax: 25,
       bites: ['dawn', 'evening', 'night'],
       moves: ['dash'],
       // Lightning-fast strikes, close together.
       fight: { steadyPull: 0.02, burstPull: [0.48, 0.6], burstTime: [0.5, 0.9], calmTime: [0.6, 1.4], tireTime: 24 },
     },
     {
-      id: 'mahi-mahi', name: 'Mahi-Mahi', place: 'reef', rarity: 'epic', weightMin: 5, weightMax: 35,
+      id: 'mahi-mahi', name: 'Tenggiri', place: 'reef', rarity: 'epic', weightMin: 5, weightMax: 35,
       bites: ['day', 'rain'],
       moves: ['jump'],
       // Lots of wild bursts.
       fight: { steadyPull: 0.17, burstPull: [0.33, 0.5], burstTime: [0.6, 1.4], calmTime: [0.4, 1], tireTime: 34 },
     },
     {
-      id: 'sailfish', name: 'Sailfish', place: 'reef', rarity: 'legendary', weightMin: 20, weightMax: 100,
+      id: 'sailfish', name: 'Layaran', place: 'reef', rarity: 'legendary', weightMin: 20, weightMax: 100,
       bites: ['dawn', 'evening'],
       moves: ['jump', 'dash'],
       // Very long, powerful runs.
       fight: { steadyPull: 0.15, burstPull: [0.36, 0.52], burstTime: [1, 2.4], calmTime: [0.4, 1.2], tireTime: 40 },
     },
     {
-      id: 'herring', name: 'Herring', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      id: 'herring', name: 'Cencaru', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
       // Light and jumpy.
       fight: { steadyPull: 0, burstPull: [0.14, 0.26], burstTime: [0.3, 0.6], calmTime: [0.6, 1.3], tireTime: 8 },
     },
     {
-      id: 'cod', name: 'Cod', place: 'ice', rarity: 'common', weightMin: 1, weightMax: 12,
+      id: 'cod', name: 'Kerapu', place: 'ice', rarity: 'common', weightMin: 1, weightMax: 12,
       // Slow and heavy.
       fight: { steadyPull: 0.16, burstPull: [0.06, 0.14], burstTime: [1, 2], calmTime: [1, 2], tireTime: 16 },
     },
     {
-      id: 'arctic-char', name: 'Arctic Char', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 8,
+      id: 'arctic-char', name: 'Siakap', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 8,
       moves: ['jump'],
       // Keeps darting away.
       fight: { steadyPull: 0.07, burstPull: [0.36, 0.5], burstTime: [0.3, 0.7], calmTime: [0.5, 1], tireTime: 18 },
     },
     {
-      id: 'wolffish', name: 'Wolffish', place: 'ice', rarity: 'rare', weightMin: 3, weightMax: 20,
+      id: 'wolffish', name: 'Gerepoh', place: 'ice', rarity: 'rare', weightMin: 3, weightMax: 20,
       bites: ['day', 'rain'],
       moves: ['dive', 'dash'],
       // Digs in, then lunges.
       fight: { steadyPull: 0.14, burstPull: [0.36, 0.5], burstTime: [0.7, 1.5], calmTime: [0.7, 1.6], tireTime: 26 },
     },
     {
-      id: 'halibut', name: 'Halibut', place: 'ice', rarity: 'epic', weightMin: 20, weightMax: 150,
+      id: 'halibut', name: 'Pari', place: 'ice', rarity: 'epic', weightMin: 20, weightMax: 150,
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Like lifting a table.
       fight: { steadyPull: 0.24, burstPull: [0.2, 0.34], burstTime: [1.4, 2.6], calmTime: [0.8, 1.6], tireTime: 42 },
     },
     {
-      id: 'greenland-shark', name: 'Greenland Shark', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
+      id: 'greenland-shark', name: 'Jerung Harimau', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
       bites: ['night', 'rain'],
       moves: ['rally', 'dive'],
       // Slow, but terribly strong.

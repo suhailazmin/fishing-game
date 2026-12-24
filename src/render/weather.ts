@@ -1,12 +1,12 @@
 import type { World } from '../game/world';
-import type { BiteTime, PlaceId } from '../game/types';
+import type { BiteTime } from '../game/types';
 import type { Brush } from './brush';
 import { css, type Daylight } from './daylight';
 import type { Layout } from './layout';
 import { scatter } from './scene';
 import { COLORS } from './theme';
 
-const TIME_NAMES: Record<BiteTime, string> = {
+export const TIME_NAMES: Record<BiteTime, string> = {
   evening: 'Evening',
   night: 'Night',
   dawn: 'Dawn',
@@ -14,19 +14,14 @@ const TIME_NAMES: Record<BiteTime, string> = {
   rain: 'Rain',
 };
 
-/** Rain falls as snow in Frost Bay, so it gets another name there. */
-export const timeName = (time: BiteTime, place: PlaceId): string =>
-  time === 'rain' && place === 'ice' ? 'Snow' : TIME_NAMES[time];
-
-/** Falling rain and the marks it makes on the water. Frost Bay gets more snow instead. */
+/** Falling rain and the marks it makes on the water. */
 export function drawRain(brush: Brush, layout: Layout, light: Daylight, time: number): void {
-  const { rain, place } = light;
+  const { rain } = light;
   if (rain <= 0) return;
   const { width, height, unit, waterY } = layout;
   const { ctx } = brush;
   // Everything gets a little darker under the clouds.
   brush.rect(0, 0, width, height, css([38, 58, 82], rain * (0.2 - light.night * 0.08)));
-  if (place === 'ice') return;
 
   const count = Math.min(190, Math.round(width / (4.5 * unit)));
   ctx.lineCap = 'round';
@@ -60,24 +55,23 @@ export function drawRain(brush: Brush, layout: Layout, light: Daylight, time: nu
 }
 
 /** A small sign with the time of day and the weather, below the coins. */
-export function drawWorldSign(brush: Brush, world: World, place: PlaceId, { unit }: Layout): void {
+export function drawWorldSign(brush: Brush, world: World, { unit }: Layout): void {
   const { part, weather } = world;
-  const label = weather === 'rain' ? `${timeName(part, place)}, ${timeName('rain', place).toLowerCase()}` : timeName(part, place);
+  const label = weather === 'rain' ? `${TIME_NAMES[part]}, ${TIME_NAMES.rain.toLowerCase()}` : TIME_NAMES[part];
   const size = 13 * unit;
   const textWidth = brush.measure(label, size, 600);
   const x = 10 * unit;
   const y = 118 * unit;
   brush.rounded(x, y - 14 * unit, textWidth + 42 * unit, 28 * unit, 14 * unit, COLORS.glass);
-  drawSkyIcon(brush, world, place, x + 17 * unit, y, unit);
+  drawSkyIcon(brush, world, x + 17 * unit, y, unit);
   brush.text(label, x + 30 * unit + textWidth / 2, y, size, COLORS.textLight, 600);
 }
 
-function drawSkyIcon(brush: Brush, { part, weather }: World, place: PlaceId, x: number, y: number, unit: number): void {
+function drawSkyIcon(brush: Brush, { part, weather }: World, x: number, y: number, unit: number): void {
   if (weather === 'rain') {
     for (const [dx, r] of [[-4, 3.6], [0.5, 5], [5, 3.4]] as const) brush.circle(x + dx * unit, y - 2 * unit, r * unit, '#dfe9ee');
     for (const dx of [-4, 0.5, 5]) {
-      if (place === 'ice') brush.circle(x + dx * unit, y + 6 * unit, 1.3 * unit, COLORS.foam);
-      else brush.line({ x: x + dx * unit, y: y + 4 * unit }, { x: x + (dx - 1) * unit, y: y + 8 * unit }, 1.5 * unit, '#8fc6ea');
+      brush.line({ x: x + dx * unit, y: y + 4 * unit }, { x: x + (dx - 1) * unit, y: y + 8 * unit }, 1.5 * unit, '#8fc6ea');
     }
     return;
   }

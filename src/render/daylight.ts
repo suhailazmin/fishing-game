@@ -19,7 +19,7 @@ const hex = (value: string): Rgb => [
 ];
 
 const COLOR_NAMES = [
-  'skyTop', 'skyMiddle', 'skyLow', 'sun', 'cloud', 'mountain', 'mountainShade', 'snow',
+  'skyTop', 'skyMiddle', 'skyLow', 'sun', 'cloud', 'mountain', 'mountainShade',
   'hillFar', 'hillNear', 'tree', 'treeDark', 'waterTop', 'waterMiddle', 'waterDeep',
   'sand', 'rock', 'weed', 'light', 'tint',
 ] as const;
@@ -31,7 +31,7 @@ const palette = (values: Record<ColorName, string>): Colors =>
 
 const DAY = palette({
   skyTop: '#7dbfdc', skyMiddle: '#b5dfe8', skyLow: '#f2f0da', sun: '#fff3c9', cloud: '#ffffff',
-  mountain: '#9dbccb', mountainShade: '#88abbd', snow: '#f4f9fa',
+  mountain: '#9dbccb', mountainShade: '#88abbd',
   hillFar: '#9cc4a8', hillNear: '#74aa86', tree: '#4f8b6f', treeDark: '#3d765e',
   waterTop: '#63bcc6', waterMiddle: '#348ea3', waterDeep: '#1f6079',
   sand: '#a9a987', rock: '#4f7480', weed: '#3d8f72', light: '#e9fff4', tint: '#ffffff',
@@ -39,7 +39,7 @@ const DAY = palette({
 
 const SUNSET = palette({
   skyTop: '#6d83b8', skyMiddle: '#eba394', skyLow: '#ffdc9f', sun: '#fff0b5', cloud: '#ffd9c4',
-  mountain: '#9a86aa', mountainShade: '#836f99', snow: '#ffe3d1',
+  mountain: '#9a86aa', mountainShade: '#836f99',
   hillFar: '#b08c8c', hillNear: '#7f7a72', tree: '#4f6663', treeDark: '#3d5356',
   waterTop: '#d99a86', waterMiddle: '#5f7f9b', waterDeep: '#2b4b6c',
   sand: '#8f8379', rock: '#4a5a72', weed: '#3f7573', light: '#ffe2b0', tint: '#ffeedd',
@@ -47,7 +47,7 @@ const SUNSET = palette({
 
 const NIGHT = palette({
   skyTop: '#1d2f5c', skyMiddle: '#35548a', skyLow: '#6f91b5', sun: '#fff0b5', cloud: '#6f88b3',
-  mountain: '#4b6491', mountainShade: '#3f5680', snow: '#a9c0dc',
+  mountain: '#4b6491', mountainShade: '#3f5680',
   hillFar: '#3d6078', hillNear: '#2f5165', tree: '#264658', treeDark: '#1d394b',
   waterTop: '#4a80a0', waterMiddle: '#28527a', waterDeep: '#163355',
   sand: '#5b6d80', rock: '#2c4562', weed: '#2c6470', light: '#bfe0ff', tint: '#a9b6e0',
@@ -55,7 +55,7 @@ const NIGHT = palette({
 
 const DAWN = palette({
   skyTop: '#8a9fd2', skyMiddle: '#efbcc0', skyLow: '#ffe8c6', sun: '#fff4d2', cloud: '#ffeae4',
-  mountain: '#a8a3c4', mountainShade: '#928eb4', snow: '#fff1ec',
+  mountain: '#a8a3c4', mountainShade: '#928eb4',
   hillFar: '#a3b3ae', hillNear: '#7ba093', tree: '#557f78', treeDark: '#446c69',
   waterTop: '#c4b3bd', waterMiddle: '#5c93ac', waterDeep: '#2b5b7a',
   sand: '#9c9a8b', rock: '#526f82', weed: '#3f8478', light: '#fff0dc', tint: '#fff6f1',
@@ -63,18 +63,25 @@ const DAWN = palette({
 
 /** Colours that make each place its own. `amount` is how far the normal colour moves towards it. */
 const PLACE_COLORS: Record<PlaceId, Partial<Record<ColorName, [color: Rgb, amount: number]>>> = {
-  lake: {},
+  lake: {
+    skyLow: [hex('#e6ecd2'), 0.35], mountain: [hex('#bdb8aa'), 0.8], mountainShade: [hex('#85877e'), 0.75],
+    hillFar: [hex('#659a70'), 0.8], hillNear: [hex('#5a923c'), 0.75], tree: [hex('#33743f'), 0.8],
+    treeDark: [hex('#123f2b'), 0.8],
+    waterTop: [hex('#588a68'), 0.8], waterMiddle: [hex('#275f49'), 0.85], waterDeep: [hex('#0f352a'), 0.85],
+    sand: [hex('#86835c'), 0.6], rock: [hex('#75807a'), 0.6], weed: [hex('#4a8a4c'), 0.6],
+  },
   reef: {
-    waterTop: [hex('#74e3d3'), 0.55], waterMiddle: [hex('#22b4b8'), 0.6], waterDeep: [hex('#117a98'), 0.6],
-    sand: [hex('#f3dca4'), 0.75], hillFar: [hex('#86c58c'), 0.5], tree: [hex('#4fa763'), 0.5],
-    treeDark: [hex('#33784c'), 0.45], mountain: [hex('#93a99b'), 0.4], mountainShade: [hex('#74897f'), 0.4],
+    skyTop: [hex('#6a9fcc'), 0.4], skyMiddle: [hex('#a8c8de'), 0.25], skyLow: [hex('#e2e6e2'), 0.3],
+    waterTop: [hex('#8ab6be'), 0.7], waterMiddle: [hex('#417f95'), 0.8], waterDeep: [hex('#1c4c66'), 0.8],
+    sand: [hex('#d2c29c'), 0.7], rock: [hex('#8d8072'), 0.5], hillFar: [hex('#7c9f8c'), 0.7],
+    hillNear: [hex('#6b9a4e'), 0.7], tree: [hex('#417d49'), 0.75], treeDark: [hex('#1f4a38'), 0.7],
+    mountain: [hex('#8aa3b8'), 0.65], mountainShade: [hex('#6a849a'), 0.65],
   },
   ice: {
-    skyLow: [hex('#e6f1f6'), 0.3], hillFar: [hex('#dbeaf2'), 0.7], hillNear: [hex('#eef6fa'), 0.75],
-    mountain: [hex('#b4cbdc'), 0.55], mountainShade: [hex('#90adc4'), 0.55], snow: [hex('#ffffff'), 0.5],
-    tree: [hex('#5f8f93'), 0.4], treeDark: [hex('#4a7480'), 0.4],
-    waterTop: [hex('#9fd3e4'), 0.45], waterMiddle: [hex('#3a7fa5'), 0.55], waterDeep: [hex('#173f68'), 0.6],
-    sand: [hex('#9db2c0'), 0.65], rock: [hex('#6d8da3'), 0.5], weed: [hex('#4b8a90'), 0.5],
+    skyTop: [hex('#7badd0'), 0.35], skyMiddle: [hex('#b4d2e2'), 0.25], skyLow: [hex('#dde9ea'), 0.3],
+    waterTop: [hex('#6fb4bf'), 0.7], waterMiddle: [hex('#2a7a90'), 0.8], waterDeep: [hex('#124359'), 0.8],
+    sand: [hex('#a49b7f'), 0.6], rock: [hex('#6c7874'), 0.5], weed: [hex('#4d8a66'), 0.5],
+    hillFar: [hex('#6f9f86'), 0.6], hillNear: [hex('#5a8a4a'), 0.6], tree: [hex('#3b7350'), 0.7], treeDark: [hex('#1d4438'), 0.7],
   },
 };
 
@@ -92,6 +99,11 @@ const MOON_STEPS: [number, number][] = [
 ];
 const NIGHT_STEPS: [number, number][] = [
   [0, 0.25], [0.12, 0.25], [0.24, 1], [0.46, 1], [0.56, 0.1], [0.62, 0.1], [0.7, 0], [0.92, 0], [1, 0.25],
+];
+
+/** Haze over the jungle lake, thickest in the morning. It changes only while the colours do. */
+const MIST_STEPS: [number, number][] = [
+  [0, 0.4], [0.12, 0.4], [0.24, 0.35], [0.46, 0.35], [0.56, 1], [0.62, 1], [0.7, 0.55], [0.92, 0.55], [1, 0.4],
 ];
 
 function blend<T>(steps: [number, T][], at: number, join: (a: T, b: T, t: number) => T): T {
@@ -113,6 +125,8 @@ export interface Daylight extends Colors {
   moonHeight: number;
   /** 0 in the day, 1 at night. Lamps and stars get brighter with it. */
   night: number;
+  /** How thick the haze is, from 0 to 1. */
+  mist: number;
   /** Changes whenever the colours have changed enough to notice. */
   step: string;
 }
@@ -151,6 +165,7 @@ export function getDaylight(clock: number, place: PlaceId, rain = 0): Daylight {
     sunHeight: blend(SUN_STEPS, at, blendNumber),
     moonHeight: blend(MOON_STEPS, at, blendNumber),
     night,
+    mist: blend(MIST_STEPS, at, blendNumber),
     step: `${place}:${lightStepAt(at)}`,
   };
 }

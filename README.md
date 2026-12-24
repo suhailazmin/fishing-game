@@ -6,14 +6,14 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 **[Play it here](https://suhailazmin.github.io/fishing-game/)**
 
-- 23 kinds of fish to find, from Sardine to Greenland Shark
-- 3 places to fish: Pine Lake, Palm Reef and Frost Bay
+- 23 kinds of fish to find, from Seluang to Jerung Harimau
+- 3 places to fish: Tasik Rimba, Jeti Kampung and Kelong Laut
 - Trophy fish: giants that fight harder and pay more. Can you get all 23?
 - 4 rods to use, and 21 goals to finish
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
-- Day, night, rain and snow. Some fish only bite at certain times.
+- Day, night and rain. Some fish only bite at certain times.
 
 ## How to play
 
@@ -56,11 +56,11 @@ Coins you have spent still count as earned. In games from before the Journal, th
 
 | Place | What is special |
 | --- | --- |
-| Pine Lake | Land on the lily pads: fish bite sooner, and rare ones more often. Dawn brings more rare fish too. |
-| Palm Reef | Long casts reach deep water, where fish are heavier. In a fight, currents push the fish towards you or away. |
-| Frost Bay | Ice fishing. The power bar sets how deep you go, and deeper fish are rarer and heavier. Snowstorms bring heavier fish, but frost hides the colours of the bar. |
+| Tasik Rimba | A jungle lake between limestone cliffs. Land on the lily pads: fish bite sooner, and rare ones more often. Dawn brings more rare fish too. |
+| Jeti Kampung | A village jetty by the open sea. Long casts reach deep water, where fish are heavier. In a fight, currents push the fish towards you or away. |
+| Kelong Laut | A fishing hut on stilts in the open sea, where you drop the line through the floor. The power bar sets how deep you go, and deeper fish are rarer and heavier. Monsoon rain brings heavier fish, but its gusts hide the colours of the bar. |
 
-Rain and snow make fish bite sooner, and use their special moves more often. Now and then, **golden water** shows up in any place: hit it for a much better chance of a rare or trophy fish.
+Rain makes fish bite sooner, and use their special moves more often. Now and then, **golden water** shows up in any place: hit it for a much better chance of a rare or trophy fish.
 
 ### Controls
 

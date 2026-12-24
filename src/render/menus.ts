@@ -13,7 +13,7 @@ import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type La
 import { drawPreview } from './scene';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
-import { timeName } from './weather';
+import { TIME_NAMES } from './weather';
 
 type Menu = Extract<Phase, { kind: 'menu' }>;
 
@@ -111,7 +111,10 @@ function drawJournal(
 function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: number): void {
   brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
   const color = isOpen ? COLORS.text : COLORS.textLight;
-  brush.text(name, box.x + box.width / 2, box.y + box.height / 2, Math.min(14 * unit, box.width * 0.18), color, 700);
+  // Long names get smaller, so there is always room at the sides.
+  const size = Math.min(14 * unit, box.width * 0.18);
+  const fit = Math.min(1, (box.width * 0.86) / brush.measure(name, size, 700));
+  brush.text(name, box.x + box.width / 2, box.y + box.height / 2, size * fit, color, 700);
 }
 
 const RARITY_NAMES: Record<Rarity, string> = {
@@ -414,6 +417,6 @@ function drawSlot(
     line('Not caught yet', 60, 12);
   }
   // When it bites. Green means now.
-  const times = species.bites?.map((when) => timeName(when, species.place)).join(', ') ?? 'Any time';
+  const times = species.bites?.map((when) => TIME_NAMES[when]).join(', ') ?? 'Any time';
   line(times, 75, 11.5, isBiting ? COLORS.praise : COLORS.timeOff, 700);
 }

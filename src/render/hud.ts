@@ -296,8 +296,8 @@ export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: 
   ctx.stroke();
 }
 
-/** `frost` goes from 0 to 1 and hides the colours, but never the marker. */
-export function drawTensionBar(brush: Brush, fight: Fight, frost: number, { width, height, unit }: Layout): void {
+/** `downpour` goes from 0 to 1 and hides the colours, but never the marker. */
+export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { width, height, unit }: Layout): void {
   const { looseLimit } = CONFIG.reel;
   const { tightLimit } = fight;
   const barWidth = Math.min(width - 48 * unit, 320 * unit);
@@ -314,7 +314,7 @@ export function drawTensionBar(brush: Brush, fight: Fight, frost: number, { widt
   const tightX = barWidth * tightLimit;
   brush.rect(x + tightX, y, barWidth - tightX, barHeight, COLORS.tensionTight);
 
-  if (frost > 0) brush.rect(x, y, barWidth, barHeight, `rgba(236, 244, 248, ${frost})`);
+  if (downpour > 0) brush.rect(x, y, barWidth, barHeight, `rgba(196, 212, 222, ${downpour})`);
 
   const markerX = x + barWidth * fight.tension;
   brush.rounded(markerX - 5 * unit, y - 9 * unit, 10 * unit, barHeight + 18 * unit, 4 * unit);

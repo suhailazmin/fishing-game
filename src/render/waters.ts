@@ -8,16 +8,15 @@ import { COLORS } from './theme';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const ICE: Rgb = [226, 241, 248];
 const GOLD: Rgb = [255, 214, 96];
-/** Half the width of the hole in the ice, in size units. */
-const HOLE = 30;
+/** Half the width of the opening in the kelong's floor, in size units. */
+export const OPENING = 30;
 
-/** Where the line goes into the water. In Frost Bay that is always the hole. */
+/** Where the line goes into the water. On the kelong that is always the opening in the floor. */
 export const landingX = ({ castNearX, castFarX }: Layout, place: PlaceId, distance: number): number =>
   lerp(castNearX, castFarX, place === 'ice' ? 0.3 : distance);
 
-/** How far below the surface the hook hangs. In Frost Bay the player chooses it. */
+/** How far below the surface the hook hangs. On the kelong the player chooses it. */
 export function hookDepth({ height, waterY, unit }: Layout, place: PlaceId, distance: number): number {
   const depth = height - waterY;
   if (place !== 'ice') return Math.min(58 * unit, depth * 0.3);
@@ -36,7 +35,6 @@ export function drawWaters(brush: Brush, place: PlaceId, spot: Spot | null, at: 
     ctx.fillStyle = shade;
     ctx.fillRect(left - 30 * unit, waterY + 4 * unit, width, height - waterY);
   }
-  if (place === 'ice') drawIceSheet(brush, layout, light);
   if (!spot) return;
 
   const x = landingX(layout, place, at);
@@ -67,24 +65,6 @@ export function drawWaters(brush: Brush, place: PlaceId, spot: Spot | null, at: 
   }
 }
 
-/** Solid ice over the bay, with one hole to fish through. */
-function drawIceSheet(brush: Brush, layout: Layout, light: Daylight): void {
-  const { width, unit, waterY } = layout;
-  const hole = landingX(layout, 'ice', 0);
-  const top = css(mix(ICE, light.waterDeep, light.night * 0.25));
-  const side = css(mix([150, 200, 222], light.waterDeep, light.night * 0.3), 0.92);
-  for (const [from, to] of [[-10 * unit, hole - HOLE * unit], [hole + HOLE * unit, width + 10 * unit]] as const) {
-    brush.rounded(from, waterY - 5 * unit, to - from, 17 * unit, 5 * unit, side);
-    brush.rounded(from, waterY - 6 * unit, to - from, 7 * unit, 3.5 * unit, top);
-  }
-  // Snow scraped to both sides of the hole.
-  for (const dir of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      brush.ellipse(hole + dir * (HOLE + 5 + i * 8) * unit, waterY - 5 * unit, (9 - i * 1.5) * unit, (6 - i * 1.4) * unit, top);
-    }
-  }
-}
-
 /** Streaks in the water that show which way the current runs. */
 export function drawCurrent(brush: Brush, { current }: Fight, layout: Layout, time: number): void {
   const strength = Math.abs(current);
@@ -105,23 +85,28 @@ export function drawCurrent(brush: Brush, { current }: Fight, layout: Layout, ti
   ctx.globalAlpha = 1;
 }
 
-/** Blowing snow. It hides the fish and the scenery, but not the messages. */
-export function drawSnowstorm(brush: Brush, { width, height, unit }: Layout, rain: number, time: number): void {
+/** Monsoon rain in heavy gusts. It hides the fish and the scenery, but not the messages. */
+export function drawMonsoon(brush: Brush, { width, height, unit, waterY }: Layout, rain: number, time: number): void {
   if (rain <= 0) return;
   const gust = 0.5 + 0.5 * Math.sin(time * 0.8);
-  brush.rect(0, 0, width, height, css([225, 236, 243], rain * (0.34 + gust * 0.24)));
+  brush.rect(0, 0, width, height, css([150, 170, 184], rain * (0.3 + gust * 0.22)));
   const { ctx } = brush;
-  ctx.strokeStyle = css([255, 255, 255], rain * 0.7);
-  ctx.lineWidth = 2 * unit;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let i = 0; i < 60; i++) {
-    const x = width - ((scatter(i + 500) + time * (0.5 + scatter(i + 510) * 0.4)) % 1) * (width + 40 * unit);
-    const y = ((scatter(i + 520) + time * 0.16) % 1) * height;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 11 * unit, y - 4 * unit);
+  // Near drops are longer, brighter and faster than far ones.
+  for (const [row, count, speed, long, thick] of [[0, 110, 1.7, 26, 1.1], [1, 45, 2.3, 44, 1.9]] as const) {
+    ctx.strokeStyle = css([226, 238, 246], rain * (0.34 + row * 0.14 + gust * 0.12));
+    ctx.lineWidth = thick * unit;
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const index = i + row * 200;
+      const fall = (scatter(index + 520) + time * speed * (0.85 + scatter(index + 510) * 0.3)) % 1;
+      const y = fall * (waterY + long * unit) - long * unit;
+      const x = scatter(index + 500) * (width + waterY * 0.4) - y * 0.36;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - long * 0.36 * unit, Math.min(waterY, y + long * unit));
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
 }
 
 /** What makes this place different, said while the player aims. */

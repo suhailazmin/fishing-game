@@ -1,15 +1,21 @@
+import type { PlaceId } from '../game/types';
 import type { Brush } from './brush';
 import { css, mix, type Daylight, type Rgb } from './daylight';
 import { StillLayer } from './layer';
 import type { Layout, Point } from './layout';
 import { drawFish } from './fishArt';
+import { WHITE_LAMP } from './jeti';
+import { paintKelongFloor, paintKelongLegs } from './kelong';
 import { scatter } from './scene';
 import { COLORS } from './theme';
 
 const LAMP: Rgb = [255, 205, 120];
 const WET_WOOD: Rgb = [96, 88, 84];
+const WET_CONCRETE: Rgb = [138, 142, 136];
 
-function lampAt({ dockEnd, unit, waterY }: Layout): Point {
+function lampAt({ dockEnd, unit, waterY }: Layout, place: PlaceId): Point {
+  // The jetty has tall street lamps.
+  if (place === 'reef') return { x: Math.max(12 * unit, dockEnd - 92 * unit), y: waterY - 118 * unit };
   return { x: Math.max(16 * unit, dockEnd - 92 * unit), y: waterY - 72 * unit };
 }
 
@@ -17,19 +23,30 @@ const still = new StillLayer();
 
 export function drawDock(brush: Brush, layout: Layout, light: Daylight): void {
   const { unit, waterY, dockEnd, height } = layout;
-  const top = Math.max(0, waterY - 95 * unit);
-  const area = { x: 0, y: top, width: dockEnd + 6 * unit, height: height - top };
-  still.draw(brush, layout, area, light.step, (layer) => {
+  const top = Math.max(0, waterY - 125 * unit);
+  // The floor of the kelong goes on past the angler.
+  const width = light.place === 'ice' ? layout.width : dockEnd + 6 * unit;
+  const area = { x: 0, y: top, width, height: height - top };
+  still.draw(brush, layout, area, light.step, () => [(layer) => {
+    if (light.place === 'ice') {
+      paintKelongLegs(layer, layout, light);
+      paintKelongFloor(layer, layout, light);
+      drawGear(layer, layout, waterY - 14 * unit);
+      paintLantern(layer, layout);
+      return;
+    }
     paintLegs(layer, layout, light);
-    paintDeck(layer, layout);
-  });
+    if (light.place === 'reef') paintJetty(layer, layout);
+    else paintDeck(layer, layout);
+  }]);
 }
 
 /** The dock's legs under water. */
 function paintLegs(brush: Brush, layout: Layout, light: Daylight): void {
   const { unit, waterY, dockEnd, height } = layout;
-  const deep = css(mix(WET_WOOD, light.waterDeep, 0.85));
-  const near = css(mix(WET_WOOD, light.waterMiddle, 0.35));
+  const material = light.place === 'reef' ? WET_CONCRETE : WET_WOOD;
+  const deep = css(mix(material, light.waterDeep, 0.85));
+  const near = css(mix(material, light.waterMiddle, 0.35));
   for (const x of [dockEnd * 0.28, dockEnd - 20 * unit]) {
     brush.fade(x, waterY - 8 * unit, 10 * unit, height - waterY, [[0, near], [1, deep]]);
     const legHeight = height - waterY - 8 * unit;
@@ -80,7 +97,14 @@ function paintDeck(brush: Brush, layout: Layout): void {
     brush.rounded(dockEnd - 21 * unit, top + (8 + i * 2.6) * unit, 12 * unit, 2 * unit, unit, COLORS.rope);
   }
 
-  const lamp = lampAt(layout);
+  paintLantern(brush, layout);
+}
+
+/** An old lantern on a wooden post. */
+function paintLantern(brush: Brush, layout: Layout): void {
+  const { unit, waterY } = layout;
+  const top = waterY - 14 * unit;
+  const lamp = lampAt(layout, 'lake');
   brush.rounded(lamp.x - 2 * unit, lamp.y - 6 * unit, 4 * unit, top - lamp.y + 6 * unit, 2 * unit, COLORS.woodDark);
   brush.curve({ x: lamp.x, y: lamp.y - 4 * unit }, { x: lamp.x + 8 * unit, y: lamp.y - 9 * unit }, { x: lamp.x + 13 * unit, y: lamp.y }, 2.5 * unit, COLORS.woodDark);
   const box = { x: lamp.x + 8 * unit, y: lamp.y };
@@ -90,6 +114,59 @@ function paintDeck(brush: Brush, layout: Layout): void {
   brush.rect(box.x + 4.6 * unit, box.y + 3 * unit, 0.8 * unit, 11 * unit, COLORS.metalDark);
   brush.ellipse(box.x + 5 * unit, box.y + 10 * unit, 1.8 * unit, 3 * unit, '#fff6d8');
   brush.line({ x: lamp.x - 0.8 * unit, y: lamp.y }, { x: lamp.x - 0.8 * unit, y: top - 3 * unit }, 0.7 * unit, COLORS.woodLight);
+}
+
+/** A concrete jetty with white railings and a street lamp. */
+function paintJetty(brush: Brush, layout: Layout): void {
+  const { unit, waterY, dockEnd } = layout;
+  const top = waterY - 14 * unit;
+  for (const x of [dockEnd * 0.28, dockEnd - 20 * unit]) {
+    brush.rect(x, top, 10 * unit, 14 * unit, COLORS.concreteDark);
+    brush.rect(x + 6 * unit, top, 4 * unit, 14 * unit, COLORS.concreteShade);
+  }
+  brush.rect(0, top + 5 * unit, dockEnd - 3 * unit, 5 * unit, COLORS.concreteDark);
+  brush.rounded(-10, top, dockEnd + 10, 7.4 * unit, 1.2 * unit, COLORS.concrete);
+  brush.rect(0, top, dockEnd - unit, 1.8 * unit, COLORS.concreteLight);
+  // Joints between the slabs, stains and small chips.
+  for (let i = 0; i * 46 * unit < dockEnd; i++) brush.rect(dockEnd - (46 * i + 34) * unit, top, 1.1 * unit, 7.4 * unit, COLORS.concreteDark);
+  for (let i = 0; i * 13 * unit < dockEnd - 8 * unit; i++) {
+    const x = dockEnd - (i * 13 + 6 + scatter(i + 900) * 9) * unit;
+    if (i % 3 === 0) brush.rect(x, top + 2.6 * unit, (1 + scatter(i + 910)) * unit, 4.8 * unit, 'rgba(70, 66, 58, 0.2)');
+    else brush.ellipse(x, top + (3.4 + scatter(i + 920) * 2.6) * unit, 1.2 * unit, 0.5 * unit, 'rgba(70, 66, 58, 0.3)');
+  }
+
+  // The railing stops before the end, where the angler stands.
+  const railEnd = dockEnd - 34 * unit;
+  for (let x = railEnd; x > -4 * unit; x -= 30 * unit) {
+    brush.rect(x - 2.6 * unit, top - 2 * unit, 7.6 * unit, 2 * unit, COLORS.concreteShade);
+    brush.rect(x, top - 27 * unit, 2.6 * unit, 26 * unit, COLORS.railing);
+    brush.rect(x, top - 27 * unit, 0.8 * unit, 26 * unit, COLORS.railingShade);
+  }
+  brush.rounded(-10, top - 28.4 * unit, railEnd + 14 * unit, 2.8 * unit, 1.4 * unit, COLORS.railing);
+  brush.rect(0, top - 26.4 * unit, railEnd + 2 * unit, 0.8 * unit, COLORS.railingShade);
+  brush.rect(0, top - 15 * unit, railEnd + 2 * unit, 1.8 * unit, COLORS.railing);
+  brush.rect(0, top - 13.6 * unit, railEnd + 2 * unit, 0.6 * unit, COLORS.railingShade);
+
+  const lamp = lampAt(layout, 'reef');
+  brush.rect(lamp.x - 3 * unit, top - 3 * unit, 7.4 * unit, 3 * unit, COLORS.concreteShade);
+  brush.rect(lamp.x - 0.8 * unit, lamp.y, 3 * unit, top - lamp.y, COLORS.railing);
+  brush.rect(lamp.x - 0.8 * unit, lamp.y, unit, top - lamp.y, COLORS.railingShade);
+  brush.line({ x: lamp.x + 0.6 * unit, y: lamp.y + 1.2 * unit }, { x: lamp.x + 13 * unit, y: lamp.y - 1.6 * unit }, 2.2 * unit, COLORS.railing);
+  brush.polygon(
+    [[lamp.x + 9 * unit, lamp.y - 3 * unit], [lamp.x + 25 * unit, lamp.y - 6 * unit], [lamp.x + 25 * unit, lamp.y - 3.6 * unit], [lamp.x + 9 * unit, lamp.y + 0.4 * unit]],
+    COLORS.metal,
+  );
+  brush.line({ x: lamp.x + 11.5 * unit, y: lamp.y }, { x: lamp.x + 23.5 * unit, y: lamp.y - 2.8 * unit }, 1.2 * unit, COLORS.lampWhite);
+
+  drawGear(brush, layout, top);
+  // An old tyre, so boats do not scrape the concrete.
+  const { ctx } = brush;
+  ctx.strokeStyle = COLORS.tyre;
+  ctx.lineWidth = 3.6 * unit;
+  ctx.beginPath();
+  ctx.ellipse(dockEnd - 3 * unit, top + 9.5 * unit, 4 * unit, 5.4 * unit, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  brush.line({ x: dockEnd - 3 * unit, y: top + unit }, { x: dockEnd - 3 * unit, y: top + 5 * unit }, 1.2 * unit, COLORS.rope);
 }
 
 /** A bucket with the day's catch and a tackle box, where there is room. */
@@ -123,12 +200,16 @@ function drawGear(brush: Brush, { dockEnd, unit }: Layout, top: number): void {
 export function drawNightLights(brush: Brush, layout: Layout, light: Daylight, time: number): void {
   const { ctx } = brush;
   const { unit, waterY, width } = layout;
-  const lamp = lampAt(layout);
-  const flicker = 1 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
-  brush.glow(lamp.x + 13 * unit, lamp.y + 9 * unit, 115 * unit * flicker, LAMP, 0.15 + light.night * 0.6);
+  const lamp = lampAt(layout, light.place);
+  if (light.place === 'reef') {
+    brush.glow(lamp.x + 17 * unit, lamp.y, 130 * unit, WHITE_LAMP, light.night * 0.6);
+  } else {
+    const flicker = 1 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02;
+    brush.glow(lamp.x + 13 * unit, lamp.y + 9 * unit, 115 * unit * flicker, LAMP, 0.15 + light.night * 0.6);
+  }
 
-  // It is too cold for fireflies in Frost Bay.
-  if (light.night < 0.4 || light.place === 'ice') return;
+  // Fireflies stay near the jungle.
+  if (light.night < 0.4 || light.place !== 'lake') return;
   for (let i = 0; i < 12; i++) {
     const x = width * ((i * 0.083 + 0.04 + Math.sin(time * 0.17 + i * 2) * 0.03) % 1);
     const y = waterY - (22 + ((i * 17) % 50) + Math.sin(time * 0.6 + i) * 8) * unit;

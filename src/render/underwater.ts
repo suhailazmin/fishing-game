@@ -4,8 +4,9 @@ import { css, mix, type Daylight, type Rgb } from './daylight';
 import { drawFish } from './fishArt';
 import { StillLayer } from './layer';
 import type { Layout } from './layout';
-import { drawIceBelow, paintIceBed, paintReefBed } from './places';
-import { scatter } from './scene';
+import { paintJetiBed } from './jeti';
+import { paintKelongBed } from './kelong';
+import { drawReflection, scatter } from './scene';
 
 const bed = new StillLayer();
 
@@ -30,15 +31,16 @@ export function drawUnderwater(brush: Brush, layout: Layout, light: Daylight, ti
     [0.35, css(light.waterMiddle)],
     [1, css(light.waterDeep)],
   ]);
+  // The jungle lake is so still that it mirrors the cliffs.
+  if (light.place === 'lake') drawReflection(brush, layout, time);
   const sunX = width * (light.night > 0.6 ? 0.66 : 0.74);
   brush.glow(sunX, waterY, 170 * unit, light.light, 0.3);
   drawLightShafts(brush, layout, light, time);
-  if (light.place === 'ice') drawIceBelow(brush, layout, light);
   drawSwimmers(brush, layout, light, time);
   drawPlants(brush, layout, light, time);
   const top = Math.max(0, height - 125 * unit);
   const area = { x: 0, y: top, width, height: height - top };
-  bed.draw(brush, layout, area, light.step, (still) => paintLakeBed(still, layout, light));
+  bed.draw(brush, layout, area, light.step, () => [(still) => paintLakeBed(still, layout, light)]);
   drawRipplingLight(brush, layout, light, time);
   drawBubbles(brush, layout, light, time);
   ctx.restore();
@@ -48,7 +50,9 @@ function drawLightShafts(brush: Brush, { width, height, unit, waterY }: Layout, 
   const { ctx } = brush;
   const depth = (height - waterY) * 0.85;
   const gradient = ctx.createLinearGradient(0, waterY, 0, waterY + depth);
-  gradient.addColorStop(0, css(light.light, 0.2 - light.night * 0.09));
+  // Less light gets through the lake's dark water.
+  const strength = light.place === 'lake' ? 0.6 : 1;
+  gradient.addColorStop(0, css(light.light, (0.2 - light.night * 0.09) * strength));
   gradient.addColorStop(1, css(light.light, 0));
   ctx.fillStyle = gradient;
   const count = Math.ceil(width / (95 * unit)) + 1;
@@ -83,7 +87,7 @@ function drawSwimmers(brush: Brush, { width, height, unit, waterY }: Layout, lig
       y: waterY + depth * deep + Math.sin(time * 0.6 + i * 2) * 5 * unit,
       length,
       silhouette: shadeAt(deep),
-      // The reef's clear water shows more colour.
+      // The sea's clear water shows more colour.
       reveal: (light.place === 'reef' ? 0.6 : 0.3) - light.night * 0.12,
       swish: Math.sin(time * 5 + i),
       heading: goesLeft ? Math.PI : 0,
@@ -130,8 +134,8 @@ function paintLakeBed(brush: Brush, layout: Layout, light: Daylight): void {
     const size = (9 + scatter(i + 25) * 16) * unit;
     drawBoulder(brush, x, bedAt(x, layout) + size * 0.35, size, i, light);
   }
-  if (light.place === 'reef') paintReefBed(brush, layout, light, (x) => bedAt(x, layout));
-  else if (light.place === 'ice') paintIceBed(brush, layout, light, (x) => bedAt(x, layout));
+  if (light.place === 'reef') paintJetiBed(brush, layout, light, (x) => bedAt(x, layout));
+  else if (light.place === 'ice') paintKelongBed(brush, layout, light, (x) => bedAt(x, layout));
   else drawSunkenBoat(brush, layout, light);
 
   const sand = mix(light.sand, light.waterDeep, 0.35);
@@ -297,8 +301,9 @@ function drawBubbles(brush: Brush, { width, height, unit, waterY }: Layout, ligh
 export function drawSurface(brush: Brush, layout: Layout, light: Daylight, time: number): void {
   const { ctx } = brush;
   const { width, unit, waterY } = layout;
+  const swell = light.place === 'lake' ? 0.6 : 1.3;
   const wave = (x: number) =>
-    waterY + (Math.sin(x / (26 * unit) + time * 1.3) + Math.sin(x / (11 * unit) - time * 1.9) * 0.5) * 1.3 * unit;
+    waterY + (Math.sin(x / (26 * unit) + time * 1.3) + Math.sin(x / (11 * unit) - time * 1.9) * 0.5) * swell * unit;
   const step = 5 * unit;
   ctx.beginPath();
   for (let x = 0; x <= width + step; x += step) ctx.lineTo(x, wave(x));

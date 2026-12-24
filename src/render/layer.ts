@@ -1,7 +1,7 @@
 import { Brush } from './brush';
 import type { Box, Layout } from './layout';
 
-function makeCanvas(width: number, height: number): Brush {
+export function makeCanvas(width: number, height: number): Brush {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -9,6 +9,9 @@ function makeCanvas(width: number, height: number): Brush {
   if (!ctx) throw new Error('This browser does not support canvas');
   return new Brush(ctx);
 }
+
+/** Paints one part of a picture. */
+export type Paint = (brush: Brush) => void;
 
 let hasRepainted = false;
 
@@ -20,13 +23,19 @@ export function startFrame(): void {
 /**
  * Scenery that does not move is painted once and reused, which keeps the game fast.
  * It is only painted again when the daylight (`lightStep`) or the window changes.
+ * A picture in many parts is painted again one part per frame, out of sight, so the game does not stutter.
  */
 export class StillLayer {
-  private readonly brush = makeCanvas(1, 1);
+  private brush = makeCanvas(1, 1);
+  /** The next picture, while its parts are being painted. */
+  private spare: Brush | null = null;
+  private waiting: Paint[] = [];
   private paintedPlace = '';
   private paintedLight = '';
+  /** Where the stored picture starts, in pixels from the top of the screen. */
+  private top = 0;
 
-  draw(target: Brush, layout: Layout, area: Box, lightStep: string, paint: (brush: Brush) => void): void {
+  draw(target: Brush, layout: Layout, area: Box, lightStep: string, parts: () => Paint[]): void {
     const ratio = target.ctx.canvas.width / layout.width;
     // Whole pixels only, so the stored picture stays sharp.
     const left = Math.floor(area.x * ratio);
@@ -35,23 +44,69 @@ export class StillLayer {
     const height = Math.ceil(area.height * ratio);
     if (width <= 0 || height <= 0) return;
 
-    const place = [left, top, width, height, layout.width, layout.height, layout.waterY].join();
+    // Going to another place shows it at once, like a new window size.
+    const place = [left, top, width, height, layout.width, layout.height, layout.waterY, lightStep.split(':')[0]].join();
     const hasMoved = place !== this.paintedPlace;
-    const { ctx } = this.brush;
-    if (hasMoved || (lightStep !== this.paintedLight && !hasRepainted)) {
+    const start = (brush: Brush): Brush => {
+      const { ctx } = brush;
+      // Setting the size also clears it.
+      ctx.canvas.width = width;
+      ctx.canvas.height = height;
+      ctx.setTransform(ratio, 0, 0, ratio, -left, -top);
+      return brush;
+    };
+    if (hasMoved) {
       this.paintedPlace = place;
       this.paintedLight = lightStep;
+      this.top = top;
+      this.waiting = [];
       hasRepainted = true;
-      if (hasMoved) {
-        ctx.canvas.width = width;
-        ctx.canvas.height = height;
+      start(this.brush);
+      for (const paint of parts()) paint(this.brush);
+    } else if (!hasRepainted && (this.waiting.length > 0 || lightStep !== this.paintedLight)) {
+      hasRepainted = true;
+      this.spare ??= makeCanvas(1, 1);
+      if (this.waiting.length === 0) {
+        this.paintedLight = lightStep;
+        this.waiting = parts();
+        start(this.spare);
       }
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      ctx.setTransform(ratio, 0, 0, ratio, -left, -top);
-      paint(this.brush);
+      this.waiting.shift()?.(this.spare);
+      if (this.waiting.length === 0) [this.brush, this.spare] = [this.spare, this.brush];
     }
+    const { ctx } = this.brush;
     target.ctx.drawImage(ctx.canvas, left / ratio, top / ratio, width / ratio, height / ratio);
+  }
+
+  /**
+   * Draws the stored picture upside down below the waterline, squeezed into `reach`.
+   * It goes in thin strips, so each one can sway a little and be fainter than the last.
+   */
+  drawMirrored(target: Brush, { width, unit, waterY }: Layout, reach: number, strength: number, time: number): void {
+    const { canvas } = this.brush.ctx;
+    const { ctx } = target;
+    const ratio = ctx.canvas.width / width;
+    // Whole pixels only, so no lines show between the strips.
+    const surface = Math.round(waterY * ratio);
+    const above = surface - this.top;
+    const deep = Math.round(reach * ratio);
+    if (above <= 0 || deep <= 0) return;
+    const strip = Math.max(2, Math.round(2 * unit * ratio));
+    const squeeze = above / deep;
+    const pad = Math.ceil(4 * unit * ratio);
+    ctx.save();
+    ctx.scale(1 / ratio, -1 / ratio);
+    for (let y = 0; y + strip <= deep; y += strip) {
+      const far = y / deep;
+      const sway = Math.sin(y / (7 * unit * ratio) + time * 1.4) * (0.3 + far * 2.2) * unit * ratio;
+      ctx.globalAlpha = strength * (1 - far) ** 1.5;
+      ctx.drawImage(
+        canvas,
+        0, Math.max(0, above - (y + strip) * squeeze), canvas.width, strip * squeeze,
+        sway - pad, -(surface + y + strip), canvas.width + pad * 2, strip,
+      );
+    }
+    ctx.restore();
   }
 }
 

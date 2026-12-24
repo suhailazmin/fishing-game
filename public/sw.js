@@ -2,7 +2,7 @@
 // Online players always get the newest version.
 
 /** Raise the number after changing a picture or this file, so every device saves a new copy. */
-const CACHE = 'fishing-life-2';
+const CACHE = 'fishing-life-3';
 const HOME = new URL('./', self.location).href;
 const EXTRAS = ['manifest.webmanifest', 'icon.png', 'app-192.png'];
 /** Seconds to wait for a slow connection before opening the saved copy. */

@@ -3,14 +3,14 @@ import type { Random } from './fish';
 import type { PlaceId, Spot, WaterEffect } from './types';
 import type { World } from './world';
 
-/** Picks the next spot worth aiming for. Pine Lake always has one, and golden water can turn up anywhere. */
+/** Picks the next spot worth aiming for. Tasik Rimba always has one, and golden water can turn up anywhere. */
 export function newSpot(place: PlaceId, random: Random): Spot | null {
   const { goldenChance, from, to } = CONFIG.waters.spot;
   const kind = random() < goldenChance ? 'golden' : place === 'lake' ? 'lily' : null;
   return kind && { kind, at: from + (to - from) * random() };
 }
 
-/** `distance` is how far the cast went, from 0 to 1. In Frost Bay it is how deep. */
+/** `distance` is how far the cast went, from 0 to 1. On the kelong it is how deep. */
 export const isOnSpot = (spot: Spot | null, distance: number): spot is Spot =>
   spot !== null && Math.abs(distance - spot.at) <= CONFIG.waters.spot.reach;
 

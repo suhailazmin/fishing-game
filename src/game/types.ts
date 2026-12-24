@@ -164,7 +164,6 @@ export type JournalPage = PlaceId | 'records';
 
 export type DayPart = 'evening' | 'night' | 'dawn' | 'day';
 export type Weather = 'clear' | 'rain';
-/** In Frost Bay, rain falls as snow. */
 export type BiteTime = DayPart | 'rain';
 
 export interface FishSpecies {
