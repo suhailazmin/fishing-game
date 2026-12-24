@@ -1,22 +1,23 @@
 import { CONFIG } from '../config';
 import { challengeOf } from '../game/daily';
-import { activeGoals, goalProgress } from '../game/goals';
+import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
-import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, Phase, Place, Progress, RodSpec, Screen, ShopPage } from '../game/types';
+import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
+import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, JournalPage, MedalRecord, Phase, Place, Progress, Rarity, RodSpec, Screen, ShopPage } from '../game/types';
 import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
-import { drawBait, drawCoins, drawRod, drawStars, drawTrophy, drawWallet } from './hud';
-import { computeGoals, computeMenu, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
+import { drawBait, drawCoin, drawCoins, drawMedal, drawRod, drawStars, drawTrophy, drawWallet } from './hud';
+import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawPreview } from './scene';
-import { COLORS, RARITY_COLORS } from './theme';
+import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
 import { drawUnderwater } from './underwater';
 import { timeName } from './weather';
 
 type Menu = Extract<Phase, { kind: 'menu' }>;
 
-/** Draws one of the four screens: fish, shop, map or goals. */
+/** Draws one of the four screens: the fishing journal, shop, map or goals. */
 export function drawMenu(
   brush: Brush,
   menu: Readonly<Menu>,
@@ -32,7 +33,8 @@ export function drawMenu(
   const { width, height, unit } = layout;
   const { screen } = menu;
   // The water fills the whole screen, as if looking under the surface.
-  const place = screen === 'fish' ? menu.place : progress.place;
+  const { journalPage } = menu;
+  const place = screen === 'fish' && journalPage !== 'records' ? journalPage : progress.place;
   drawUnderwater(brush, { ...scene, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
   brush.rect(0, 0, scene.width, scene.height, 'rgba(18, 48, 66, 0.45)');
   ctx.save();
@@ -40,20 +42,23 @@ export function drawMenu(
 
   const isWide = width > height;
   const titles: Record<Screen, string> = {
-    fish: `Fish ${collection.size}/${CONFIG.fish.length}`,
+    fish:
+      journalPage === 'records'
+        ? `Medals ${totalMedals(collection, progress)}/${CONFIG.records.length * MEDALS.length}`
+        : `Journal ${collection.size}/${CONFIG.fish.length}`,
     shop: 'Shop',
     map: 'Places',
     goals: `Goals ${progress.goalsDone.length}/${CONFIG.goals.length}`,
   };
   // On wide screens the tabs are on the title's row, so the title moves out of their way.
   const [firstTab] = computeMenu(layout, screen, 1).tabs;
-  const titleX = !firstTab || !isWide ? width / 2 : screen === 'fish' ? 80 * unit : (110 * unit + firstTab.x) / 2;
+  const titleX = !firstTab || !isWide ? width / 2 : screen === 'fish' ? 95 * unit : (110 * unit + firstTab.x) / 2;
   brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800);
   if (screen !== 'fish') drawWallet(brush, progress.coins, 30 * unit, layout);
 
   switch (screen) {
     case 'fish':
-      drawFishScreen(brush, menu, collection, world, layout, time);
+      drawJournal(brush, journalPage, collection, progress, world, layout, time);
       break;
     case 'shop':
       drawShopScreen(brush, menu, progress, layout, time);
@@ -78,25 +83,131 @@ export function drawMenu(
   ctx.restore();
 }
 
-function drawFishScreen(
+const totalMedals = (collection: Collection, progress: Progress): number =>
+  CONFIG.records.reduce((sum, record) => sum + medalsWon(record, collection, progress), 0);
+
+function drawJournal(
   brush: Brush,
-  menu: Readonly<Menu>,
+  page: JournalPage,
   collection: Collection,
+  progress: Progress,
   world: World,
   layout: Layout,
   time: number,
 ): void {
-  const { unit } = layout;
-  const species = CONFIG.fish.filter((fish) => fish.place === menu.place);
-  const { cards, tabs } = computeMenu(layout, 'fish', species.length);
-  CONFIG.places.forEach(({ id, name }, i) => drawTab(brush, name, id === menu.place, tabs[i]!, unit));
+  const species = CONFIG.fish.filter((fish) => fish.place === page);
+  const { cards, tabs } = computeMenu(layout, 'fish', page === 'records' ? CONFIG.records.length : species.length);
+  JOURNAL_PAGES.forEach((id, i) => {
+    const name = CONFIG.places.find((place) => place.id === id)?.name ?? 'Records';
+    drawTab(brush, name, id === page, tabs[i]!, layout.unit);
+  });
+  if (page === 'records') {
+    CONFIG.records.forEach((record, i) => drawRecordCard(brush, record, collection, progress, cards[i]!, time + i));
+    return;
+  }
   species.forEach((fish, i) => drawSlot(brush, fish, collection.get(fish.id), world.isBiting(fish), cards[i]!, time + i));
 }
 
 function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: number): void {
   brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
   const color = isOpen ? COLORS.text : COLORS.textLight;
-  brush.text(name, box.x + box.width / 2, box.y + box.height / 2, 14 * unit, color, 700);
+  brush.text(name, box.x + box.width / 2, box.y + box.height / 2, Math.min(14 * unit, box.width * 0.18), color, 700);
+}
+
+const RARITY_NAMES: Record<Rarity, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
+};
+
+/** A record's number in words, such as 12.50 kg, 1,250 or Epic. */
+function recordText(measure: MedalRecord['measure'], value: number): string {
+  if (measure === 'rarest') {
+    const rarity = (Object.keys(RARITY_STARS) as Rarity[]).find((name) => RARITY_STARS[name] === value);
+    return rarity ? RARITY_NAMES[rarity] : '';
+  }
+  if (measure === 'heaviest') return `${Number.isInteger(value) ? value : value.toFixed(2)} kg`;
+  return value.toLocaleString('en');
+}
+
+/** Designed at 150 x 146, like a fish slot, and scaled to fit. Spare height goes to the picture. */
+function drawRecordCard(
+  brush: Brush,
+  record: MedalRecord,
+  collection: Collection,
+  progress: Progress,
+  box: Box,
+  time: number,
+): void {
+  const { name, measure, medals } = record;
+  const scale = Math.min(box.width / 150, box.height / 146);
+  const x = box.x + box.width / 2;
+  const textTop = box.y + box.height - 94 * scale;
+  const pad = 5 * scale;
+  const value = measureOf(measure, collection, progress);
+  const won = medalsWon(record, collection, progress);
+  const line = (text: string, y: number, size: number, color = COLORS.text, weight = 600) =>
+    brush.text(text, x, textTop + y * scale, size * scale, color, weight);
+
+  const isComplete = won === medals.length;
+  if (isComplete) brush.rounded(box.x - 2 * scale, box.y - 2 * scale, box.width + 4 * scale, box.height + 4 * scale, 13 * scale, COLORS.gold);
+  brush.rounded(box.x, box.y, box.width, box.height, 11 * scale);
+  const windowHeight = textTop - box.y - pad;
+  brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
+  const best = measure === 'heaviest' ? heaviestSpecies(collection) : measure === 'rarest' ? rarestSpecies(collection) : undefined;
+  drawRecordPicture(brush, measure, best, { x, y: box.y + pad + windowHeight / 2 }, windowHeight, 100 * scale, time);
+
+  line(name, 12, 12.5, COLORS.timeOff, 700);
+  const isRarest = measure === 'rarest';
+  line(value === 0 ? 'None yet' : isRarest && best ? best.name : recordText(measure, value), 29, 16, COLORS.text, 800);
+  const next = medals[won];
+  if (measure === 'heaviest' && best) line(best.name, 45, 12);
+  else if (isRarest && best) drawStars(brush, best.rarity, x, textTop + 45 * scale, 4.2 * scale);
+  else if (next === undefined) line('All medals won!', 45, 12, COLORS.praise, 700);
+  else if (measure !== 'heaviest' && !isRarest) line(`${(next - value).toLocaleString('en')} to next medal`, 45, 12);
+
+  medals.forEach((target, i) => {
+    const medalX = x + (i - 1) * 46 * scale;
+    drawMedal(brush, MEDALS[i]!, medalX, textTop + 66 * scale, 22 * scale, i < won);
+    brush.text(recordText(measure, target), medalX, textTop + 84 * scale, 10 * scale, COLORS.text, 600);
+  });
+}
+
+function drawRecordPicture(
+  brush: Brush,
+  measure: MedalRecord['measure'],
+  best: FishSpecies | undefined,
+  { x, y }: Point,
+  height: number,
+  width: number,
+  time: number,
+): void {
+  const size = Math.min(width, height * 1.3);
+  const fish = (id: string, dx: number, dy: number, part: number, silhouette?: string) =>
+    drawFish(brush, id, { x: x + dx * size, y: y + dy * size, length: part * size, silhouette, swish: Math.sin(time * 4 + dx * 9) });
+  switch (measure) {
+    case 'earned':
+      for (const dx of [-0.24, 0.24, 0]) drawCoin(brush, x + dx * size, y + (dx ? 0.05 : -0.03) * size, size * 0.2);
+      break;
+    case 'trophies':
+      drawTrophy(brush, x, y, height * 0.7);
+      break;
+    case 'common':
+      fish('perch', -0.38, 0.1, 0.48);
+      fish('perch', 0.38, 0.12, 0.48);
+      fish('perch', 0, -0.12, 0.48);
+      break;
+    case 'species':
+      fish('clownfish', -0.38, 0.1, 0.42);
+      fish('trout', 0.38, 0.12, 0.48);
+      fish('blue-tang', 0, -0.12, 0.42);
+      break;
+    default:
+      if (best) fish(best.id, 0.03, 0, 1);
+      else fish('perch', 0.03, 0, 1, COLORS.silhouette);
+  }
 }
 
 const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', bait: 'Bait' };
@@ -229,7 +340,7 @@ function drawGoalsScreen(brush: Brush, collection: Collection, progress: Progres
   const [first] = goals.cards;
   if (open.length === 0 && first) {
     const middle = first.y + first.height / 2;
-    brush.text('You are a true master of fishing.', goals.heading.x, middle, 16 * unit, COLORS.textLight, 600);
+    brush.text('Now win every medal in the Journal.', goals.heading.x, middle, 16 * unit, COLORS.textLight, 600);
   }
 }
 
@@ -253,7 +364,7 @@ function drawGoalCard(brush: Brush, goal: Pick<Goal, 'text' | 'target' | 'reward
   else drawCoins(brush, `+${goal.reward}`, x + 112 * scale, rowY, 16 * scale, COLORS.text);
 }
 
-/** A caught fish in colour with its numbers, or a dark silhouette if not caught yet. */
+/** A caught fish in colour with its numbers, or a dark silhouette with its name if not caught yet. */
 function drawSlot(
   brush: Brush,
   species: FishSpecies,
@@ -293,7 +404,7 @@ function drawSlot(
     drawTrophy(brush, box.x + box.width - pad - 12 * scale, box.y + pad + 12 * scale, 16 * scale, entry.trophies > 0);
   }
 
-  line(entry ? species.name : '???', 13, 16, COLORS.text, 800);
+  line(species.name, 13, 16, COLORS.text, 800);
   drawStars(brush, species.rarity, x, textTop + 29 * scale, 4.2 * scale);
   if (entry) {
     line(`Best ${entry.heaviest.toFixed(2)} kg`, 45, 12.5, COLORS.text, 600);

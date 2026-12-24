@@ -121,7 +121,7 @@ export function drawCoins(brush: Brush, amount: string, x: number, y: number, si
   brush.text(amount, left + radius * 2 + size * 0.3 + textWidth / 2, y, size, color, 700);
 }
 
-function drawCoin(brush: Brush, x: number, y: number, radius: number): void {
+export function drawCoin(brush: Brush, x: number, y: number, radius: number): void {
   brush.circle(x, y + radius * 0.1, radius, COLORS.coinShade);
   brush.circle(x, y - radius * 0.05, radius * 0.94, COLORS.coin);
   brush.circle(x, y - radius * 0.05, radius * 0.66, COLORS.coinShade);
@@ -178,25 +178,29 @@ export function drawBaitSign(brush: Brush, id: string, left: number, { unit }: L
   brush.text(label, 44 * unit + textWidth / 2, y, size, COLORS.textLight, 700);
 }
 
-/** A finished goal, sliding in below the message at the top. */
+/** A finished goal or a new medal, sliding in below the message at the top. */
 export function drawNotice(brush: Brush, { text: title, reward: coins, age }: Notice, { width, height, unit }: Layout): void {
   const { ctx } = brush;
   const slide = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, CONFIG.noticeTime - age) / 0.3);
   const isWide = width > height;
   const size = 14 * unit;
+  // A medal has no coins to show, so it fits on one line.
+  const isOneLine = isWide || coins === 0;
   const reward = `+${coins}`;
   const titleWidth = brush.measure(title, size, 700);
   const rewardWidth = brush.measure(reward, size, 700) + 24 * unit;
-  const inner = isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);
+  const inner = coins === 0 ? titleWidth : isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);
   const w = Math.min(width - 16 * unit, inner + 30 * unit);
-  const h = (isWide ? 32 : 50) * unit;
+  const h = (isOneLine ? 32 : 50) * unit;
   const y = (isWide ? 57 : 106) * unit;
   ctx.save();
   ctx.globalAlpha = slide;
   ctx.translate(width / 2, y - (1 - slide) * 14 * unit);
   brush.rounded(-w / 2 - 2 * unit, -2 * unit, w + 4 * unit, h + 4 * unit, 16 * unit, COLORS.star);
   brush.rounded(-w / 2, 0, w, h, 14 * unit);
-  if (isWide) {
+  if (coins === 0) {
+    brush.text(title, 0, h / 2, size, COLORS.text, 700);
+  } else if (isWide) {
     const left = -(titleWidth + rewardWidth + 10 * unit) / 2;
     brush.text(title, left + titleWidth / 2, h / 2, size, COLORS.text, 700);
     drawCoins(brush, reward, left + titleWidth + 10 * unit + rewardWidth / 2, h / 2, size, COLORS.text);
@@ -207,7 +211,7 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
   ctx.restore();
 }
 
-const MENU_LABELS: Record<Screen, string> = { fish: 'Fish', shop: 'Shop', map: 'Map', goals: 'Goals' };
+const MENU_LABELS: Record<Screen, string> = { fish: 'Journal', shop: 'Shop', map: 'Map', goals: 'Goals' };
 
 /** The buttons that open each screen. A dot means there is something new to afford. */
 export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rodId: string, layout: Layout): void {
@@ -383,6 +387,20 @@ export function drawTrophy(brush: Brush, x: number, y: number, size: number, isW
   if (!isWon) return;
   brush.rounded(x - 5 * s, y + 8.6 * s, 10 * s, 1.4 * s, 0.5 * s, COLORS.trophyShade);
   brush.polygon(starPoints(x, y - 4.4 * s, 3.4 * s), COLORS.panel);
+}
+
+/** A round medal on a ribbon, or a faint one still to win. `size` is its height. */
+export function drawMedal(brush: Brush, medal: 'bronze' | 'silver' | 'gold', x: number, y: number, size: number, isWon: boolean): void {
+  const s = size / 20;
+  const middle = y + 4 * s;
+  if (!isWon) {
+    brush.circle(x, middle, 6 * s, COLORS.trophyEmpty);
+    return;
+  }
+  brush.polygon([[x - 6 * s, y - 10 * s], [x - 1 * s, y - 10 * s], [x + 3 * s, y], [x - 2 * s, y]], COLORS.alert);
+  brush.polygon([[x + 6 * s, y - 10 * s], [x + 1 * s, y - 10 * s], [x - 3 * s, y], [x + 2 * s, y]], COLORS.scarf);
+  brush.circle(x, middle, 6.4 * s, COLORS[medal]);
+  brush.polygon(starPoints(x, middle, 4 * s), COLORS.panel);
 }
 
 /** Slowly turning beams behind the catch card. Rarer fish shine more. */

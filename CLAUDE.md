@@ -44,7 +44,7 @@ Players' progress is in `localStorage` and in save codes they have copied.
 - Add it to `CONFIG.fish` in `config.ts`.
 - Add its look to `ART` in `render/fishArt.ts`, under the same id. The type check will not catch a missing entry, and the fish is simply not drawn.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
-- Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals that use it.
+- Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.
 
 ## Publishing
 

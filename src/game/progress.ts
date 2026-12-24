@@ -9,6 +9,7 @@ if (!firstRod || !firstPlace || !firstBait) throw new Error('CONFIG needs at lea
 
 export const newProgress = (): Progress => ({
   coins: 0,
+  earned: 0,
   rods: [firstRod.id],
   rod: firstRod.id,
   bait: firstBait.id,

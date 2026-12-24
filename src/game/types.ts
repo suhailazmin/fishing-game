@@ -75,7 +75,7 @@ export interface Bait {
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
-export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'places';
+export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'places' | 'rarest' | 'earned';
 
 export interface Goal {
   id: string;
@@ -84,6 +84,14 @@ export interface Goal {
   target: number;
   /** Coins paid when it is done. */
   reward: number;
+}
+
+/** A lifetime record in the journal, with a bronze, a silver and a gold medal to win. */
+export interface MedalRecord {
+  name: string;
+  measure: GoalMeasure;
+  /** What each medal needs. For 'rarest', 1 is common and 5 is legendary. */
+  medals: [bronze: number, silver: number, gold: number];
 }
 
 /** A daily challenge. A catch counts when it fits everything that is filled in. */
@@ -119,6 +127,8 @@ export interface Daily {
 /** Everything the player has earned, apart from the fish collection. */
 export interface Progress {
   coins: number;
+  /** All coins ever earned, also the ones already spent. */
+  earned: number;
   /** Ids of rods owned, and the one in use. */
   rods: string[];
   rod: string;
@@ -137,9 +147,10 @@ export interface Progress {
   bestStreak: number;
 }
 
-/** A finished goal or challenge, shown on screen for a moment. */
+/** A finished goal or challenge, or a new medal, shown on screen for a moment. */
 export interface Notice {
   text: string;
+  /** Coins paid. 0 for a medal. */
   reward: number;
   age: number;
 }
@@ -147,6 +158,9 @@ export interface Notice {
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
 export type ShopPage = 'rods' | 'bait';
+
+/** The pages of the journal: the fish of each place, and the player's records. */
+export type JournalPage = PlaceId | 'records';
 
 export type DayPart = 'evening' | 'night' | 'dawn' | 'day';
 export type Weather = 'clear' | 'rain';
@@ -241,6 +255,6 @@ export type Phase =
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord }
-  /** `place` is the page shown on the fish screen, and `shopPage` the one in the shop. */
-  | { kind: 'menu'; screen: Screen; place: PlaceId; shopPage: ShopPage }
+  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; shopPage: ShopPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

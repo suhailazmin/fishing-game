@@ -82,8 +82,8 @@ function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Lay
       pressedSaveCode = true;
       sounds.click(true);
       break;
-    case 'tab':
-      game.showFishFrom(target.place);
+    case 'journal-page':
+      game.showJournalPage(target.page);
       sounds.click(true);
       break;
     case 'page':

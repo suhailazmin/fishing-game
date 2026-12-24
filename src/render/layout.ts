@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { PlaceId, Screen, ShopPage } from '../game/types';
+import type { JournalPage, PlaceId, Screen, ShopPage } from '../game/types';
 
 export interface Point {
   x: number;
@@ -117,11 +117,12 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
   }
 }
 
+export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id), 'records'];
 export const SHOP_PAGES: ShopPage[] = ['rods', 'bait'];
 
 export interface MenuLayout {
   cards: Box[];
-  /** One per place on the fish screen, and one per page in the shop. */
+  /** One per page of the journal or the shop. */
   tabs: Box[];
   close: Box;
   /** Opens the save code window. Only on the goals screen. */
@@ -132,11 +133,12 @@ export interface MenuLayout {
 export function computeMenu({ width, height, unit }: Layout, screen: Screen, count: number): MenuLayout {
   const isWide = width > height;
   const tabHeight = 40 * unit;
-  const tabCount = screen === 'fish' ? CONFIG.places.length : screen === 'shop' ? SHOP_PAGES.length : 0;
+  const tabCount = screen === 'fish' ? JOURNAL_PAGES.length : screen === 'shop' ? SHOP_PAGES.length : 0;
   const hasTabs = tabCount > 0;
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
-  const tabWidth = Math.min(116 * unit, (width - 20 * unit - tabGap * (tabCount - 1)) / tabCount);
+  const titleRoom = isWide ? 206 * unit : 20 * unit;
+  const tabWidth = Math.min(116 * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
   const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
   const tabLeft = isWide ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
   const tabs = Array.from({ length: tabCount }, (_, i) => ({
@@ -214,7 +216,7 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
 export type MenuTarget =
   | { kind: 'close' }
   | { kind: 'save-code' }
-  | { kind: 'tab'; place: PlaceId }
+  | { kind: 'journal-page'; page: JournalPage }
   | { kind: 'page'; page: ShopPage }
   | { kind: 'bait'; id: string }
   | { kind: 'rod'; id: string }
@@ -228,8 +230,8 @@ export function menuTargetAt(point: Point, layout: Layout, screen: Screen, shopP
   if (isInside(point, close)) return { kind: 'close' };
   if (saveCode && isInside(point, saveCode)) return { kind: 'save-code' };
   const tab = tabs.findIndex((box) => isInside(point, box));
-  const tabPlace = CONFIG.places[tab];
-  if (screen === 'fish' && tabPlace) return { kind: 'tab', place: tabPlace.id };
+  const journalPage = JOURNAL_PAGES[tab];
+  if (screen === 'fish' && journalPage) return { kind: 'journal-page', page: journalPage };
   const page = SHOP_PAGES[tab];
   if (screen === 'shop' && page) return { kind: 'page', page };
   const index = cards.findIndex((box) =>

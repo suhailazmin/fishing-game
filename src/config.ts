@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, MedalRecord, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -210,6 +210,19 @@ export const CONFIG = {
     { id: 'kinds-20', text: 'Find all 23 kinds of fish', measure: 'species', target: 23, reward: 1000 },
     { id: 'trophy-20', text: 'Get trophies of all 23 kinds', measure: 'trophies', target: 23, reward: 3000 },
   ] satisfies Goal[] as Goal[],
+
+  /**
+   * Records in the journal. Medals pay no coins: they are for players who own everything.
+   * They are worked out from the player's catches and coins, so changing a number can add or take away medals.
+   */
+  records: [
+    { name: 'Biggest fish', measure: 'heaviest', medals: [10, 100, 400] },
+    { name: 'Rarest fish', measure: 'rarest', medals: [3, 4, 5] },
+    { name: 'Fish caught', measure: 'common', medals: [50, 250, 1000] },
+    { name: 'Coins earned', measure: 'earned', medals: [2500, 20000, 75000] },
+    { name: 'Kinds found', measure: 'species', medals: [8, 16, 23] },
+    { name: 'Trophies won', measure: 'trophies', medals: [3, 12, 23] },
+  ] satisfies MedalRecord[] as MedalRecord[],
 
   /**
    * Every day has one easy, one medium and one hard challenge, taken in turn from this list.

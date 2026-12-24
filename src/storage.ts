@@ -76,7 +76,7 @@ function dailyFrom(saved: unknown): Daily | null {
 export function progressFrom(saved: unknown): Progress {
   const progress = newProgress();
   if (!isObject(saved)) return progress;
-  for (const name of ['coins', 'greatCasts', 'streak', 'bestStreak'] as const) {
+  for (const name of ['coins', 'earned', 'greatCasts', 'streak', 'bestStreak'] as const) {
     const value = saved[name];
     if (Number.isSafeInteger(value) && (value as number) >= 0) progress[name] = value as number;
   }
@@ -85,6 +85,14 @@ export function progressFrom(saved: unknown): Progress {
   progress.places = ownedFrom(saved.places, CONFIG.places);
   progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
   progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
+  // Saves from before coins were counted start from what the player has and what their rods and places cost.
+  if (saved.earned === undefined) {
+    const owned = [
+      ...CONFIG.rods.filter(({ id }) => progress.rods.includes(id)),
+      ...CONFIG.places.filter(({ id }) => progress.places.includes(id)),
+    ];
+    progress.earned = owned.reduce((sum, { price }) => sum + price, progress.coins);
+  }
   const baits = isObject(saved.baits) ? saved.baits : {};
   for (const { id, price } of CONFIG.baits) {
     const count = baits[id];

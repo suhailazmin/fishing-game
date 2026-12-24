@@ -5,7 +5,8 @@ import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
-import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
+import { MEDALS, medalsWon } from './records';
+import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
 import { isOnSpot, newSpot, waterEffect } from './waters';
 import { World } from './world';
 
@@ -50,7 +51,7 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, place: this.progress.place, shopPage: 'rods' };
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, shopPage: 'rods' };
     refreshDaily(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
@@ -72,9 +73,8 @@ export class Game {
     if (this.current.kind === 'menu') this.current = { kind: 'idle' };
   }
 
-  /** Turns the fish screen to another place's page. */
-  showFishFrom(place: PlaceId): void {
-    if (this.current.kind === 'menu') this.current.place = place;
+  showJournalPage(page: JournalPage): void {
+    if (this.current.kind === 'menu') this.current.journalPage = page;
   }
 
   showShopPage(page: ShopPage): void {
@@ -138,8 +138,27 @@ export class Game {
   }
 
   private pay(text: string, reward: number): void {
-    this.progress.coins += reward;
     this.notices.push({ text, reward, age: 0 });
+    this.earn(reward);
+  }
+
+  private earn(coins: number): void {
+    this.withMedals(() => {
+      this.progress.coins += coins;
+      this.progress.earned += coins;
+    });
+  }
+
+  /** Makes a change, and tells the player about any medals it won. */
+  private withMedals<Result>(change: () => Result): Result {
+    const count = () => CONFIG.records.map((record) => medalsWon(record, this.collection, this.progress));
+    const before = count();
+    const result = change();
+    count().forEach((won, i) => {
+      const medal = MEDALS[won - 1];
+      if (medal && won > before[i]!) this.notices.push({ text: `New ${medal} medal: ${CONFIG.records[i]!.name}`, reward: 0, age: 0 });
+    });
+    return result;
   }
 
   private payChallenges(done: Challenge[]): void {
@@ -273,10 +292,10 @@ export class Game {
       case 'reeling': {
         const result = updateFight(phase.fight, phase.fish, this.rod, phase.reeling, dt, this.random);
         if (result === 'landed') {
-          const record = addCatch(this.collection, phase.fish);
+          const record = this.withMedals(() => addCatch(this.collection, phase.fish));
           const coins = coinsFor(phase.fish);
           const { progress } = this;
-          progress.coins += coins;
+          this.earn(coins);
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
           this.spot = newSpot(progress.place, this.random);

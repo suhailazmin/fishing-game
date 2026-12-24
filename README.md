@@ -10,6 +10,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 3 places to fish: Pine Lake, Palm Reef and Frost Bay
 - Trophy fish: giants that fight harder and pay more. Can you get all 23?
 - 4 rods to use, and 21 goals to finish
+- A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
 - Day, night, rain and snow. Some fish only bite at certain times.
@@ -30,9 +31,24 @@ Many fish have special moves. A message warns you just before each one:
 | Dive | Go easy. The green part gets smaller |
 | Rally | Keep going. The fish gets some strength and line back |
 
-Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Fish screen shows when each fish bites, in green if it is biting now.
+Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.
 
-**Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold on the Fish screen.
+**Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.
+
+### Journal
+
+The Journal has a page for the fish of each place, also the ones you still have to find. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
+
+| Record | Bronze | Silver | Gold |
+| --- | --- | --- | --- |
+| Biggest fish | 10 kg | 100 kg | 400 kg |
+| Rarest fish | Rare | Epic | Legendary |
+| Fish caught | 50 | 250 | 1,000 |
+| Coins earned | 2,500 | 20,000 | 75,000 |
+| Kinds found | 8 | 16 | 23 |
+| Trophies won | 3 | 12 | 23 |
+
+Coins you have spent still count as earned. In games from before the Journal, that number starts from your coins and what your rods and places cost.
 
 ### Every place is different
 
@@ -49,7 +65,7 @@ Rain and snow make fish bite sooner, and use their special moves more often. Now
 | Action | Control |
 | --- | --- |
 | Cast, hook and reel | Mouse, finger or Space |
-| Fish | C |
+| Journal | C |
 | Shop | S |
 | Map | P |
 | Goals | G |
@@ -101,7 +117,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, bait, places, goals, daily challenges and all balance settings |
+| `src/config.ts` | Fish, rods, bait, places, goals, records, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/audio/` | Sound effects and vibration |
