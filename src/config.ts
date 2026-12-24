@@ -159,9 +159,9 @@ export const CONFIG = {
   /** The first rod is free. Better rods help, but no rod can win a fight by itself. */
   rods: [
     { id: 'old', name: 'Old Rod', price: 0, pull: 1, speed: 1, luck: 1 },
-    { id: 'river', name: 'River Rod', price: 120, pull: 0.92, speed: 1.06, luck: 1.2 },
-    { id: 'pro', name: 'Pro Rod', price: 500, pull: 0.84, speed: 1.12, luck: 1.5 },
-    { id: 'master', name: 'Master Rod', price: 1500, pull: 0.76, speed: 1.18, luck: 2 },
+    { id: 'river', name: 'River Rod', price: 150, pull: 0.92, speed: 1.06, luck: 1.2 },
+    { id: 'pro', name: 'Pro Rod', price: 1500, pull: 0.84, speed: 1.12, luck: 1.5 },
+    { id: 'master', name: 'Master Rod', price: 8000, pull: 0.76, speed: 1.18, luck: 2 },
   ] satisfies RodSpec[] as RodSpec[],
 
   /** Bait comes in packs. One is used up each time a fish bites. */
@@ -178,8 +178,8 @@ export const CONFIG = {
 
   places: [
     { id: 'lake', name: 'Pine Lake', price: 0, coinBonus: 1 },
-    { id: 'reef', name: 'Palm Reef', price: 300, coinBonus: 1.5 },
-    { id: 'ice', name: 'Frost Bay', price: 900, coinBonus: 2.2 },
+    { id: 'reef', name: 'Palm Reef', price: 600, coinBonus: 1.5 },
+    { id: 'ice', name: 'Frost Bay', price: 3500, coinBonus: 2.2 },
   ] satisfies Place[] as Place[],
 
   /** How many goals are open at once. */
