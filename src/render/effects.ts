@@ -30,6 +30,10 @@ export class Effects {
   /** Some people feel unwell from shaking screens and tell their device so. */
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  get isCalm(): boolean {
+    return this.calm.matches;
+  }
+
   /** `power` is from 0 to 1. A stronger shake replaces a weaker one. */
   shake(power: number): void {
     this.shakeLeft = Math.max(this.shakeLeft, power);

@@ -203,6 +203,31 @@ export type SoundMode = 'sound' | 'vibrate' | 'silent';
 /** Caught species by fish id. Species not caught yet are missing. */
 export type Collection = Map<string, CollectionEntry>;
 
+/** How big the moment of landing a fish is. Times are in seconds. */
+export interface Landing {
+  /** When the card opens. Until then the fish is in the air. */
+  card: number;
+  /** From the card to the first star, and from each star to the next. */
+  firstBeat: number;
+  beatGap: number;
+  /** From the last star until a press moves on. */
+  rest: number;
+  /** Size of the splash. 1 is a big one. */
+  splash: number;
+  /** Height of the column of water, or 0 for none. */
+  column: number;
+  /** How hard the screen shakes when the card opens, from 0 to 1. */
+  shake: number;
+  /** The card slams down and shakes too, with a thump. */
+  slams: boolean;
+  /** How much the leap slows down in the air, from 0 to 1. */
+  slowMotion: number;
+  /** How dark the scene gets, from 0 to 1. */
+  dim: number;
+  /** The fish is a dark shape until a golden flash shows it. */
+  isHidden: boolean;
+}
+
 export type CatchRecord = 'new-species' | 'trophy' | 'new-heaviest' | 'none';
 
 export interface Fight {
@@ -245,6 +270,7 @@ export interface Fight {
  * The game is always in exactly one phase.
  * `distance` is how far the bobber went, from 0 (nearest) to 1 (farthest).
  * `times` is the time of day and weather when the fish bit.
+ * `ready` is when a press moves on from a catch.
  */
 export type Phase =
   | { kind: 'idle' }
@@ -254,7 +280,7 @@ export type Phase =
   | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
-  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord }
+  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
   /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. */
   | { kind: 'menu'; screen: Screen; journalPage: JournalPage; shopPage: ShopPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

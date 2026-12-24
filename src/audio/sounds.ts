@@ -1,4 +1,5 @@
-import type { Fight, FightMove, MissReason, Notice, Phase, Rarity } from '../game/types';
+import type { CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity } from '../game/types';
+import { landingMoment, landingOf } from '../game/landing';
 import type { Synth } from './synth';
 
 /** Notes of a cheerful scale, in hertz. Rarer fish play more of them. */
@@ -22,6 +23,7 @@ const MOVE_NOTES: Record<FightMove, [number, number]> = {
 /** Watches the game and plays matching sounds. Never changes the game. */
 export class Sounds {
   private lastKind: Phase['kind'] = 'idle';
+  private lastElapsed = 0;
   private lastPowerStep = 0;
   private wasBursting = false;
   private lastMove: Fight['move'] = null;
@@ -38,6 +40,8 @@ export class Sounds {
     this.lastNotice = notice;
     if (phase.kind !== this.lastKind) this.playChange(phase);
     this.lastKind = phase.kind;
+    if (phase.kind === 'caught') this.playLanding(phase);
+    this.lastElapsed = phase.kind === 'caught' ? phase.elapsed : 0;
     if (phase.kind === 'charging') this.playCharging(phase.power);
     if (phase.kind === 'reeling') this.playFight(phase, time);
     if (time > this.nextAnimal) {
@@ -84,8 +88,7 @@ export class Sounds {
         if (phase.fish.isTrophy) this.playTrophyHooked();
         break;
       case 'caught':
-        this.splash(0.9);
-        this.playFanfare(phase.caught.isTrophy ? 'legendary' : phase.caught.species.rarity);
+        this.playLeap(phase.caught);
         break;
       case 'missed':
         this.playMiss(phase.reason);
@@ -134,11 +137,35 @@ export class Sounds {
     });
   }
 
+  /** The fish bursts out. Slow leaps get a rising sound, and a column of water a deep boom. */
+  private playLeap(caught: CaughtFish): void {
+    const { card, splash, column, slowMotion } = landingOf(caught);
+    this.splash(Math.min(1.4, splash));
+    if (column > 0) this.synth.tone({ from: 95, to: 38, length: 0.7, volume: 0.6 });
+    if (slowMotion > 0) {
+      this.synth.tone({ from: 165, to: 660, length: card, volume: 0.1, shape: 'triangle' });
+      this.synth.hiss({ from: 300, to: 3200, length: card, volume: 0.12, filter: 'bandpass' });
+    }
+  }
+
+  /** A thump as the card slams down, a higher note for each star, and a fanfare on the last one. */
+  private playLanding({ caught, elapsed }: Extract<Phase, { kind: 'caught' }>): void {
+    const { cardOpened, beat, isLastBeat } = landingMoment(caught, this.lastElapsed, elapsed);
+    const { slams, shake } = landingOf(caught);
+    if (cardOpened && slams) {
+      this.synth.tone({ from: 150, to: 45, length: 0.3, volume: 0.35 + shake * 0.35 });
+      this.synth.hiss({ from: 1400, to: 200, length: 0.18, volume: shake * 0.4 });
+    }
+    if (!beat) return;
+    if (isLastBeat) this.playFanfare(caught.isTrophy ? 'legendary' : caught.species.rarity);
+    else this.synth.tone({ from: FANFARE[beat - 1] ?? 523, length: 0.2, volume: 0.22, shape: 'triangle' });
+  }
+
   private playFanfare(rarity: Rarity): void {
     const count = FANFARE_NOTES[rarity];
     FANFARE.slice(0, count).forEach((note, i) => {
       const isLast = i === count - 1;
-      const delay = 0.3 + i * 0.1;
+      const delay = i * 0.09;
       const length = isLast ? 0.7 : 0.22;
       this.synth.tone({ from: note, length, volume: 0.22, shape: 'triangle', delay });
       this.synth.tone({ from: note / 2, length, volume: 0.12, delay });

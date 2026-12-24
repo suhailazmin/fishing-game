@@ -11,7 +11,7 @@ import { drawFish } from './fishArt';
 import { drawBait, drawCoin, drawCoins, drawMedal, drawRod, drawStars, drawTrophy, drawWallet } from './hud';
 import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawPreview } from './scene';
-import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
+import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
 import { timeName } from './weather';
 
@@ -125,7 +125,7 @@ const RARITY_NAMES: Record<Rarity, string> = {
 /** A record's number in words, such as 12.50 kg, 1,250 or Epic. */
 function recordText(measure: MedalRecord['measure'], value: number): string {
   if (measure === 'rarest') {
-    const rarity = (Object.keys(RARITY_STARS) as Rarity[]).find((name) => RARITY_STARS[name] === value);
+    const rarity = (Object.keys(CONFIG.rarityStars) as Rarity[]).find((name) => CONFIG.rarityStars[name] === value);
     return rarity ? RARITY_NAMES[rarity] : '';
   }
   if (measure === 'heaviest') return `${Number.isInteger(value) ? value : value.toFixed(2)} kg`;

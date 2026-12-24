@@ -179,7 +179,7 @@ function frame(now: number): void {
   game.update(dt);
   const time = now / 1000;
   const { world, progress } = game;
-  sounds.update(game.phase, game.notices[0], time, getDaylight(world.clock, progress.place).night);
+  sounds.update(game.phase, game.notice, time, getDaylight(world.clock, progress.place).night);
   // Falling snow makes no sound.
   synth.setRain(progress.place === 'ice' ? 0 : world.rain);
   vibration.update(game.phase);

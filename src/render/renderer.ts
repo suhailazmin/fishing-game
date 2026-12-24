@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 import type { CaughtFish, Collection, MissReason, Notice, Phase, PlaceId, Progress, Screen, SoundMode, Spot, Weather } from '../game/types';
 import type { World } from '../game/world';
 import { activeMove } from '../game/fight';
+import { landingMoment, landingOf } from '../game/landing';
 import { baitLeft } from '../game/progress';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
@@ -31,7 +32,7 @@ import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
 import { Splashes } from './splashes';
-import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
+import { COLORS, RARITY_COLORS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawSnowstorm, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
@@ -41,8 +42,18 @@ const MAX_PIXEL_RATIO = 2;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Seconds a caught fish takes to fly from the water to its card. */
-const FLY_TIME = 0.5;
+type CaughtPhase = Extract<Phase, { kind: 'caught' }>;
+
+/** Colours of a landing: the darkened scene, the glow around a hidden fish, and the flash that shows it. */
+const DIM_COLOR: Rgb = [10, 24, 38];
+const HIDDEN_GLOW: Rgb = [255, 205, 96];
+const FLASH_COLOR: Rgb = [255, 242, 200];
+const FLASH_TIME = 0.4;
+
+/** How far along its path a leaping fish is, from 0 to 1. With `slow`, it hangs in the air halfway. */
+const leapPosition = (t: number, slow: number) => lerp(t, 0.5 + 4 * (t - 0.5) ** 3, slow);
+/** How fast time seems to pass at that point, so the water slows down with the fish. */
+const leapSpeed = (t: number, slow: number) => Math.min(1, lerp(1, 12 * (t - 0.5) ** 2, slow));
 
 /** Trophy fish look this many times longer in the water, with a golden shadow. */
 const TROPHY_LENGTH = 1.35;
@@ -55,7 +66,7 @@ export interface GameView {
   readonly phase: Readonly<Phase>;
   readonly collection: Collection;
   readonly progress: Progress;
-  readonly notices: readonly Notice[];
+  readonly notice: Notice | undefined;
   readonly world: World;
   readonly spot: Spot | null;
   readonly canOpenMenu: boolean;
@@ -72,7 +83,8 @@ export class Renderer {
   /** Where the spot is drawn. It drifts to its new place after each cast. */
   private spotAt = 0.5;
   private lastProgress: Progress | null = null;
-  private cardShown = false;
+  /** How far the landing was in the last frame. */
+  private lastElapsed = 0;
   private lastWeather: Weather = 'clear';
   private lastKind: Phase['kind'] = 'idle';
   private lastBobber: Point = { x: 0, y: 0 };
@@ -94,7 +106,7 @@ export class Renderer {
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
     if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
     const { phase, collection, progress, world } = game;
-    const [notice] = game.notices;
+    const { notice } = game;
     const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
     const { scene: layout, ui, origin } = this.resize();
@@ -130,7 +142,7 @@ export class Renderer {
     this.updateLeap(phase);
     const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, progress.bait, time);
     this.react(phase, progress.place, layout, bobber, time);
-    this.splashes.draw(brush, dt, layout.waterY, layout.unit);
+    this.splashes.draw(brush, dt * this.waterSpeed(phase), layout.waterY, layout.unit);
     this.tint(layout, light);
     drawRain(brush, layout, light, time);
     if (progress.place === 'ice') drawSnowstorm(brush, layout, world.rain, time);
@@ -142,7 +154,8 @@ export class Renderer {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
-    if (phase.kind === 'caught') this.drawCatch(phase.caught, progress.place, phase.coins, phase.elapsed, layout, time);
+    if (phase.kind === 'caught') this.drawCatch(phase, progress.place, layout, time);
+    this.lastElapsed = phase.kind === 'caught' ? phase.elapsed : 0;
 
     // From here on, everything keeps clear of the notch and the home bar.
     ctx.save();
@@ -193,31 +206,59 @@ export class Renderer {
     };
   }
 
-  /** The fish flies out of the water, then its card pops open with confetti. */
-  private drawCatch(caught: CaughtFish, place: PlaceId, coins: number, elapsed: number, layout: Layout, time: number): void {
+  /** The fish flies out of the water, then its card opens with confetti. Rarer fish get a bigger show. */
+  private drawCatch(phase: CaughtPhase, place: PlaceId, layout: Layout, time: number): void {
+    const { brush, effects } = this;
     const { width, height, unit } = layout;
+    const { caught, elapsed, coins } = phase;
     const { species } = caught;
+    const landing = landingOf(caught);
     const middle = { x: width / 2, y: height / 2 };
-    if (elapsed < FLY_TIME) {
-      const t = elapsed / FLY_TIME;
+    // Stays a little dark behind the card.
+    const dark = Math.min(1, elapsed / 0.25) * (1 - 0.4 * Math.min(1, Math.max(0, elapsed - landing.card) / 0.4));
+    if (landing.dim > 0) brush.rect(0, 0, width, height, css(DIM_COLOR, landing.dim * dark));
+
+    if (elapsed < landing.card) {
+      const t = leapPosition(elapsed / landing.card, effects.isCalm ? 0 : landing.slowMotion);
       const from = { x: place === 'ice' ? landingX(layout, place, 0) : layout.dockEnd + 15 * unit, y: layout.waterY };
-      drawFish(this.brush, species.id, {
-        x: lerp(from.x, middle.x, t),
-        y: lerp(from.y, middle.y, t) - Math.sin(t * Math.PI) * 90 * unit,
-        length: lerp(70, 158, t) * unit,
+      const at = { x: lerp(from.x, middle.x, t), y: lerp(from.y, middle.y, t) - Math.sin(t * Math.PI) * 90 * unit };
+      const length = lerp(70, 158, t) * unit;
+      if (landing.isHidden) brush.glow(at.x, at.y, length * (1 + Math.sin(time * 9) * 0.06), HIDDEN_GLOW, 0.95);
+      drawFish(brush, species.id, {
+        ...at,
+        length,
         heading: (t - 1) * Math.PI * 2,
         swish: Math.sin(time * 30),
+        silhouette: landing.isHidden ? css(DIM_COLOR) : undefined,
       });
       return;
     }
-    if (!this.cardShown) {
-      this.cardShown = true;
-      const stars = RARITY_STARS[caught.isTrophy ? 'legendary' : species.rarity];
-      const colors = [caught.isTrophy ? COLORS.trophy : RARITY_COLORS[species.rarity], COLORS.star, COLORS.bobber, COLORS.foam];
-      this.effects.burst(middle, 14 + stars * 16, unit, colors);
-      this.effects.shake(0.25 + stars * 0.1);
+
+    const colors = [caught.isTrophy ? COLORS.trophy : RARITY_COLORS[species.rarity], COLORS.star, COLORS.bobber, COLORS.foam];
+    const { cardOpened, beat, isLastBeat } = landingMoment(caught, this.lastElapsed, elapsed);
+    if (cardOpened) {
+      const stars = CONFIG.rarityStars[caught.isTrophy ? 'legendary' : species.rarity];
+      effects.burst(middle, 14 + stars * 16, unit, colors);
+      effects.shake(landing.shake);
     }
-    drawCatchCard(this.brush, caught, coins, elapsed - FLY_TIME, time, layout);
+    if (beat && isLastBeat && landing.slams) effects.shake(landing.shake * 0.6);
+
+    brush.ctx.save();
+    // The scene has moved on already this frame, so no time passes here.
+    if (landing.slams) effects.applyShake(brush, layout, time, 0);
+    drawCatchCard(brush, caught, coins, elapsed, time, layout, effects.isCalm);
+    brush.ctx.restore();
+
+    const flash = 1 - (elapsed - landing.card) / FLASH_TIME;
+    if (landing.isHidden && flash > 0 && !effects.isCalm) {
+      brush.rect(0, 0, width, height, css(FLASH_COLOR, 0.9 * flash ** 2));
+    }
+  }
+
+  private waterSpeed(phase: Readonly<Phase>): number {
+    if (phase.kind !== 'caught' || this.effects.isCalm) return 1;
+    const { card, slowMotion } = landingOf(phase.caught);
+    return phase.elapsed < card ? leapSpeed(phase.elapsed / card, slowMotion) : 1;
   }
 
   /** Splashes when a jumping fish leaves the water and when it lands. */
@@ -412,7 +453,6 @@ export class Renderer {
     const above = (point: Point) => ({ x: point.x, y: waterY - 95 * unit });
 
     if (phase.kind !== this.lastKind) {
-      this.cardShown = false;
       if (phase.kind === 'casting' && phase.distance >= CONFIG.cast.greatPower) {
         effects.popup(place === 'ice' ? 'Deep drop!' : 'Great cast!', { x: layout.width / 2, y: waterY - 130 * unit }, COLORS.praise);
       }
@@ -434,7 +474,11 @@ export class Renderer {
       if (phase.kind === 'waiting') this.splashes.add(surface(bobber), 0.35, unit);
       if (phase.kind === 'bite') this.splashes.add(surface(bobber), 0.6, unit);
       if (phase.kind === 'reeling') this.splashes.add(surface(bobber), 0.8, unit);
-      if (this.lastKind === 'reeling') this.splashes.add(surface(this.lastBobber), 1, unit);
+      if (phase.kind === 'caught') {
+        const { splash, column } = landingOf(phase.caught);
+        this.splashes.add(surface(this.lastBobber), splash, unit);
+        if (column > 0) this.splashes.addColumn(surface(this.lastBobber), column * unit);
+      } else if (this.lastKind === 'reeling') this.splashes.add(surface(this.lastBobber), 1, unit);
     }
     if (phase.kind === 'reeling' && phase.fight.pull > 0.25 && time > this.nextFightSplash) {
       this.splashes.add(surface(bobber), phase.fight.pull, unit);

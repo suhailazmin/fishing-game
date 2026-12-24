@@ -5,6 +5,7 @@ import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
+import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
 import { isOnSpot, newSpot, waterEffect } from './waters';
@@ -14,7 +15,7 @@ import { World } from './world';
 export class Game {
   private current: Phase = { kind: 'idle' };
 
-  /** Finished goals waiting to be shown. The first one is on screen. */
+  /** Finished goals waiting to be shown. */
   readonly notices: Notice[] = [];
   readonly world: World;
   /** The patch of water worth aiming for now, if there is one. */
@@ -44,9 +45,16 @@ export class Game {
   /** Only when nothing is at stake: not while casting, waiting or fighting a fish. */
   get canOpenMenu(): boolean {
     const phase = this.current;
-    if (phase.kind === 'caught') return phase.elapsed >= CONFIG.result.catchDelay;
+    if (phase.kind === 'caught') return phase.elapsed >= phase.ready;
     if (phase.kind === 'missed') return phase.elapsed >= CONFIG.result.inputDelay;
     return phase.kind === 'idle';
+  }
+
+  /** The message on screen. It waits for a landing to finish, or it could give away the fish. */
+  get notice(): Notice | undefined {
+    const phase = this.current;
+    if (phase.kind === 'caught' && phase.elapsed < phase.ready) return undefined;
+    return this.notices[0];
   }
 
   openMenu(screen: Screen): void {
@@ -203,7 +211,8 @@ export class Game {
         phase.reeling = true;
         break;
       case 'caught':
-        if (phase.elapsed >= CONFIG.result.catchDelay) this.current = { kind: 'idle' };
+        if (phase.elapsed >= phase.ready) this.current = { kind: 'idle' };
+        else if (phase.elapsed >= CONFIG.result.inputDelay) this.skipLanding(phase);
         break;
       case 'missed':
         if (phase.elapsed >= CONFIG.result.inputDelay) this.startCharging();
@@ -215,6 +224,15 @@ export class Game {
       case 'casting':
         break;
     }
+  }
+
+  /** Jumps to the full card, unless that would not save any time. */
+  private skipLanding(phase: Extract<Phase, { kind: 'caught' }>): void {
+    const full = fullTime(phase.caught);
+    const { skipRest } = CONFIG.result;
+    if (phase.elapsed >= full || phase.ready - phase.elapsed <= skipRest) return;
+    phase.elapsed = full;
+    phase.ready = full + skipRest;
   }
 
   release(): void {
@@ -234,7 +252,7 @@ export class Game {
 
   update(dt: number): void {
     this.world.update(dt);
-    const [notice] = this.notices;
+    const { notice } = this;
     if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();
     const phase = this.current;
     switch (phase.kind) {
@@ -299,7 +317,7 @@ export class Game {
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
           this.spot = newSpot(progress.place, this.random);
-          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record };
+          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record, ready: readyTime(phase.fish) };
           // The time can change during a fight, so both the bite and the landing count.
           this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));
           this.finishChange();

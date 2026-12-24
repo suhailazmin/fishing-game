@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, MedalRecord, Place, Range, Rarity, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, Landing, MedalRecord, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -29,11 +29,41 @@ export const CONFIG = {
   result: {
     /** Presses are ignored for this long after a result, so a late tap does not skip it. */
     inputDelay: 0.45,
-    /** Same, after a catch. Longer, so the fish can fly up before the card appears. */
-    catchDelay: 0.9,
+    /** After skipping to the full card, it stays at least this long. */
+    skipRest: 0.35,
     /** How long the "it got away" message stays before returning to idle. */
     missedMessageTime: 2,
   },
+
+  /** Stars shown for each rarity, out of 5. */
+  rarityStars: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 } satisfies Record<Rarity, number>,
+
+  /**
+   * The moment a fish is landed. Common ones stay quick, and each rarity adds something new.
+   * Trophy fish use the legendary one.
+   */
+  landings: {
+    common: {
+      card: 0.35, firstBeat: 0, beatGap: 0, rest: 0.35,
+      splash: 0.8, column: 0, shake: 0.25, slams: false, slowMotion: 0, dim: 0, isHidden: false,
+    },
+    uncommon: {
+      card: 0.4, firstBeat: 0.15, beatGap: 0.12, rest: 0.23,
+      splash: 1.1, column: 0, shake: 0.35, slams: false, slowMotion: 0, dim: 0, isHidden: false,
+    },
+    rare: {
+      card: 0.45, firstBeat: 0.2, beatGap: 0.13, rest: 0.29,
+      splash: 1.4, column: 0, shake: 0.65, slams: true, slowMotion: 0, dim: 0, isHidden: false,
+    },
+    epic: {
+      card: 0.85, firstBeat: 0.2, beatGap: 0.13, rest: 0.26,
+      splash: 1.7, column: 0, shake: 0.8, slams: true, slowMotion: 0.8, dim: 0.4, isHidden: false,
+    },
+    legendary: {
+      card: 1.2, firstBeat: 0.25, beatGap: 0.15, rest: 0.25,
+      splash: 2, column: 210, shake: 1, slams: true, slowMotion: 0.8, dim: 0.55, isHidden: true,
+    },
+  } satisfies Record<Rarity, Landing>,
 
   /** The fight. Tension goes from 0 (loose) to 1 (tight). */
   reel: {

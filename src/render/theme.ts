@@ -87,12 +87,3 @@ export const ROD_LOOKS: Record<string, { rod: string; light: string; grip: strin
 };
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Stars shown for each rarity, out of 5. */
-export const RARITY_STARS: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  epic: 4,
-  legendary: 5,
-};

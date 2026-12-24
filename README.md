@@ -31,6 +31,8 @@ Many fish have special moves. A message warns you just before each one:
 | Dive | Go easy. The green part gets smaller |
 | Rally | Keep going. The fish gets some strength and line back |
 
+The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
+
 Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.

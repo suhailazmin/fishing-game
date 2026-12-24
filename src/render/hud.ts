@@ -1,9 +1,10 @@
 import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
+import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish } from './fishArt';
 import type { Box, Layout } from './layout';
-import { COLORS, RARITY_COLORS, RARITY_STARS, ROD_LOOKS } from './theme';
+import { COLORS, RARITY_COLORS, ROD_LOOKS } from './theme';
 
 const CATCH_MESSAGES: Record<CatchRecord, string> = {
   'new-species': 'New fish! Press to continue',
@@ -48,7 +49,8 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; u
       if (phase.fight.move) return { message: MOVE_MESSAGES[phase.fight.move.kind], urgent: true };
       return { message: 'Hold to reel, let go to ease off' };
     case 'caught':
-      return { message: CATCH_MESSAGES[phase.record] };
+      // Nothing to press yet, and it would give away the fish.
+      return { message: phase.elapsed < phase.ready ? '' : CATCH_MESSAGES[phase.record] };
     case 'missed':
       return { message: MISS_MESSAGES[phase.reason] };
     case 'casting':
@@ -344,11 +346,20 @@ export function drawBiteAlert(
   ctx.stroke();
 }
 
-/** Five stars in a row, filled up to the fish's rarity. */
-export function drawStars(brush: Brush, rarity: Rarity, x: number, y: number, size: number): void {
+/** Five stars in a row, filled up to the fish's rarity. `sizeOf` can hide or grow each filled star. */
+export function drawStars(
+  brush: Brush,
+  rarity: Rarity,
+  x: number,
+  y: number,
+  size: number,
+  sizeOf: (star: number) => number = () => 1,
+): void {
   for (let i = 0; i < 5; i++) {
     const centerX = x + (i - 2) * size * 2.3;
-    brush.polygon(starPoints(centerX, y, size), i < RARITY_STARS[rarity] ? COLORS.star : COLORS.starEmpty);
+    const lit = i < CONFIG.rarityStars[rarity] ? sizeOf(i + 1) : 0;
+    if (lit < 1) brush.polygon(starPoints(centerX, y, size), COLORS.starEmpty);
+    if (lit > 0) brush.polygon(starPoints(centerX, y, size * lit), COLORS.star);
   }
 }
 
@@ -406,8 +417,9 @@ export function drawMedal(brush: Brush, medal: 'bronze' | 'silver' | 'gold', x: 
 /** Slowly turning beams behind the catch card. Rarer fish shine more. */
 function drawRays(brush: Brush, rarity: Rarity, time: number, unit: number): void {
   const { ctx } = brush;
-  const reach = (165 + RARITY_STARS[rarity] * 16) * unit;
-  brush.glow(0, 0, reach * 1.2, [255, 236, 180], 0.35 + RARITY_STARS[rarity] * 0.08);
+  const stars = CONFIG.rarityStars[rarity];
+  const reach = (165 + stars * 16) * unit;
+  brush.glow(0, 0, reach * 1.2, [255, 236, 180], 0.35 + stars * 0.08);
   const beams = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
   beams.addColorStop(0.3, 'rgba(255, 244, 205, 0.55)');
   beams.addColorStop(1, 'rgba(255, 244, 205, 0)');
@@ -421,23 +433,34 @@ function drawRays(brush: Brush, rarity: Rarity, time: number, unit: number): voi
   }
 }
 
-/** Pops in when the fish is landed. `age` is seconds since then. */
+/** Size of something that appears big and then settles. `age` is seconds since it appeared. */
+const popSize = (age: number) => (age < 0 ? 0 : 1 + 0.9 * (1 - Math.min(1, age / 0.22)) ** 2);
+
+/** Pops or slams in once the fish has flown up. `elapsed` is seconds since it was landed. */
 export function drawCatchCard(
   brush: Brush,
-  { species, weight, isTrophy }: CaughtFish,
+  caught: CaughtFish,
   coins: number,
-  age: number,
+  elapsed: number,
   time: number,
   { width, height, unit }: Layout,
+  isCalm: boolean,
 ): void {
   const { ctx } = brush;
+  const { species, weight, isTrophy } = caught;
+  const landing = landingOf(caught);
+  const age = elapsed - landing.card;
   const w = 250 * unit;
   const h = 206 * unit;
   const color = isTrophy ? COLORS.trophy : RARITY_COLORS[species.rarity];
   const grow = Math.min(1, age / 0.25);
-  const scale = 1 - (1 - grow) ** 3 + Math.sin(grow * Math.PI) * 0.06;
+  const left = (1 - grow) ** 3;
+  const slams = landing.slams && !isCalm;
+  const scale = slams ? 1 + left * 0.7 : 1 - left + Math.sin(grow * Math.PI) * 0.06;
+  const beatSize = (beat: number) => popSize(elapsed - beatTime(caught, beat));
 
   ctx.save();
+  if (slams) ctx.globalAlpha = Math.min(1, age / 0.08);
   ctx.translate(width / 2, height / 2);
   ctx.scale(scale, scale);
   drawRays(brush, isTrophy ? 'legendary' : species.rarity, time, unit);
@@ -448,13 +471,14 @@ export function drawCatchCard(
   // A little window of water behind the fish.
   const pad = 9 * unit;
   brush.rounded(-w / 2 + pad, top + pad, w - pad * 2, 94 * unit, 10 * unit, COLORS.slotWater);
-  ctx.globalAlpha = 0.8;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * 0.8;
   for (let i = 0; i < 6; i++) {
     const rise = (time * 0.25 + i * 0.29) % 1;
     const bubbleY = top + pad + (88 - rise * 80) * unit;
     brush.circle((-96 + i * 38) * unit, bubbleY, (1.5 + (i % 3)) * unit, COLORS.foam);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
   drawFish(brush, species.id, {
     x: 6 * unit,
     y: top + 58 * unit + Math.sin(time * 2) * 2 * unit,
@@ -465,10 +489,12 @@ export function drawCatchCard(
   brush.text(species.name, 0, top + 123 * unit, 24 * unit, COLORS.text, 800);
   brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);
   drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
-  drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit);
+  drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit, beatSize);
   const rank = isTrophy ? `TROPHY · ${species.rarity.toUpperCase()}` : species.rarity.toUpperCase();
   brush.text(rank, 0, top + 190 * unit, 12 * unit, RARITY_COLORS[species.rarity], 800);
-  if (isTrophy) drawTrophy(brush, w / 2 - 28 * unit, top + 29 * unit, 30 * unit);
+  // The cup comes last, after the stars.
+  const cup = popSize(elapsed - fullTime(caught));
+  if (isTrophy && cup > 0) drawTrophy(brush, w / 2 - 28 * unit, top + 29 * unit, 30 * unit * cup);
   ctx.restore();
 }
 
