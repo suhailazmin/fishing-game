@@ -2,7 +2,7 @@ import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
 import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
-import { drawFish } from './fishArt';
+import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
 import { COLORS, RARITY_COLORS, ROD_LOOKS } from './theme';
 
@@ -482,7 +482,8 @@ export function drawCatchCard(
   drawFish(brush, species.id, {
     x: 6 * unit,
     y: top + 58 * unit + Math.sin(time * 2) * 2 * unit,
-    length: 158 * unit,
+    // Very tall fish shrink a little to stay inside the window.
+    length: Math.min(158, 44 / fishReach(species.id)) * unit,
     swish: Math.sin(time * 5),
   });
 

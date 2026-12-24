@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 import { challengeOf } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
+import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
 import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, JournalPage, MedalRecord, Phase, Place, Progress, Rarity, RodSpec, Screen, ShopPage } from '../game/types';
 import type { World } from '../game/world';
@@ -58,7 +59,7 @@ export function drawMenu(
 
   switch (screen) {
     case 'fish':
-      drawJournal(brush, journalPage, collection, progress, world, layout, time);
+      drawJournal(brush, journalPage, menu.journalSheet, collection, progress, world, layout, time);
       break;
     case 'shop':
       drawShopScreen(brush, menu, progress, layout, time);
@@ -73,12 +74,20 @@ export function drawMenu(
       break;
   }
 
-  const { close, saveCode } = computeMenu(layout, screen, 1);
+  const { close, saveCode, nextSheet } = computeMenu(layout, screen, 1);
   brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
   brush.text('Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
   if (saveCode) {
     brush.rounded(saveCode.x, saveCode.y, saveCode.width, saveCode.height, saveCode.height / 2, COLORS.button);
     brush.text('Save code', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
+  }
+  const sheets = sheetCount(journalPage);
+  if (nextSheet && sheets > 1) {
+    const { x, y, width: w, height: h } = nextSheet;
+    brush.rounded(x, y, w, h, h / 2, COLORS.button);
+    brush.text(`Page ${menu.journalSheet + 1}/${sheets}`, x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700);
+    const tip = { x: x + w - 14 * unit, y: y + h / 2 };
+    brush.polygon([[tip.x - 7 * unit, tip.y - 6 * unit], [tip.x, tip.y], [tip.x - 7 * unit, tip.y + 6 * unit]], COLORS.textLight);
   }
   ctx.restore();
 }
@@ -89,13 +98,14 @@ const totalMedals = (collection: Collection, progress: Progress): number =>
 function drawJournal(
   brush: Brush,
   page: JournalPage,
+  sheet: number,
   collection: Collection,
   progress: Progress,
   world: World,
   layout: Layout,
   time: number,
 ): void {
-  const species = CONFIG.fish.filter((fish) => fish.place === page);
+  const species = fishOnSheet(page, sheet);
   const { cards, tabs } = computeMenu(layout, 'fish', page === 'records' ? CONFIG.records.length : species.length);
   JOURNAL_PAGES.forEach((id, i) => {
     const name = CONFIG.places.find((place) => place.id === id)?.name ?? 'Records';

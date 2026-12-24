@@ -110,7 +110,7 @@ export class StillLayer {
   }
 }
 
-const MAX_SPRITES = 150;
+const MAX_SPRITES = 220;
 const sprites = new Map<string, HTMLCanvasElement>();
 
 /** Paints a small picture once, then reuses it. `density` is pixels per unit of `box`. */

@@ -11,9 +11,9 @@ import { drawReflection, scatter } from './scene';
 const bed = new StillLayer();
 
 const SWIMMERS: Record<PlaceId, string[]> = {
-  lake: ['carp', 'perch', 'trout', 'catfish', 'pike', 'bluegill', 'largemouth-bass'],
-  reef: ['parrotfish', 'blue-tang', 'clownfish', 'mahi-mahi', 'barracuda', 'blue-tang', 'clownfish'],
-  ice: ['cod', 'arctic-char', 'herring', 'halibut', 'wolffish', 'cod', 'arctic-char'],
+  lake: ['carp', 'tilapia', 'trout', 'catfish', 'belida', 'sepat', 'largemouth-bass', 'jelawat'],
+  reef: ['parrotfish', 'blue-tang', 'bawal', 'clownfish', 'barracuda', 'kerisi', 'tongkol', 'belitong'],
+  ice: ['delah', 'arctic-char', 'buntal', 'halibut', 'wolffish', 'delah', 'kerapu-tikus', 'ebek'],
 };
 
 /** The lake seen from the side: light, passing fish, plants and the lake bed. */

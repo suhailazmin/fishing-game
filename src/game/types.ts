@@ -280,6 +280,6 @@ export type Phase =
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
-  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. */
-  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; shopPage: ShopPage }
+  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. `journalSheet` counts from 0, as a place has more fish than fit at once. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; shopPage: ShopPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

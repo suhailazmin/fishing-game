@@ -87,6 +87,9 @@ function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Lay
       game.showJournalPage(target.page);
       sounds.click(true);
       break;
+    case 'next-sheet':
+      sounds.click(game.nextJournalSheet());
+      break;
     case 'page':
       game.showShopPage(target.page);
       sounds.click(true);

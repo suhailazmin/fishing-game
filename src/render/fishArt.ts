@@ -1,5 +1,6 @@
 import type { Brush } from './brush';
-import { LOOKS, type Body, type Fin, type FishLook, type Outline } from './fishLooks';
+import type { Body, Fin, FishLook, Outline } from './fishLook';
+import { LOOKS } from './fishLooks';
 import { drawSprite } from './layer';
 
 /** Draws fish one unit long. Every fish faces right, with its middle at 0,0 and its nose at 0.5. */
@@ -87,6 +88,18 @@ function shapeOf(id: string): Shape | undefined {
   shape.fins = look.fins.map((fin) => ({ fin, ...finShape(fin, body) }));
   shapes.set(id, shape);
   return shape;
+}
+
+/** How far a fish reaches above or below its middle, fins and all, as a part of its length. */
+export function fishReach(id: string): number {
+  const shape = shapeOf(id);
+  // Eels and rays are always low enough.
+  if (!shape) return 0.25;
+  const { look, fins } = shape;
+  const heights = [...fins.flatMap(({ edge }) => edge.map(([, y]) => y)), ...(look.threads ?? []).map(([, , , y]) => y), look.tail.tall];
+  const { bellyFin } = look;
+  if (bellyFin) heights.push(bellyAt(look, bellyFin.x) + Math.sin(bellyFin.turn ?? 0.75) * bellyFin.long);
+  return Math.max(...heights.map(Math.abs));
 }
 
 /** Bends a line through all the points. */
@@ -216,8 +229,10 @@ function paintSilhouette(brush: Brush, { look, path, fins }: Shape, swish: numbe
   withSwish(brush, swish, () => ctx.fill(tailPath(look)));
   if (look.bill) ctx.fill(billPath(look));
   drawWhiskers(brush, look, color);
+  drawThreads(brush, look, color);
   ctx.fillStyle = color;
   ctx.fill(path);
+  if (look.hammer) ctx.fill(hammerPath());
 }
 
 const RAY = 'rgba(25, 25, 35, 0.3)';
@@ -229,6 +244,7 @@ function paintFish(brush: Brush, shape: Shape, swish: number): void {
   const { ctx } = brush;
   ctx.lineJoin = 'round';
   withSwish(brush, swish, () => paintTail(brush, look));
+  drawThreads(brush, look, look.fin);
   for (const fin of fins) paintFin(brush, look, fin);
   if (look.finlets) drawFinlets(brush, look, look.fin);
   if (look.bellyFin) {
@@ -291,6 +307,8 @@ function paintFish(brush: Brush, shape: Shape, swish: number): void {
   paintPetal(brush, side, side.long, side.wide, side.turn, side.color ?? look.fin, look.isShark);
   paintMouth(brush, look);
   drawWhiskers(brush, look, look.back);
+  if (look.hammer) paintHammer(brush, look);
+  if (look.secondEye) paintEye(brush, { ...look, eye: { ...look.eye, ...look.secondEye } });
   paintEye(brush, look);
 }
 
@@ -311,7 +329,9 @@ function drawScales({ ctx }: Brush, { look, top, bottom }: Shape): void {
   const rise = size * 0.42;
   const shine = new Path2D();
   const edges = new Path2D();
-  for (let row = -14; row <= 14; row++) {
+  // Enough rows for the tallest fish.
+  const rows = Math.ceil(0.27 / rise);
+  for (let row = -rows; row <= rows; row++) {
     for (let i = 0; i < 0.75 / step; i++) {
       const x = look.gill - 0.005 - (i + (Math.abs(row) % 2) * 0.5) * step;
       const y = row * rise;
@@ -371,7 +391,7 @@ function paintHead(brush: Brush, { look, top, bottom }: Shape): void {
   ctx.restore();
 }
 
-function paintMouth(brush: Brush, { mouth, nose = 0, back, side, bill, isShark }: FishLook): void {
+function paintMouth(brush: Brush, { mouth, nose = 0, top, back, side, bill, isShark }: FishLook): void {
   // A shark's mouth is under its nose.
   const from = isShark ? { x: 0.445, y: 0.031 } : { x: 0.497, y: nose + 0.004 };
   const via = { x: (from.x + mouth.x) / 2, y: isShark ? mouth.y - 0.022 : from.y + (mouth.y - from.y) * 0.35 };
@@ -388,7 +408,7 @@ function paintMouth(brush: Brush, { mouth, nose = 0, back, side, bill, isShark }
       brush.polygon([[x - 0.004, y], [x + 0.004, y], [x, y + (i % 2 ? 0.011 : 0.007)]], '#fbfaf2');
     }
   }
-  if (!isShark && !bill) brush.ellipse(0.458, nose - 0.02, 0.0055, 0.004, back);
+  if (!isShark && !bill) brush.ellipse(0.458, Math.max(nose - 0.02, -top[0]![1] * 0.6), 0.0055, 0.004, back);
 }
 
 function paintEye(brush: Brush, { eye, isShark }: FishLook): void {
@@ -519,6 +539,10 @@ function tailPath({ tail, top, bottom }: FishLook): Path2D {
       path.quadraticCurveTo(x(0.8), 0, x(1), tall);
       path.bezierCurveTo(x(0.55), tall * 0.9, x(0.25), down * 1.1, start, down);
       break;
+    case 'point':
+      path.quadraticCurveTo(x(0.5), -tall * 0.5, x(1), 0);
+      path.quadraticCurveTo(x(0.5), tall * 0.5, start, down);
+      break;
     case 'shark':
       // The top half is much longer, with a notch near its tip.
       path.bezierCurveTo(x(0.2), up * 1.3, x(0.6), -tall * 0.55, x(1), -tall);
@@ -575,6 +599,37 @@ function drawFinlets(brush: Brush, look: FishLook, color: string): void {
 
 function billPath({ bill = 0, nose = 0 }: FishLook): Path2D {
   return closed([[0.43, nose - 0.022], [0.5, nose - 0.012], [0.5 + bill, nose - 0.004], [0.5, nose + 0.005], [0.43, nose + 0.012]]);
+}
+
+function drawThreads(brush: Brush, { threads = [] }: FishLook, color: string): void {
+  for (const [x, y, toX, toY] of threads) {
+    brush.curve({ x, y }, { x: (x + toX) / 2, y: y + (toY - y) * 0.8 }, { x: toX, y: toY }, 0.0065, color);
+  }
+}
+
+/** The head of a hammerhead, seen a little from above. */
+function hammerPath(): Path2D {
+  const path = new Path2D();
+  path.moveTo(0.475, -0.125);
+  path.bezierCurveTo(0.505, -0.12, 0.505, -0.05, 0.512, 0);
+  path.bezierCurveTo(0.505, 0.06, 0.49, 0.125, 0.455, 0.145);
+  path.bezierCurveTo(0.425, 0.15, 0.418, 0.115, 0.43, 0.09);
+  path.bezierCurveTo(0.415, 0.05, 0.415, -0.05, 0.445, -0.085);
+  path.bezierCurveTo(0.44, -0.115, 0.45, -0.13, 0.475, -0.125);
+  path.closePath();
+  return path;
+}
+
+function paintHammer({ ctx }: Brush, { back, side }: FishLook): void {
+  const path = hammerPath();
+  const skin = ctx.createLinearGradient(0.42, 0, 0.52, 0);
+  skin.addColorStop(0, back);
+  skin.addColorStop(1, side);
+  ctx.fillStyle = skin;
+  ctx.fill(path);
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = 0.0045;
+  ctx.stroke(path);
 }
 
 function drawWhiskers(brush: Brush, { whiskers = [] }: FishLook, color: string): void {

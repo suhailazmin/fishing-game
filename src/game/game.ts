@@ -7,6 +7,7 @@ import { activeGoals, goalProgress } from './goals';
 import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
+import { sheetCount } from './journal';
 import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
 import { isOnSpot, newSpot, waterEffect } from './waters';
 import { World } from './world';
@@ -59,7 +60,7 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, journalPage: this.progress.place, shopPage: 'rods' };
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, shopPage: 'rods' };
     refreshDaily(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
@@ -82,7 +83,17 @@ export class Game {
   }
 
   showJournalPage(page: JournalPage): void {
-    if (this.current.kind === 'menu') this.current.journalPage = page;
+    if (this.current.kind !== 'menu') return;
+    this.current.journalPage = page;
+    this.current.journalSheet = 0;
+  }
+
+  /** Turns to the next sheet of fish, and from the last one back to the first. Returns false if there is only one. */
+  nextJournalSheet(): boolean {
+    if (this.current.kind !== 'menu') return false;
+    const sheets = sheetCount(this.current.journalPage);
+    this.current.journalSheet = (this.current.journalSheet + 1) % sheets;
+    return sheets > 1;
   }
 
   showShopPage(page: ShopPage): void {

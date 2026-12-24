@@ -6,9 +6,9 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 **[Play it here](https://suhailazmin.github.io/fishing-game/)**
 
-- 23 kinds of fish to find, from Seluang to Jerung Harimau
+- 60 kinds of fish to find, 20 in each place, from Seluang to Jerung Harimau
 - 3 places to fish: Tasik Rimba, Jeti Kampung and Kelong Laut
-- Trophy fish: giants that fight harder and pay more. Can you get all 23?
+- Trophy fish: giants that fight harder and pay more. Can you get all 60?
 - 4 rods to use, and 21 goals to finish
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
@@ -39,7 +39,7 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 
 ### Journal
 
-The Journal has a page for the fish of each place, also the ones you still have to find. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
+The Journal has the fish of each place, also the ones you still have to find. Each place has two pages: press **Page 1/2** to turn over. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
 
 | Record | Bronze | Silver | Gold |
 | --- | --- | --- | --- |
@@ -47,8 +47,8 @@ The Journal has a page for the fish of each place, also the ones you still have 
 | Rarest fish | Rare | Epic | Legendary |
 | Fish caught | 50 | 250 | 1,000 |
 | Coins earned | 2,500 | 20,000 | 75,000 |
-| Kinds found | 8 | 16 | 23 |
-| Trophies won | 3 | 12 | 23 |
+| Kinds found | 15 | 35 | 60 |
+| Trophies won | 5 | 25 | 60 |
 
 Coins you have spent still count as earned. In games from before the Journal, that number starts from your coins and what your rods and places cost.
 
