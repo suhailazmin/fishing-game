@@ -1,17 +1,25 @@
 import { CONFIG } from '../config';
 import { sizeOf } from './fish';
-import type { Bait, CaughtFish, Place, PlaceId, Progress, RodSpec } from './types';
+import type { Bait, CaughtFish, Place, PlaceId, Progress, Tackle } from './types';
 
 const [firstRod] = CONFIG.rods;
+const [firstReel] = CONFIG.reels;
+const [firstLine] = CONFIG.lines;
 const [firstPlace] = CONFIG.places;
 const [firstBait] = CONFIG.baits;
-if (!firstRod || !firstPlace || !firstBait) throw new Error('CONFIG needs at least one rod, one place and one bait');
+if (!firstRod || !firstReel || !firstLine || !firstPlace || !firstBait) {
+  throw new Error('CONFIG needs at least one rod, reel, line, place and bait');
+}
 
 export const newProgress = (): Progress => ({
   coins: 0,
   earned: 0,
   rods: [firstRod.id],
   rod: firstRod.id,
+  reels: [firstReel.id],
+  reel: firstReel.id,
+  lines: [firstLine.id],
+  line: firstLine.id,
   bait: firstBait.id,
   baits: {},
   places: [firstPlace.id],
@@ -24,8 +32,11 @@ export const newProgress = (): Progress => ({
   bestStreak: 0,
 });
 
-export const currentRod = (progress: Progress): RodSpec =>
-  CONFIG.rods.find(({ id }) => id === progress.rod) ?? firstRod;
+export const currentTackle = (progress: Progress): Tackle => ({
+  rod: CONFIG.rods.find(({ id }) => id === progress.rod) ?? firstRod,
+  reel: CONFIG.reels.find(({ id }) => id === progress.reel) ?? firstReel,
+  line: CONFIG.lines.find(({ id }) => id === progress.line) ?? firstLine,
+});
 
 export const currentBait = (progress: Progress): Bait =>
   CONFIG.baits.find(({ id }) => id === progress.bait) ?? firstBait;

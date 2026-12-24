@@ -58,6 +58,43 @@ export interface RodSpec {
   luck: number;
 }
 
+export interface ReelSpec {
+  id: string;
+  name: string;
+  price: number;
+  /** What it is better and worse at, in a few words. */
+  good: string;
+  bad: string;
+  /** Reeling speed. */
+  speed: number;
+  /** How quickly the line tightens while reeling, and loosens while letting go. */
+  rise: number;
+  fall: number;
+}
+
+export interface LineSpec {
+  id: string;
+  name: string;
+  price: number;
+  good: string;
+  bad: string;
+  /** Works like a rod's luck, on top of it. */
+  luck: number;
+  /** Higher makes heavy fish more common. */
+  size: number;
+  /** Time until a fish bites. */
+  wait: number;
+  /** Time it can be too tight before it snaps. */
+  snap: number;
+}
+
+/** Everything the player fishes with, apart from the bait. */
+export interface Tackle {
+  rod: RodSpec;
+  reel: ReelSpec;
+  line: LineSpec;
+}
+
 export interface Bait {
   id: string;
   name: string;
@@ -75,7 +112,7 @@ export interface Bait {
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
-export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'places' | 'rarest' | 'earned';
+export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'gear' | 'places' | 'rarest' | 'earned';
 
 export interface Goal {
   id: string;
@@ -132,6 +169,11 @@ export interface Progress {
   /** Ids of rods owned, and the one in use. */
   rods: string[];
   rod: string;
+  /** The same for reels and lines. */
+  reels: string[];
+  reel: string;
+  lines: string[];
+  line: string;
   /** Id of the bait in use, and how many are left of each bought kind. */
   bait: string;
   baits: Record<string, number>;
@@ -157,7 +199,7 @@ export interface Notice {
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
-export type ShopPage = 'rods' | 'bait';
+export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait';
 
 /** The pages of the journal: the fish of each place, and the player's records. */
 export type JournalPage = PlaceId | 'records';
@@ -262,6 +304,8 @@ export interface Fight {
   /** Time since the player last started to reel, and since they last yanked the line by tapping. */
   sincePress: number;
   sinceYank: number;
+  /** Seconds the line can be too tight before it snaps. */
+  snapTime: number;
   /** Built-up time spent too tight or too loose. */
   tightTime: number;
   looseTime: number;

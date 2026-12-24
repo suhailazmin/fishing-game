@@ -25,6 +25,9 @@ export function measureOf(measure: GoalMeasure, collection: Collection, progress
       return progress.bestStreak;
     case 'rods':
       return progress.rods.length;
+    case 'gear':
+      // Everyone has the free reel and line.
+      return progress.reels.length + progress.lines.length - 2;
     case 'places':
       return progress.places.length;
     case 'rarest':

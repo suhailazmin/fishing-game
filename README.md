@@ -9,7 +9,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 60 kinds of fish to find, 20 in each place, from Seluang to Jerung Harimau
 - 3 places to fish: Tasik Rimba, Jeti Kampung and Kelong Laut
 - Trophy fish: giants that fight harder and pay more. Can you get all 60?
-- 4 rods to use, and 21 goals to finish
+- 4 rods, 4 reels and 4 lines to use, and 22 goals to finish
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
@@ -33,9 +33,27 @@ Many fish have special moves. A message warns you just before each one:
 
 The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
 
-Catches earn coins for better rods, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.
+Catches earn coins for better rods, reels, lines, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.
+
+### Reels and lines
+
+A better rod is better at everything. Reels and lines are a choice: apart from the free ones, each is better at one thing and worse at another. Buy one once and it is yours to swap at any time.
+
+| Reel | Coins | Good | Bad |
+| --- | --- | --- | --- |
+| Basic Reel | Free | Good at everything | |
+| Fast Reel | 500 | Reels in faster | Tightens faster |
+| Smooth Reel | 1,200 | Tightens slower | Reels in slower |
+| Sea Reel | 4,000 | Loosens faster | Reels in slower |
+
+| Line | Coins | Good | Bad |
+| --- | --- | --- | --- |
+| Basic Line | Free | Good for any fish | |
+| Thick Line | 400 | Slow to snap | Fewer rare fish |
+| Sinking Line | 1,500 | Heavier fish | Longer wait |
+| Clear Line | 5,000 | More rare fish | Snaps sooner |
 
 ### Journal
 
@@ -121,7 +139,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, bait, places, goals, records, daily challenges and all balance settings |
+| `src/config.ts` | Fish, rods, reels, lines, bait, places, goals, records, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/audio/` | Sound effects, the sounds of each place, and vibration |

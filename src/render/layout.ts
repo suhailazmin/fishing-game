@@ -119,7 +119,10 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
 }
 
 export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id), 'records'];
-export const SHOP_PAGES: ShopPage[] = ['rods', 'bait'];
+export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait'];
+
+/** What each page of the shop sells. */
+const GOODS: Record<ShopPage, { id: string }[]> = { rods: CONFIG.rods, reels: CONFIG.reels, lines: CONFIG.lines, bait: CONFIG.baits };
 
 export interface MenuLayout {
   cards: Box[];
@@ -257,14 +260,14 @@ export type MenuTarget =
   | { kind: 'next-sheet' }
   | { kind: 'fish'; id: string }
   | { kind: 'page'; page: ShopPage }
-  | { kind: 'bait'; id: string }
-  | { kind: 'rod'; id: string }
+  /** Something to buy or use, from this page of the shop. */
+  | { kind: 'goods'; page: ShopPage; id: string }
   | { kind: 'place'; id: PlaceId };
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
 export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>): MenuTarget | null {
   const { screen, shopPage } = menu;
-  const goods = shopPage === 'rods' ? CONFIG.rods : CONFIG.baits;
+  const goods = GOODS[shopPage];
   const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
   const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : fish;
   const { cards, tabs, close, saveCode, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));
@@ -284,7 +287,7 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
     isInside(point, { ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 }),
   );
   const item = goods[index];
-  if (screen === 'shop' && item) return { kind: shopPage === 'rods' ? 'rod' : 'bait', id: item.id };
+  if (screen === 'shop' && item) return { kind: 'goods', page: shopPage, id: item.id };
   const place = CONFIG.places[index];
   if (screen === 'map' && place) return { kind: 'place', id: place.id };
   return null;

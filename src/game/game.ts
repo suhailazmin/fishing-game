@@ -4,11 +4,11 @@ import { breakRow, countCatch, countGreatCast, localDate, refreshDaily } from '.
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
-import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
+import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgress, useBait } from './progress';
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
+import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
 import { isOnSpot, newSpot, waterEffect } from './waters';
 import { World } from './world';
 
@@ -35,8 +35,8 @@ export class Game {
     this.spot = newSpot(progress.place, random);
   }
 
-  get rod(): RodSpec {
-    return currentRod(this.progress);
+  get tackle(): Tackle {
+    return currentTackle(this.progress);
   }
 
   get phase(): Readonly<Phase> {
@@ -149,6 +149,24 @@ export class Game {
     return true;
   }
 
+  /** The same for a reel. */
+  chooseReel(id: string): boolean {
+    const reel = CONFIG.reels.find((option) => option.id === id);
+    if (!reel || !this.unlock(this.progress.reels, reel)) return false;
+    this.progress.reel = reel.id;
+    this.finishChange();
+    return true;
+  }
+
+  /** And for a line. */
+  chooseLine(id: string): boolean {
+    const line = CONFIG.lines.find((option) => option.id === id);
+    if (!line || !this.unlock(this.progress.lines, line)) return false;
+    this.progress.line = line.id;
+    this.finishChange();
+    return true;
+  }
+
   /** Travels to a place, opening it first if needed. Returns false if there are not enough coins. */
   choosePlace(id: PlaceId): boolean {
     const place = CONFIG.places.find((option) => option.id === id);
@@ -238,7 +256,7 @@ export class Game {
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
-          fight: startFight(phase.fish, phase.distance, this.progress.place, this.world.weather === 'rain', this.random),
+          fight: startFight(phase.fish, this.tackle, phase.distance, this.progress.place, this.world.weather === 'rain', this.random),
         };
         break;
       case 'reeling':
@@ -308,7 +326,7 @@ export class Game {
           const { distance } = phase;
           const spot = isOnSpot(this.spot, distance) ? this.spot : null;
           const { wait } = waterEffect(this.progress.place, distance, spot, this.world);
-          const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait;
+          const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait * this.tackle.line.wait;
           this.current = { kind: 'waiting', timeLeft, distance, spot };
           if (phase.distance >= CONFIG.cast.greatPower) {
             this.progress.greatCasts += 1;
@@ -321,10 +339,10 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const { collection, progress, rod, world, random } = this;
+          const { collection, progress, tackle, world, random } = this;
           const place = currentPlace(progress).id;
           const water = waterEffect(place, phase.distance, phase.spot, world);
-          const fish = rollFish(phase.distance, place, rod, currentBait(progress), water, world, collection, random);
+          const fish = rollFish(phase.distance, place, tackle, currentBait(progress), water, world, collection, random);
           useBait(progress);
           this.save();
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
@@ -343,7 +361,7 @@ export class Game {
         if (phase.timeLeft <= 0) this.miss('late');
         break;
       case 'reeling': {
-        const result = updateFight(phase.fight, phase.fish, this.rod, phase.reeling, dt, this.random);
+        const result = updateFight(phase.fight, phase.fish, this.tackle, phase.reeling, dt, this.random);
         if (result === 'landed') {
           const record = this.withMedals(() => addCatch(this.collection, phase.fish));
           const coins = coinsFor(phase.fish);

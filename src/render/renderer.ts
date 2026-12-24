@@ -32,7 +32,7 @@ import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
 import { Splashes } from './splashes';
-import { COLORS, RARITY_COLORS } from './theme';
+import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
@@ -82,6 +82,8 @@ export class Renderer {
   private lastBait = '';
   /** Where the spot is drawn. It drifts to its new place after each cast. */
   private spotAt = 0.5;
+  /** The colour of the line in use. */
+  private lineColor: string = COLORS.line;
   private lastProgress: Progress | null = null;
   /** How far the landing was in the last frame. */
   private lastElapsed = 0;
@@ -134,12 +136,13 @@ export class Renderer {
     const pose = poseAngler(phase, layout);
     const rod = getRod(phase, pose.layout);
     drawDock(brush, layout, light);
-    drawAngler(brush, pose.layout, rod, time, pose, progress.rod);
+    drawAngler(brush, pose.layout, rod, time, pose, progress.rod, progress.reel);
     drawSurface(brush, layout, light, time);
     if (game.spot) this.spotAt += (game.spot.at - this.spotAt) * Math.min(1, dt * 7);
     drawWaters(brush, progress.place, game.spot, this.spotAt, layout, light, time);
     if (phase.kind === 'reeling') drawCurrent(brush, phase.fight, layout, time);
     this.updateLeap(phase);
+    this.lineColor = LINE_LOOKS[progress.line]?.color ?? COLORS.line;
     const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, progress.bait, time);
     this.react(phase, progress.place, layout, bobber, time);
     this.splashes.draw(brush, dt * this.waterSpeed(phase), layout.waterY, layout.unit);
@@ -197,11 +200,13 @@ export class Renderer {
   }
 
   /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */
-  private menuDots({ coins, rods, places, daily }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+  private menuDots({ coins, rods, reels, lines, places, daily }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+    const canBuy = (goods: { id: string; price: number }[], owned: string[]) =>
+      goods.some(({ id, price }) => price <= coins && !owned.includes(id));
     return {
       fish: false,
-      shop: CONFIG.rods.some(({ id, price }) => price <= coins && !rods.includes(id)),
-      map: CONFIG.places.some(({ id, price }) => price <= coins && !places.includes(id)),
+      shop: canBuy(CONFIG.rods, rods) || canBuy(CONFIG.reels, reels) || canBuy(CONFIG.lines, lines),
+      map: canBuy(CONFIG.places, places),
       goals: hasPlayed && !daily.seen,
     };
   }
@@ -317,7 +322,7 @@ export class Renderer {
     const widest = (place === 'ice' ? 28 : 45) * unit;
     let bobber: Point = { x: rodTip.x + Math.sin(time * 1.5) * 2 * unit, y: rodTip.y + 30 * unit };
     let sag = 0;
-    let lineColor = COLORS.line;
+    let lineColor = this.lineColor;
 
     switch (phase.kind) {
       case 'casting': {
@@ -394,7 +399,7 @@ export class Renderer {
           // The bobber went with the fish, leaving a loose end.
           const end = { x: rodTip.x + 10 * unit, y: rodTip.y + 26 * unit };
           const via = { x: rodTip.x - 8 * unit, y: rodTip.y + 14 * unit };
-          brush.curve(rodTip, via, end, Math.max(1, unit), COLORS.line);
+          brush.curve(rodTip, via, end, Math.max(1, unit), this.lineColor);
           return bobber;
         }
         break;
@@ -428,7 +433,7 @@ export class Renderer {
     };
     drawFish(brush, species.id, { ...center, length, heading, swish: Math.sin(time * 32) });
     const via = { x: (rodTip.x + mouth.x) / 2, y: (rodTip.y + mouth.y) / 2 + 12 * unit };
-    brush.curve(rodTip, via, mouth, Math.max(1, unit), COLORS.line);
+    brush.curve(rodTip, via, mouth, Math.max(1, unit), this.lineColor);
     return from;
   }
 
@@ -437,7 +442,7 @@ export class Renderer {
     const { brush } = this;
     const { ctx } = brush;
     ctx.globalAlpha = 0.6;
-    brush.line(from, to, Math.max(1, unit * 0.8), COLORS.line);
+    brush.line(from, to, Math.max(1, unit * 0.8), this.lineColor);
     ctx.globalAlpha = 1;
     const bend = { x: to.x + 6 * unit, y: to.y + 11 * unit };
     brush.curve(to, { x: to.x - 2 * unit, y: to.y + 12 * unit }, bend, 1.6 * unit, COLORS.metalDark);

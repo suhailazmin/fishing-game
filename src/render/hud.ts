@@ -4,7 +4,7 @@ import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
-import { COLORS, RARITY_COLORS, ROD_LOOKS } from './theme';
+import { COLORS, LINE_LOOKS, RARITY_COLORS, REEL_COLORS, ROD_LOOKS } from './theme';
 
 const CATCH_MESSAGES: Record<CatchRecord, string> = {
   'new-species': 'New fish! Press to continue',
@@ -264,6 +264,44 @@ export function drawRod(brush: Brush, rodId: string, x: number, y: number, lengt
   brush.circle(reel.x, reel.y, 9 * s, COLORS.metalDark);
   brush.circle(reel.x, reel.y, 7 * s, look.reel);
   brush.circle(reel.x, reel.y, 3 * s, COLORS.rope);
+}
+
+/** A fishing reel, seen from the side. */
+export function drawReel(brush: Brush, reelId: string, x: number, y: number, size: number): void {
+  const color = REEL_COLORS[reelId] ?? ROD_LOOKS.old!.reel;
+  const s = size / 100;
+  const at = (px: number, py: number) => ({ x: x + px * s, y: y + py * s });
+  const dot = (px: number, py: number, radius: number, fill: string) => brush.circle(x + px * s, y + py * s, radius * s, fill);
+  // The foot that holds it to the rod.
+  brush.rounded(x - 34 * s, y - 50 * s, 60 * s, 9 * s, 4.5 * s, COLORS.metalDark);
+  brush.line(at(-4, -44), at(-4, -20), 9 * s, COLORS.metalDark);
+  dot(-4, 4, 37, COLORS.metalDark);
+  dot(-4, 4, 32, color);
+  dot(-4, 4, 23, 'rgba(255, 255, 255, 0.28)');
+  dot(-4, 4, 19, COLORS.rope);
+  dot(-4, 4, 12, color);
+  for (let i = 0; i < 6; i++) dot(-4 + Math.cos(i * 1.047) * 27.5, 4 + Math.sin(i * 1.047) * 27.5, 2.6, COLORS.metalDark);
+  // The handle.
+  brush.line(at(-4, 4), at(34, 26), 7 * s, COLORS.metalDark);
+  dot(-4, 4, 5.5, COLORS.metalDark);
+  dot(36, 27, 9, COLORS.bobber);
+  dot(33.5, 24, 3, 'rgba(255, 255, 255, 0.5)');
+}
+
+/** A spool of fishing line. */
+export function drawSpool(brush: Brush, lineId: string, x: number, y: number, size: number): void {
+  const { color, shade } = LINE_LOOKS[lineId] ?? LINE_LOOKS.basic!;
+  const s = size / 100;
+  const box = (px: number, py: number, w: number, h: number, radius: number, fill: string) =>
+    brush.rounded(x + px * s, y + py * s, w * s, h * s, radius * s, fill);
+  box(-24, -28, 48, 56, 4, color);
+  for (let i = 0; i < 9; i++) brush.line({ x: x - 24 * s, y: y + (-21 + i * 6) * s }, { x: x + 24 * s, y: y + (-24 + i * 6) * s }, 1.6 * s, shade);
+  for (const top of [-40, 27]) {
+    box(-34, top, 68, 13, 6, COLORS.wood);
+    box(-34, top, 68, 5, 2.5, COLORS.woodLight);
+  }
+  // The loose end.
+  brush.curve({ x: x + 24 * s, y: y + 14 * s }, { x: x + 48 * s, y: y + 12 * s }, { x: x + 42 * s, y: y + 38 * s }, 2.4 * s, shade);
 }
 
 function starPoints(x: number, y: number, size: number): [number, number][] {
@@ -528,8 +566,8 @@ export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: bo
 
 /** Colour creeping in from the sides as the line gets close to snapping or slipping. */
 export function drawDanger(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
-  const { snapTime, slipTime } = CONFIG.reel;
-  const tight = fight.tightTime / snapTime;
+  const { slipTime } = CONFIG.reel;
+  const tight = fight.tightTime / fight.snapTime;
   const loose = fight.looseTime / slipTime;
   const danger = Math.min(1, Math.max(tight, loose));
   if (danger <= 0) return;

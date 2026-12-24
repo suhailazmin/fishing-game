@@ -5,7 +5,7 @@ import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
 import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
-import type { Phase, Screen, SoundMode } from './game/types';
+import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
@@ -73,6 +73,14 @@ canvas.addEventListener('click', () => {
   pressedSaveCode = false;
 });
 
+/** What pressing a card does on each page of the shop. */
+const buyOrUse: Record<ShopPage, (id: string) => boolean> = {
+  rods: (id) => game.chooseRod(id),
+  reels: (id) => game.chooseReel(id),
+  lines: (id) => game.chooseLine(id),
+  bait: (id) => game.chooseBait(id),
+};
+
 function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {
   const target = menuTargetAt(point, layout, menu);
   switch (target?.kind) {
@@ -98,11 +106,8 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       game.showShopPage(target.page);
       sounds.click(true);
       break;
-    case 'bait':
-      choose(() => game.chooseBait(target.id));
-      break;
-    case 'rod':
-      choose(() => game.chooseRod(target.id));
+    case 'goods':
+      choose(() => buyOrUse[target.page](target.id));
       break;
     case 'place':
       choose(() => game.choosePlace(target.id));

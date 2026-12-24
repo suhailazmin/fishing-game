@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { sizeOf, type Random } from './fish';
-import type { CaughtFish, Fight, FightMove, PlaceId, Range, RodSpec } from './types';
+import type { CaughtFish, Fight, FightMove, PlaceId, Range, Tackle } from './types';
 
 export type FightResult = 'ongoing' | 'landed' | 'snapped' | 'slipped';
 
@@ -8,7 +8,14 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pick = ([min, max]: Range, random: Random) => lerp(min, max, random());
 
-export function startFight(fish: CaughtFish, castDistance: number, place: PlaceId, isRaining: boolean, random: Random): Fight {
+export function startFight(
+  fish: CaughtFish,
+  { line: { snap } }: Tackle,
+  castDistance: number,
+  place: PlaceId,
+  isRaining: boolean,
+  random: Random,
+): Fight {
   const { waters } = CONFIG;
   const moveGap = isRaining ? waters.rainMoveGap : 1;
   const { lineNear, lineFar, startTension } = CONFIG.reel;
@@ -34,6 +41,7 @@ export function startFight(fish: CaughtFish, castDistance: number, place: PlaceI
     tightLimit: CONFIG.reel.tightLimit,
     sincePress: Infinity,
     sinceYank: Infinity,
+    snapTime: CONFIG.reel.snapTime * snap,
     tightTime: 0,
     looseTime: 0,
   };
@@ -92,7 +100,7 @@ export const activeMove = ({ move }: Fight): FightMove | null => (move && move.w
 export function updateFight(
   fight: Fight,
   fish: CaughtFish,
-  rod: RodSpec,
+  { rod, reel: gear }: Tackle,
   reeling: boolean,
   dt: number,
   random: Random,
@@ -132,11 +140,11 @@ export function updateFight(
   const pullStep = (move ? moves.ramp : reel.pullRamp) * dt;
   fight.pull += clamp(targetPull - fight.pull, -pullStep, pullStep);
 
-  const tensionChange = (reeling ? reel.tensionRise : -reel.tensionFall) + fight.pull + fight.current * current.tension;
+  const tensionChange = (reeling ? reel.tensionRise * gear.rise : -reel.tensionFall * gear.fall) + fight.pull + fight.current * current.tension;
   fight.tension = clamp(fight.tension + tensionChange * dt, 0, 1);
 
   const run = fight.pull * reel.runSpeed + fight.current * current.line + (move === 'rally' ? moves.rallyRun : 0);
-  const lineChange = run - (reeling ? reel.reelSpeed * rod.speed : 0);
+  const lineChange = run - (reeling ? reel.reelSpeed * rod.speed * gear.speed : 0);
   fight.line = clamp(fight.line + lineChange * dt, 0, fight.startLine);
 
   const limit = move === 'dive' ? moves.diveLimit : reel.tightLimit;
@@ -147,7 +155,7 @@ export function updateFight(
   fight.tightTime = Math.max(0, fight.tightTime + (fight.tension > fight.tightLimit ? dt : -dt));
   fight.looseTime = Math.max(0, fight.looseTime + (fight.tension < reel.looseLimit ? dt : -dt));
 
-  if (fight.tightTime >= reel.snapTime) return 'snapped';
+  if (fight.tightTime >= fight.snapTime) return 'snapped';
   if (fight.looseTime >= reel.slipTime) return 'slipped';
   return fight.line <= 0 ? 'landed' : 'ongoing';
 }

@@ -4,12 +4,12 @@ import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, MedalRecord, Phase, Place, Progress, Rarity, RodSpec, Screen, ShopPage } from '../game/types';
+import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage } from '../game/types';
 import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
-import { drawBait, drawCoin, drawCoins, drawMedal, drawRod, drawStars, drawTrophy, drawWallet } from './hud';
+import { drawBait, drawCoin, drawCoins, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
 import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
@@ -226,14 +226,58 @@ function drawRecordPicture(
   }
 }
 
-const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', bait: 'Bait' };
+const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait' };
 
 function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Progress, layout: Layout, time: number): void {
-  const isRods = shopPage === 'rods';
-  const { cards, tabs } = computeMenu(layout, 'shop', isRods ? CONFIG.rods.length : CONFIG.baits.length);
+  const { rods, reels, lines, baits } = CONFIG;
+  const goods = { rods, reels, lines, bait: baits }[shopPage];
+  const { cards, tabs } = computeMenu(layout, 'shop', goods.length);
   SHOP_PAGES.forEach((page, i) => drawTab(brush, SHOP_TITLES[page], page === shopPage, tabs[i]!, layout.unit));
-  if (isRods) CONFIG.rods.forEach((rod, i) => drawRodCard(brush, rod, progress, cards[i]!));
-  else CONFIG.baits.forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
+  switch (shopPage) {
+    case 'rods':
+      rods.forEach((rod, i) => drawRodCard(brush, rod, progress, cards[i]!));
+      break;
+    case 'reels':
+      reels.forEach((reel, i) => drawGearCard(brush, reel, progress.reels, progress.reel, progress.coins, cards[i]!, drawReel));
+      break;
+    case 'lines':
+      lines.forEach((line, i) => drawGearCard(brush, line, progress.lines, progress.line, progress.coins, cards[i]!, drawSpool));
+      break;
+    case 'bait':
+      baits.forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
+      break;
+  }
+}
+
+/** A reel or a line, with its good side in green and its bad side in red. Designed at 150 x 170 and scaled to fit. */
+function drawGearCard(
+  brush: Brush,
+  gear: ReelSpec | LineSpec,
+  owned: string[],
+  current: string,
+  coins: number,
+  box: Box,
+  drawPicture: (brush: Brush, id: string, x: number, y: number, size: number) => void,
+): void {
+  const scale = Math.min(box.width / 150, box.height / 170);
+  const x = box.x + box.width / 2;
+  const inUse = current === gear.id;
+  const pad = 5 * scale;
+  const textTop = box.y + box.height - 104 * scale;
+  const windowHeight = textTop - box.y - pad;
+  drawCard(brush, box, scale, inUse);
+  brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
+  drawPicture(brush, gear.id, x, box.y + pad + windowHeight / 2, Math.min(74 * scale, windowHeight * 0.86));
+  brush.text(gear.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800);
+  // The free ones have no bad side, so their words go in the middle.
+  if (!gear.bad) brush.text(gear.good, x, textTop + 41 * scale, 12.5 * scale, COLORS.text, 600);
+  else {
+    brush.text(`+ ${gear.good}`, x, textTop + 33 * scale, 12.5 * scale, COLORS.praise, 700);
+    brush.text(`− ${gear.bad}`, x, textTop + 50 * scale, 12.5 * scale, COLORS.alert, 700);
+  }
+  const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
+  const state = inUse ? 'in-use' : owned.includes(gear.id) ? 'owned' : gear.price;
+  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, coins);
 }
 
 /** Designed at 150 x 170 and scaled to fit. Spare height goes to the picture. */

@@ -94,4 +94,19 @@ export const ROD_LOOKS: Record<string, { rod: string; light: string; grip: strin
   master: { rod: '#7c4a97', light: '#d6a5e8', grip: '#4a3550', reel: '#eebd4c' },
 };
 
+/** The colours of each reel, by its id. The basic one has the colour of the rod it came with. */
+export const REEL_COLORS: Record<string, string> = {
+  fast: '#e0683c',
+  smooth: '#5fb0a0',
+  sea: '#3a6ea8',
+};
+
+/** Each line in the water, and the darker threads on its spool. */
+export const LINE_LOOKS: Record<string, { color: string; shade: string }> = {
+  basic: { color: '#ffffff', shade: '#c3cdd0' },
+  thick: { color: '#f2d06a', shade: '#c99f35' },
+  sinking: { color: '#a9b98a', shade: '#74855a' },
+  clear: { color: '#cdeef6', shade: '#93cbdc' },
+};
+
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';

@@ -2,7 +2,7 @@ import type { Phase } from '../game/types';
 import type { Brush } from './brush';
 import { drawSprite } from './layer';
 import type { Box, Layout, Point } from './layout';
-import { COLORS, ROD_LOOKS } from './theme';
+import { COLORS, REEL_COLORS, ROD_LOOKS } from './theme';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -70,6 +70,7 @@ export function drawAngler(
   time: number,
   { lift, reeling }: { lift: number; reeling: boolean },
   rodId: string,
+  reelId: string,
 ): void {
   const look = ROD_LOOKS[rodId] ?? ROD_LOOKS.old!;
   const { unit, anglerUnit: u, waterY, hand } = layout;
@@ -120,7 +121,7 @@ export function drawAngler(
   }
   const reel = { x: hand.x - 1 * u, y: hand.y + 6 * u };
   brush.circle(reel.x, reel.y, 4.6 * u, COLORS.metalDark);
-  brush.circle(reel.x, reel.y, 3.4 * u, look.reel);
+  brush.circle(reel.x, reel.y, 3.4 * u, REEL_COLORS[reelId] ?? look.reel);
   brush.circle(reel.x, reel.y, 1.6 * u, COLORS.rope);
   const turn = time * (reeling ? 16 : 0);
   const knob = { x: reel.x + Math.cos(turn) * 5 * u, y: reel.y + Math.sin(turn) * 5 * u };

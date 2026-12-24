@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, FightMove, FishSpecies, Goal, Landing, MedalRecord, Place, PlaceId, Range, Rarity, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -205,6 +205,25 @@ export const CONFIG = {
     { id: 'master', name: 'Master Rod', price: 8000, pull: 0.76, speed: 1.18, luck: 2 },
   ] satisfies RodSpec[] as RodSpec[],
 
+  /**
+   * The first reel and line are free and change nothing. Each of the others is better at one thing and worse at another,
+   * so they are a choice and not an upgrade. All numbers are "times", so 1 changes nothing.
+   * Keep `fall` at 1 or more. If not, the strongest fish could tighten the line even while the player lets go.
+   */
+  reels: [
+    { id: 'basic', name: 'Basic Reel', price: 0, good: 'Good at everything', bad: '', speed: 1, rise: 1, fall: 1 },
+    { id: 'fast', name: 'Fast Reel', price: 500, good: 'Reels in faster', bad: 'Tightens faster', speed: 1.4, rise: 1.5, fall: 1 },
+    { id: 'smooth', name: 'Smooth Reel', price: 1200, good: 'Tightens slower', bad: 'Reels in slower', speed: 0.8, rise: 0.6, fall: 1 },
+    { id: 'sea', name: 'Sea Reel', price: 4000, good: 'Loosens faster', bad: 'Reels in slower', speed: 0.7, rise: 1, fall: 1.3 },
+  ] satisfies ReelSpec[] as ReelSpec[],
+
+  lines: [
+    { id: 'basic', name: 'Basic Line', price: 0, good: 'Good for any fish', bad: '', luck: 1, size: 1, wait: 1, snap: 1 },
+    { id: 'thick', name: 'Thick Line', price: 400, good: 'Slow to snap', bad: 'Fewer rare fish', luck: 0.5, size: 1, wait: 1, snap: 1.5 },
+    { id: 'sinking', name: 'Sinking Line', price: 1500, good: 'Heavier fish', bad: 'Longer wait', luck: 1, size: 2, wait: 1.35, snap: 1 },
+    { id: 'clear', name: 'Clear Line', price: 5000, good: 'More rare fish', bad: 'Snaps sooner', luck: 1.8, size: 1, wait: 1, snap: 0.8 },
+  ] satisfies LineSpec[] as LineSpec[],
+
   /** Bait comes in packs. One is used up each time a fish bites. */
   baitPack: 5,
   /** The first bait is free and never runs out. */
@@ -238,6 +257,7 @@ export const CONFIG = {
     { id: 'uncommon-5', text: 'Catch 5 uncommon fish or better', measure: 'uncommon', target: 5, reward: 40 },
     { id: 'rare-1', text: 'Catch a rare fish or better', measure: 'rare', target: 1, reward: 50 },
     { id: 'place-2', text: 'Travel to a new place', measure: 'places', target: 2, reward: 60 },
+    { id: 'gear-1', text: 'Buy a reel or a line', measure: 'gear', target: 1, reward: 60 },
     { id: 'great-casts-15', text: 'Make 15 great casts', measure: 'great-casts', target: 15, reward: 60 },
     { id: 'kinds-10', text: 'Find 10 kinds of fish', measure: 'species', target: 10, reward: 100 },
     { id: 'trophy-1', text: 'Catch a trophy fish', measure: 'trophies', target: 1, reward: 100 },

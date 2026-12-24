@@ -13,7 +13,7 @@ There are no tests or linter. After a change, run `npm run build`, then try the 
 
 ## Layout
 
-- `src/config.ts`: fish, rods, bait, places, goals, challenges and balance numbers
+- `src/config.ts`: fish, rods, reels, lines, bait, places, goals, challenges and balance numbers
 - `src/game/`: rules and state, no drawing or DOM code
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
@@ -34,7 +34,7 @@ There are no tests or linter. After a change, run `npm run build`, then try the 
 
 Players' progress is in `localStorage` and in save codes they have copied.
 
-- Do not rename or remove the ids of fish, rods, baits, places, goals or challenges.
+- Do not rename or remove the ids of fish, rods, reels, lines, baits, places, goals or challenges.
 - Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
 - A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.
 - Old saves must still load. Give missing values a safe default.
