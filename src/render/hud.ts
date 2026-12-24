@@ -36,7 +36,7 @@ const MOVE_MESSAGES: Record<FightMove, string> = {
   roll: "Rolling! Stay in the middle",
 };
 
-function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; urgent?: boolean } {
+function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean): { message: string; urgent?: boolean } {
   switch (phase.kind) {
     case 'idle':
       return { message: place === 'ice' ? 'Hold to choose a depth' : 'Hold to charge your cast' };
@@ -55,6 +55,8 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; u
     case 'caught':
       // Nothing to press yet, and it would give away the fish.
       return { message: phase.elapsed < phase.ready ? '' : CATCH_MESSAGES[phase.record] };
+    case 'box':
+      return { message: canOpenMenu ? 'Coins! Press to continue' : 'Pulling in the box...' };
     case 'missed':
       return { message: MISS_MESSAGES[phase.reason] };
     case 'casting':
@@ -63,8 +65,8 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; u
   }
 }
 
-export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, { width, unit }: Layout): void {
-  const { message, urgent } = promptFor(phase, place);
+export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean, { width, unit }: Layout): void {
+  const { message, urgent } = promptFor(phase, place, canOpenMenu);
   if (!message) return;
   if (urgent) {
     // A light panel keeps the warning readable over the sky and clouds.
@@ -336,7 +338,7 @@ export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: 
   // The part to stop in to hit the spot.
   const { reach } = CONFIG.waters.spot;
   const { ctx } = brush;
-  ctx.strokeStyle = spot.kind === 'golden' ? COLORS.coinLight : COLORS.tensionSafe;
+  ctx.strokeStyle = spot.kind !== 'lily' ? COLORS.coinLight : COLORS.tensionSafe;
   ctx.lineWidth = 3 * unit;
   ctx.beginPath();
   ctx.roundRect(x + barWidth * (spot.at - reach), y - 3 * unit, barWidth * reach * 2, barHeight + 6 * unit, 5 * unit);

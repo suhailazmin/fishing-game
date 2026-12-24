@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { Fight, Phase, PlaceId, Spot } from '../game/types';
+import { isEvent } from '../game/waters';
 import type { Brush } from './brush';
 import { css, mix, type Daylight, type Rgb } from './daylight';
 import type { Layout, Point } from './layout';
@@ -35,7 +36,7 @@ export function drawWaters(brush: Brush, place: PlaceId, spot: Spot | null, at: 
     ctx.fillStyle = shade;
     ctx.fillRect(left - 30 * unit, waterY + 4 * unit, width, height - waterY);
   }
-  if (!spot) return;
+  if (!spot || isEvent(spot)) return;
 
   const x = landingX(layout, place, at);
   const reach = place === 'ice' ? 26 * unit : (layout.castFarX - layout.castNearX) * CONFIG.waters.spot.reach;

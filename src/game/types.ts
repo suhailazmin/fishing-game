@@ -32,10 +32,17 @@ export interface Place {
   coinBonus: number;
 }
 
-/** A patch of water worth aiming for. `at` is a cast distance from 0 to 1. */
+/** The rare events: a school of one kind of fish, a box of coins, and a trophy fish. */
+export type EventKind = 'school' | 'box' | 'giant';
+
+/** Something in the water worth aiming for. `at` is a cast distance from 0 to 1. */
 export interface Spot {
-  kind: 'lily' | 'golden';
+  kind: 'lily' | 'golden' | EventKind;
   at: number;
+  /** It is gone after this many casts. */
+  casts: number;
+  /** The fish that bites there, for a school or a giant. */
+  fish?: FishSpecies;
 }
 
 /** How the water changes a bite. Each number multiplies the normal value. */
@@ -326,6 +333,8 @@ export type Phase =
   | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
+  /** Pulling in a box of coins, and then looking inside. */
+  | { kind: 'box'; elapsed: number; distance: number; coins: number }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
   /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
   | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage }

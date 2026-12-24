@@ -226,7 +226,7 @@ function frame(now: number): void {
   game.update(dt);
   const time = now / 1000;
   const { world, progress } = game;
-  sounds.update(game.phase, game.notice, time);
+  sounds.update(game.phase, game.notice, game.spot, time);
   ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, time);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode);

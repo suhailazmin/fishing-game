@@ -4,11 +4,13 @@ import type { World } from '../game/world';
 import { activeMove, moveProgress } from '../game/fight';
 import { landingMoment, landingOf } from '../game/landing';
 import { baitLeft } from '../game/progress';
+import { isEvent } from '../game/waters';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
 import { css, getDaylight, mix, type Daylight, type Rgb } from './daylight';
 import { drawDock, drawNightLights } from './dock';
 import { Effects } from './effects';
+import { drawBoxCard, drawEvent, drawPulledBox, EVENT_WORDS, eventTip } from './events';
 import { drawFish } from './fishArt';
 import {
   drawBait,
@@ -51,6 +53,8 @@ const DIM_COLOR: Rgb = [10, 24, 38];
 const HIDDEN_GLOW: Rgb = [255, 205, 96];
 const FLASH_COLOR: Rgb = [255, 242, 200];
 const FLASH_TIME = 0.4;
+/** Seconds for a rare event to come in. */
+const ARRIVAL = 1.4;
 
 /** How far along its path a leaping fish is, from 0 to 1. With `slow`, it hangs in the air halfway. */
 const leapPosition = (t: number, slow: number) => lerp(t, 0.5 + 4 * (t - 0.5) ** 3, slow);
@@ -84,6 +88,9 @@ export class Renderer {
   private lastBait = '';
   /** Where the spot is drawn. It drifts to its new place after each cast. */
   private spotAt = 0.5;
+  /** How far a rare event has come in, from 0 to 1, and the casts it had left in the last frame. */
+  private arrived = 0;
+  private lastCasts = 0;
   /** How far a hiding fish's rock is up, and how far a fish is puffed up, from 0 to 1. */
   private hideout = 0;
   private puff = 0;
@@ -150,6 +157,7 @@ export class Renderer {
     this.puff = phase.kind === 'reeling' ? towards(this.puff, isPuffed ? 1 : 0, dt * 4) : 0;
     if (game.spot) this.spotAt += (game.spot.at - this.spotAt) * Math.min(1, dt * 7);
     drawWaters(brush, progress.place, game.spot, this.spotAt, layout, light, time);
+    this.drawSpotEvent(game, layout, light, time, dt);
     if (phase.kind === 'reeling') drawCurrent(brush, phase.fight, layout, time);
     this.updateLeap(phase);
     this.lineColor = LINE_LOOKS[progress.line]?.color ?? COLORS.line;
@@ -168,7 +176,13 @@ export class Renderer {
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
     if (phase.kind === 'caught') this.drawCatch(phase, progress.place, layout, time);
-    this.lastElapsed = phase.kind === 'caught' ? phase.elapsed : 0;
+    if (phase.kind === 'box' && phase.elapsed >= CONFIG.events.boxPull) {
+      if (this.lastElapsed < CONFIG.events.boxPull) {
+        effects.burst({ x: layout.width / 2, y: layout.height / 2 }, 46, layout.unit, [COLORS.coin, COLORS.coinLight, COLORS.star]);
+      }
+      drawBoxCard(brush, phase.coins, phase.elapsed, layout);
+    }
+    this.lastElapsed = phase.kind === 'caught' || phase.kind === 'box' ? phase.elapsed : 0;
 
     // From here on, everything keeps clear of the notch and the home bar.
     ctx.save();
@@ -178,7 +192,7 @@ export class Renderer {
     const downpour = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
-    drawPrompt(brush, phase, progress.place, ui);
+    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui);
     drawSoundButton(brush, soundMode, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
     drawWorldSign(brush, world, ui);
@@ -197,7 +211,7 @@ export class Renderer {
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
     const flow = currentTip(phase);
     if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
-    else drawHint(brush, phase, catches, aimTip(phase, progress.place, game.spot), ui);
+    else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot), ui);
     if (notice) drawNotice(brush, notice, ui);
     ctx.restore();
     if (world.weather !== this.lastWeather) {
@@ -268,6 +282,26 @@ export class Renderer {
     if (landing.isHidden && flash > 0 && !effects.isCalm) {
       brush.rect(0, 0, width, height, css(FLASH_COLOR, 0.9 * flash ** 2));
     }
+  }
+
+  /** A rare event in the water. Its name pops up once the last catch is out of the way. */
+  private drawSpotEvent({ phase, progress, spot }: GameView, layout: Layout, light: Daylight, time: number, dt: number): void {
+    if (!isEvent(spot)) {
+      this.arrived = 0;
+      this.lastCasts = 0;
+      return;
+    }
+    const isBusy = phase.kind === 'caught' || phase.kind === 'box';
+    // More casts left than before means that this is a new one.
+    if (spot.casts > this.lastCasts) this.arrived = 0;
+    this.lastCasts = spot.casts;
+    if (isBusy && this.arrived === 0) return;
+    if (this.arrived === 0) {
+      this.spotAt = spot.at;
+      this.effects.popup(EVENT_WORDS[spot.kind].start, { x: layout.width / 2, y: layout.waterY - 130 * layout.unit }, COLORS.trophy);
+    }
+    this.arrived = Math.min(1, this.arrived + Math.max(dt, 0.001) / ARRIVAL);
+    drawEvent(this.brush, progress.place, spot, this.spotAt, this.arrived, layout, light, time);
   }
 
   private waterSpeed(phase: Readonly<Phase>): number {
@@ -416,6 +450,21 @@ export class Renderer {
         }
         break;
       }
+      case 'box': {
+        const { boxPull } = CONFIG.events;
+        const t = Math.min(1, phase.elapsed / boxPull);
+        const landing = landingAt(phase.distance);
+        if (t < 1) {
+          const isUnder = place === 'ice';
+          bobber = { x: isUnder ? landing.x : lerp(landing.x, layout.dockEnd + 20 * unit, t * t), y: waterY + 2 * unit };
+          const box = { x: bobber.x + 4 * unit, y: isUnder ? waterY + deep * (1 - t * t) + 12 * unit : waterY + 6 * unit };
+          brush.line(bobber, box, Math.max(1, unit * 0.8), lineColor);
+          drawPulledBox(brush, box, unit, time);
+          sag = 4 * unit;
+          brush.ripple(landing, (time * 1.6) % 1, widest, 2 * unit);
+        }
+        break;
+      }
       case 'missed':
         if (phase.reason === 'snapped') {
           // The bobber went with the fish, leaving a loose end.
@@ -510,8 +559,13 @@ export class Renderer {
         if (phase.reason === 'snapped') effects.shake(0.85);
       }
       if (phase.kind === 'waiting' && phase.spot) {
-        const isGolden = phase.spot.kind === 'golden';
-        effects.popup(isGolden ? 'Golden water!' : 'Lily pads!', above(bobber), isGolden ? COLORS.trophy : COLORS.praise);
+        const { spot } = phase;
+        const words = isEvent(spot) ? EVENT_WORDS[spot.kind].hit : spot.kind === 'golden' ? 'Golden water!' : 'Lily pads!';
+        effects.popup(words, above(bobber), spot.kind === 'lily' ? COLORS.praise : COLORS.trophy);
+      }
+      if (phase.kind === 'box') {
+        effects.popup(EVENT_WORDS.box.hit, above(bobber), COLORS.trophy);
+        this.splashes.add(surface(bobber), 0.7, unit);
       }
       if (phase.kind === 'waiting') this.splashes.add(surface(bobber), 0.35, unit);
       if (phase.kind === 'bite') this.splashes.add(surface(bobber), 0.6, unit);

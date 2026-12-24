@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { World } from './world';
-import type { Bait, CaughtFish, Collection, FishSpecies, PlaceId, Rarity, Tackle, WaterEffect } from './types';
+import type { Bait, CaughtFish, Collection, FishSpecies, PlaceId, Rarity, Spot, Tackle, WaterEffect } from './types';
 
 /** Returns a number from 0 up to (not including) 1, like Math.random. */
 export type Random = () => number;
@@ -46,7 +46,7 @@ function pickSpecies(
 export const sizeOf = ({ species, weight }: CaughtFish): number =>
   Math.min(1, (weight - species.weightMin) / (species.weightMax - species.weightMin));
 
-/** Longer casts (`castDistance` nearer 1), luckier rods, lines and bait give better odds. `collection` decides which fish can be trophies. */
+/** Longer casts (`castDistance` nearer 1), luckier rods, lines and bait give better odds. `collection` decides which fish can be trophies. A school or a giant at `spot` decides the fish. */
 export function rollFish(
   castDistance: number,
   place: PlaceId,
@@ -56,12 +56,14 @@ export function rollFish(
   world: World,
   collection: Collection,
   random: Random,
+  spot: Spot | null = null,
 ): CaughtFish {
-  const species = pickSpecies(castDistance, place, rod.luck * line.luck * bait.luck * water.luck, bait.anyTime, world, random);
+  const luck = rod.luck * line.luck * bait.luck * water.luck;
+  const species = spot?.fish ?? pickSpecies(castDistance, place, luck, bait.anyTime, world, random);
   const entry = collection.get(species.id);
   const { firstChance, nextChance, weight: heavier } = CONFIG.trophy;
   const trophyChance = entry ? (entry.trophies > 0 ? nextChance : firstChance) * bait.trophy * water.trophy : 0;
-  const isTrophy = random() < trophyChance;
+  const isTrophy = spot?.kind === 'giant' || random() < trophyChance;
   const curve = lerp(CONFIG.weightCurve.near, CONFIG.weightCurve.far, castDistance);
   const size = random() ** (curve / (bait.size * line.size * water.size));
   const weight = isTrophy

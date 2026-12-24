@@ -14,6 +14,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
 - Day, night and rain. Some fish only bite at certain times.
+- Rare events: a school of fish, a coin box or a giant shadow in the water
 
 ## How to play
 
@@ -84,6 +85,18 @@ Coins you have spent still count as earned. In games from before the Journal, th
 | Kelong Laut | A fishing hut on stilts in the open sea, where you drop the line through the floor. The power bar sets how deep you go, and deeper fish are rarer and heavier. Monsoon rain brings heavier fish, but its gusts hide the colours of the bar. |
 
 Rain makes fish bite sooner, and use their special moves more often. Now and then, **golden water** shows up in any place: hit it for a much better chance of a rare or trophy fish.
+
+### Rare events
+
+After a catch, something special can turn up in the water. Stop the power bar inside the gold frame to hit it. It moves after each cast, and it does not stay long.
+
+| Event | What it does | Stays for |
+| --- | --- | --- |
+| School of fish | Only that kind of fish bites there, and almost at once. Often it is one you still need. | 3 casts |
+| Coin box | Hook it and pull it in for coins. Boxes in later places hold more. | 2 casts |
+| Giant shadow | A trophy fish, of a kind you have caught before | 2 casts |
+
+You only get one try at a giant once it bites. Fish from a school and giants do not use up your bait.
 
 ### Controls
 

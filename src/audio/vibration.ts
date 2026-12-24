@@ -60,6 +60,7 @@ export class Vibration {
   private playChange(phase: Readonly<Phase>): void {
     if (phase.kind === 'bite') this.buzz(BITE);
     if (phase.kind === 'reeling' && phase.fish.isTrophy) this.buzz(TROPHY);
+    if (phase.kind === 'box') this.buzz(BITE);
     // A common fish only buzzes once, with its card.
     if (phase.kind === 'caught' && landingOf(phase.caught) !== CONFIG.landings.common) this.buzz(LEAP);
     if (phase.kind === 'missed' && phase.reason === 'snapped') this.buzz(SNAPPED);

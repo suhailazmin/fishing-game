@@ -1,3 +1,4 @@
+import { CONFIG } from '../config';
 import type { Phase } from '../game/types';
 import type { Brush } from './brush';
 import { drawSprite } from './layer';
@@ -11,6 +12,8 @@ export interface Rod {
   middle: Point;
   tip: Point;
 }
+
+const isPullingBox = (phase: Readonly<Phase>) => phase.kind === 'box' && phase.elapsed < CONFIG.events.boxPull;
 
 /** Works out the rod's position. It leans back to cast, and bends under tension. */
 export function getRod(phase: Readonly<Phase>, { hand, rodLength }: Layout): Rod {
@@ -36,6 +39,12 @@ export function getRod(phase: Readonly<Phase>, { hand, rodLength }: Layout): Rod
       angle = 72;
       bend = 8 + phase.fight.tension * 62;
       break;
+    case 'box':
+      if (isPullingBox(phase)) {
+        angle = 72;
+        bend = 34;
+      }
+      break;
   }
   const at = (degrees: number, length: number): Point => ({
     x: hand.x + Math.cos((degrees * Math.PI) / 180) * length,
@@ -60,7 +69,7 @@ export function poseAngler(phase: Readonly<Phase>, layout: Layout): Pose {
   if (phase.kind === 'caught' && phase.elapsed < 1.5) {
     lift = Math.abs(Math.sin((phase.elapsed / 0.5) * Math.PI)) * 13 * u;
   }
-  return { layout: { ...layout, hand: { x: hand.x - lean, y: hand.y - lift } }, lift, reeling: phase.kind === 'reeling' && phase.reeling };
+  return { layout: { ...layout, hand: { x: hand.x - lean, y: hand.y - lift } }, lift, reeling: (phase.kind === 'reeling' && phase.reeling) || isPullingBox(phase) };
 }
 
 export function drawAngler(

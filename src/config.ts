@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -152,6 +152,9 @@ export const CONFIG = {
     lily: { luck: 1.3, wait: 0.5 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
     /** A rare find, in any place. */
     golden: { luck: 3, size: 1.5, trophy: 3, wait: 0.4 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
+    /** The rare events that bring fish. */
+    school: { wait: 0.2 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
+    giant: { wait: 0.7 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
     /** Fish bite sooner in rain, and make special moves sooner. */
     rainWait: 0.7,
     rainMoveGap: 0.75,
@@ -165,6 +168,27 @@ export const CONFIG = {
     stormSize: 1.4,
     /** Jeti Kampung's current. It adds this much tension and takes this many metres of line per second. */
     current: { tension: 0.1, line: 0.9, calm: [1.5, 3] as Range, run: [2.2, 3.8] as Range, turnSpeed: 1.5 },
+  },
+
+  /** Rare events. They only turn up after a catch, so casting and pulling back at once does not bring more of them. */
+  events: {
+    /** Chance after each catch, once the player has caught this many fish. */
+    chance: 0.1,
+    firstCatches: 3,
+    /** How common each one is next to the others, and how many casts it stays for. */
+    odds: { school: 4, box: 3, giant: 2 } satisfies Record<EventKind, number>,
+    casts: { school: 3, box: 2, giant: 2 } satisfies Record<EventKind, number>,
+    /** Fish the player still needs (a new kind for a school, a first trophy for a giant) come this many times more often. */
+    needed: 3,
+    /** Rarer fish do not swim in schools. */
+    schoolRarities: ['common', 'uncommon', 'rare'] as Rarity[],
+    /** Only fish that grow at least this heavy, in kilograms, cast a giant shadow. */
+    giantFrom: 3,
+    /** Coins in a box, before the bonus of the place. */
+    boxCoins: [20, 60] as Range,
+    /** Seconds to pull a box in, and from then until a press moves on. */
+    boxPull: 1.3,
+    boxRest: 0.7,
   },
 
   sound: {

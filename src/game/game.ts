@@ -9,7 +9,7 @@ import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
 import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
-import { isOnSpot, newSpot, waterEffect } from './waters';
+import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
@@ -19,7 +19,7 @@ export class Game {
   /** Finished goals waiting to be shown. */
   readonly notices: Notice[] = [];
   readonly world: World;
-  /** The patch of water worth aiming for now, if there is one. */
+  /** What is worth aiming for now, if there is anything. */
   spot: Spot | null;
 
   /** `onChange` runs when the collection or the progress changes, so the caller can save. */
@@ -48,6 +48,7 @@ export class Game {
     const phase = this.current;
     if (phase.kind === 'caught') return phase.elapsed >= phase.ready;
     if (phase.kind === 'missed') return phase.elapsed >= CONFIG.result.inputDelay;
+    if (phase.kind === 'box') return this.isBoxDone(phase);
     return phase.kind === 'idle';
   }
 
@@ -55,6 +56,7 @@ export class Game {
   get notice(): Notice | undefined {
     const phase = this.current;
     if (phase.kind === 'caught' && phase.elapsed < phase.ready) return undefined;
+    if (phase.kind === 'box' && !this.isBoxDone(phase)) return undefined;
     return this.notices[0];
   }
 
@@ -231,11 +233,35 @@ export class Game {
     this.onChange();
   }
 
+  /** What was in the water can stay for another cast. If not, something new may turn up. */
+  private changeSpot(hasCaught: boolean): void {
+    const { collection, progress, random, world } = this;
+    this.spot =
+      moveSpot(this.spot, random) ??
+      (hasCaught ? newEvent(progress.place, collection, world, random) : null) ??
+      newSpot(progress.place, random);
+  }
+
+  private isBoxDone({ elapsed }: Extract<Phase, { kind: 'box' }>): boolean {
+    return elapsed >= CONFIG.events.boxPull + CONFIG.events.boxRest;
+  }
+
+  /** The hook landed on a box of coins. */
+  private hookBox(distance: number): void {
+    const [min, max] = CONFIG.events.boxCoins;
+    const coins = Math.round((min + (max - min) * this.random()) * currentPlace(this.progress).coinBonus);
+    this.current = { kind: 'box', elapsed: 0, distance, coins };
+    this.spot = null;
+    this.changeSpot(false);
+    this.earn(coins);
+    this.finishChange();
+  }
+
   private miss(reason: MissReason): void {
     this.current = { kind: 'missed', elapsed: 0, reason };
     this.progress.streak = 0;
     breakRow(this.progress);
-    this.spot = newSpot(this.progress.place, this.random);
+    this.changeSpot(false);
     this.save();
   }
 
@@ -269,6 +295,9 @@ export class Game {
         break;
       case 'missed':
         if (phase.elapsed >= CONFIG.result.inputDelay) this.startCharging();
+        break;
+      case 'box':
+        if (this.isBoxDone(phase)) this.current = { kind: 'idle' };
         break;
       case 'menu':
         this.goBack();
@@ -327,7 +356,8 @@ export class Game {
           const spot = isOnSpot(this.spot, distance) ? this.spot : null;
           const { wait } = waterEffect(this.progress.place, distance, spot, this.world);
           const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait * this.tackle.line.wait;
-          this.current = { kind: 'waiting', timeLeft, distance, spot };
+          if (spot?.kind === 'box') this.hookBox(distance);
+          else this.current = { kind: 'waiting', timeLeft, distance, spot };
           if (phase.distance >= CONFIG.cast.greatPower) {
             this.progress.greatCasts += 1;
             this.payChallenges(countGreatCast(this.progress));
@@ -342,8 +372,11 @@ export class Game {
           const { collection, progress, tackle, world, random } = this;
           const place = currentPlace(progress).id;
           const water = waterEffect(place, phase.distance, phase.spot, world);
-          const fish = rollFish(phase.distance, place, tackle, currentBait(progress), water, world, collection, random);
-          useBait(progress);
+          const fish = rollFish(phase.distance, place, tackle, currentBait(progress), water, world, collection, random, phase.spot);
+          // These come whatever the bait is, so it is not used up.
+          if (!phase.spot?.fish) useBait(progress);
+          // The giant is on the hook now.
+          if (phase.spot?.kind === 'giant') this.spot = null;
           this.save();
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
           this.current = {
@@ -369,7 +402,7 @@ export class Game {
           this.earn(coins);
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
-          this.spot = newSpot(progress.place, this.random);
+          this.changeSpot(true);
           this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record, ready: readyTime(phase.fish) };
           // The time can change during a fight, so both the bite and the landing count.
           this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));
@@ -380,6 +413,7 @@ export class Game {
         break;
       }
       case 'caught':
+      case 'box':
         phase.elapsed += dt;
         break;
       case 'missed':

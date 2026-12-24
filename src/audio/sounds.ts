@@ -1,5 +1,7 @@
-import type { CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity } from '../game/types';
+import { CONFIG } from '../config';
+import type { CaughtFish, EventKind, Fight, FightMove, MissReason, Notice, Phase, Rarity, Spot } from '../game/types';
 import { landingMoment, landingOf } from '../game/landing';
+import { isEvent } from '../game/waters';
 import type { Synth } from './synth';
 
 /** Notes of a cheerful scale, in hertz. Rarer fish play more of them. */
@@ -23,6 +25,13 @@ const MOVE_NOTES: Record<FightMove, [number, number]> = {
   roll: [620, 470],
 };
 
+/** A short tune when a rare event starts: quick for a school, bright for a box, deep and slow for a giant. */
+const EVENT_TUNES: Record<EventKind, { notes: number[]; gap: number; length: number }> = {
+  school: { notes: [784, 988, 784, 1175], gap: 0.09, length: 0.14 },
+  box: { notes: [1047, 1319, 1568, 2093], gap: 0.12, length: 0.3 },
+  giant: { notes: [98, 104, 78], gap: 0.45, length: 0.7 },
+};
+
 /** Watches the game and plays matching sounds. Never changes the game. */
 export class Sounds {
   private lastKind: Phase['kind'] = 'idle';
@@ -33,18 +42,38 @@ export class Sounds {
   private nextClick = 0;
   private nextCreak = 0;
   private lastNotice: Notice | undefined;
+  private lastCasts = 0;
 
   constructor(private readonly synth: Synth) {}
 
-  update(phase: Readonly<Phase>, notice: Notice | undefined, time: number): void {
+  update(phase: Readonly<Phase>, notice: Notice | undefined, spot: Spot | null, time: number): void {
+    // Waits until the last catch is out of the way, like the words on screen.
+    if (phase.kind !== 'caught' && phase.kind !== 'box') this.watchEvent(spot);
     if (notice && notice !== this.lastNotice) this.coins(0.5);
     this.lastNotice = notice;
     if (phase.kind !== this.lastKind) this.playChange(phase);
     this.lastKind = phase.kind;
     if (phase.kind === 'caught') this.playLanding(phase);
-    this.lastElapsed = phase.kind === 'caught' ? phase.elapsed : 0;
+    const { boxPull } = CONFIG.events;
+    if (phase.kind === 'box' && this.lastElapsed < boxPull && phase.elapsed >= boxPull) {
+      this.coins();
+      this.coins(0.25);
+    }
+    this.lastElapsed = phase.kind === 'caught' || phase.kind === 'box' ? phase.elapsed : 0;
     if (phase.kind === 'charging') this.playCharging(phase.power);
     if (phase.kind === 'reeling') this.playFight(phase, time);
+  }
+
+  private watchEvent(spot: Spot | null): void {
+    const casts = isEvent(spot) ? spot.casts : 0;
+    // More casts left than before means that this is a new one.
+    if (isEvent(spot) && casts > this.lastCasts) {
+      const { notes, gap, length } = EVENT_TUNES[spot.kind];
+      notes.forEach((note, i) => {
+        this.synth.tone({ from: note, length, volume: note < 200 ? 0.4 : 0.16, shape: 'triangle', delay: i * gap });
+      });
+    }
+    this.lastCasts = casts;
   }
 
   /** Clinking coins, for buying something or finishing a goal. */
@@ -83,6 +112,10 @@ export class Sounds {
         this.splash(0.7);
         synth.tone({ from: 190, to: 70, length: 0.22, volume: 0.6 });
         if (phase.fish.isTrophy) this.playTrophyHooked();
+        break;
+      case 'box':
+        this.splash(0.6);
+        synth.tone({ from: 240, to: 120, length: 0.12, volume: 0.4 });
         break;
       case 'caught':
         this.playLeap(phase.caught);
