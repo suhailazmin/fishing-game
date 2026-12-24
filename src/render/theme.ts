@@ -44,6 +44,7 @@ export const COLORS = {
   feather: '#4d8f9c',
   corkDark: '#a97c4d',
   line: '#ffffff',
+  aim: 'rgba(255, 240, 170, 0.45)',
   bobber: '#e2654f',
   text: '#28434d',
   textLight: '#ffffff',

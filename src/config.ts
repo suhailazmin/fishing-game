@@ -110,6 +110,12 @@ export const CONFIG = {
     jump: { time: 0.9, pull: -0.95 },
     dive: { time: 2.2, pull: 0.1 },
     rally: { time: 1.2, pull: 0.2 },
+    /** Stuck in a rock: the line does not move. Its time only runs while the line is at least this tight. */
+    hide: { time: 1, pull: 0.1, tension: 0.5 },
+    /** Blown up like a ball: reeling does nothing. Let go, and it floats up by this many metres per second while the line loosens this much slower. */
+    puff: { time: 2, pull: 0.1, float: 2.2, fall: 0.4 },
+    /** The marker swings this far to each side, this many seconds for each swing. `middle` is where to be when it starts. */
+    roll: { time: 2.8, pull: 0.1, swing: 0.28, every: 1.4, middle: [0.41, 0.59] as Range },
     /** During a dive the green zone ends here, and moves this far per second. */
     diveLimit: 0.6,
     limitSpeed: 0.5,
@@ -126,14 +132,14 @@ export const CONFIG = {
     nextChance: 0.05,
     /** Times the normal heaviest weight. */
     weight: [1.25, 1.6] as Range,
-    /** Added to its steady pull. Species with special moves are hard already, so they get less. */
+    /** Added to its steady pull. Species with special moves are hard already, so they get less, apart from common ones. */
     extraPull: 0.08,
     extraPullWithMoves: 0.02,
     /** Its pull can never get stronger than this, so letting go always helps. */
     maxPull: 0.6,
     /** Takes this many times longer to tire. */
     stamina: 1.5,
-    /** Special moves for trophies of a species that has none. */
+    /** Extra special moves for trophies of a species that has none, and of common ones. */
     moves: ['dash', 'rally'] as FightMove[],
     /** Sells for this many times the heaviest normal fish. */
     coins: 2,
@@ -407,7 +413,7 @@ export const CONFIG = {
       id: 'keli', name: 'Keli', place: 'lake', rarity: 'uncommon', weightMin: 0.3, weightMax: 2.5,
       story: 'A walking catfish. On wet nights it can wriggle over land from one pond to the next.',
       bites: ['evening', 'night', 'rain'],
-      moves: ['rally'],
+      moves: ['roll'],
       // Rolls and wriggles without stopping.
       fight: { steadyPull: 0.1, burstPull: [0.22, 0.34], burstTime: [0.6, 1.2], calmTime: [0.5, 1.1], tireTime: 15 },
     },
@@ -431,7 +437,7 @@ export const CONFIG = {
       id: 'eel', name: 'Tilan', place: 'lake', rarity: 'rare', weightMin: 0.3, weightMax: 6,
       story: 'It looks like an eel, but it is not a true one. A row of small spines runs along its back.',
       bites: ['night'],
-      moves: ['dive', 'rally'],
+      moves: ['roll', 'rally'],
       // Twists and pulls without a break.
       fight: { steadyPull: 0.16, burstPull: [0.26, 0.4], burstTime: [0.6, 1.2], calmTime: [0.4, 1], tireTime: 24 },
     },
@@ -522,7 +528,7 @@ export const CONFIG = {
     {
       id: 'parrotfish', name: 'Jenahak', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 9,
       story: 'The golden snapper. Young ones grow up among mangrove roots, then move out to deeper water.',
-      moves: ['rally'],
+      moves: ['hide'],
       // Stubborn, steady pulling.
       fight: { steadyPull: 0.16, burstPull: [0.16, 0.26], burstTime: [0.8, 1.6], calmTime: [0.8, 1.6], tireTime: 17 },
     },
@@ -639,6 +645,7 @@ export const CONFIG = {
       id: 'cod', name: 'Kerapu', place: 'ice', rarity: 'common', weightMin: 1, weightMax: 12,
       story: 'A grouper. It opens its huge mouth so fast that small fish are sucked in whole.',
       // Slow and heavy.
+      moves: ['hide'],
       fight: { steadyPull: 0.16, burstPull: [0.06, 0.14], burstTime: [1, 2], calmTime: [1, 2], tireTime: 16 },
     },
     {
@@ -663,6 +670,7 @@ export const CONFIG = {
       id: 'buntal', name: 'Buntal', place: 'ice', rarity: 'common', weightMin: 0.3, weightMax: 3,
       story: 'A pufferfish. It gulps water to blow itself up when it is scared. Its poison can kill, so never eat one.',
       // Blows itself up like a ball.
+      moves: ['puff'],
       fight: { steadyPull: 0.17, burstPull: [0.04, 0.12], burstTime: [0.8, 1.6], calmTime: [1, 2], tireTime: 13 },
     },
     {
@@ -739,7 +747,7 @@ export const CONFIG = {
       id: 'kerapu-tikus', name: 'Kerapu Tikus', place: 'ice', rarity: 'rare', weightMin: 1, weightMax: 7,
       story: 'Its name means mouse grouper, for its small, pointed face. It is one of the most expensive reef fish.',
       bites: ['day', 'rain'],
-      moves: ['dive'],
+      moves: ['hide'],
       // Hides in every hole.
       fight: { steadyPull: 0.16, burstPull: [0.32, 0.46], burstTime: [0.6, 1.2], calmTime: [0.7, 1.5], tireTime: 25 },
     },
@@ -755,7 +763,7 @@ export const CONFIG = {
       id: 'kertang', name: 'Kertang', place: 'ice', rarity: 'epic', weightMin: 40, weightMax: 250,
       story: 'The giant grouper, one of the biggest fish on the reef. It can grow longer than a tall person.',
       bites: ['evening', 'night'],
-      moves: ['dive', 'rally'],
+      moves: ['hide', 'rally'],
       // Like pulling up the sea bed.
       fight: { steadyPull: 0.25, burstPull: [0.18, 0.32], burstTime: [1.4, 2.6], calmTime: [0.8, 1.7], tireTime: 42 },
     },
@@ -763,7 +771,7 @@ export const CONFIG = {
       id: 'greenland-shark', name: 'Jerung Harimau', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
       story: 'The tiger shark. It eats almost anything. Its stripes fade as it gets older.',
       bites: ['night', 'rain'],
-      moves: ['rally', 'dive'],
+      moves: ['rally', 'roll'],
       // Slow, but terribly strong.
       fight: { steadyPull: 0.26, burstPull: [0.24, 0.4], burstTime: [1.4, 2.8], calmTime: [0.6, 1.4], tireTime: 48 },
     },

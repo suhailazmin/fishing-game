@@ -17,8 +17,9 @@ export interface FightStyle {
 /**
  * A special move, with a warning first. Each needs its own answer:
  * dash: let go. jump: reel in. dive: keep the line looser. rally: keep going, it takes back some line.
+ * hide: keep the line tight to pull it out. puff: let go, and it floats up. roll: stay in the middle.
  */
-export type FightMove = 'dash' | 'jump' | 'dive' | 'rally';
+export type FightMove = 'dash' | 'jump' | 'dive' | 'rally' | 'hide' | 'puff' | 'roll';
 
 export type PlaceId = 'lake' | 'reef' | 'ice';
 
@@ -220,7 +221,7 @@ export interface FishSpecies {
   /** Bites only at any of these times. Leave out for a fish that always bites. */
   bites?: BiteTime[];
   fight: FightStyle;
-  /** Special moves it uses in a fight. Easy fish have none. */
+  /** Special moves it uses in a fight. Most easy fish have none. */
   moves?: FightMove[];
 }
 

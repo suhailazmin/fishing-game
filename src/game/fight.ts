@@ -74,7 +74,8 @@ function updateMove(fight: Fight, options: FightMove[], dt: number, random: Rand
     if (move.warning <= 0 && move.kind === 'rally') fight.tired = Math.max(0, fight.tired - moves.rallyRest);
     return;
   }
-  move.timeLeft -= dt;
+  // Only a tight line pulls a fish out of its hiding place.
+  if (move.kind !== 'hide' || fight.tension >= moves.hide.tension) move.timeLeft -= dt;
   if (move.timeLeft > 0) return;
   fight.move = null;
   fight.nextMove = pick(moves.gap, random) * fight.moveGap;
@@ -96,6 +97,10 @@ function updateCurrent(fight: Fight, dt: number, random: Random): void {
 /** The move the fish is making right now, once the warning is over. */
 export const activeMove = ({ move }: Fight): FightMove | null => (move && move.warning <= 0 ? move.kind : null);
 
+/** How far the move has come, from 0 to 1. 0 during the warning. */
+export const moveProgress = ({ move }: Fight): number =>
+  move && move.warning <= 0 ? 1 - move.timeLeft / CONFIG.moves[move.kind].time : 0;
+
 /** Moves the fight forward and says how it stands. `reeling` is true while the player holds. */
 export function updateFight(
   fight: Fight,
@@ -113,7 +118,10 @@ export function updateFight(
   fight.sincePress += dt;
   fight.sinceYank += dt;
 
-  updateMove(fight, species.moves ?? (isTrophy ? trophy.moves : []), dt, random);
+  // Common fish are easy even with a move of their own, so their trophies get the extra moves and strength too.
+  const isEasy = !species.moves || species.rarity === 'common';
+  const own = species.moves ?? [];
+  updateMove(fight, isTrophy && isEasy ? [...own, ...trophy.moves] : own, dt, random);
   updateCurrent(fight, dt, random);
   const move = activeMove(fight);
 
@@ -130,7 +138,7 @@ export function updateFight(
   const tireTime = style.tireTime * (isTrophy ? trophy.stamina : 1);
   fight.tired = Math.min(1, fight.tired + dt / tireTime);
   const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + sizeOf(fish) * reel.heavyBonus) * rod.pull;
-  const trophyPull = species.moves ? trophy.extraPullWithMoves : trophy.extraPull;
+  const trophyPull = isEasy ? trophy.extraPull : trophy.extraPullWithMoves;
   const steadyPull = style.steadyPull + (isTrophy ? trophyPull : 0);
   const extraPull = move ? moves[move].pull : fight.bursting ? fight.burstStrength : 0;
   const fishPull = (steadyPull + extraPull) * strength;
@@ -140,11 +148,20 @@ export function updateFight(
   const pullStep = (move ? moves.ramp : reel.pullRamp) * dt;
   fight.pull += clamp(targetPull - fight.pull, -pullStep, pullStep);
 
-  const tensionChange = (reeling ? reel.tensionRise * gear.rise : -reel.tensionFall * gear.fall) + fight.pull + fight.current * current.tension;
+  const fall = reel.tensionFall * gear.fall * (move === 'puff' ? moves.puff.fall : 1);
+  let tensionChange = (reeling ? reel.tensionRise * gear.rise : -fall) + fight.pull + fight.current * current.tension;
+  if (move === 'roll') {
+    // Swings the marker evenly to both sides, so it ends where it would have been.
+    const { swing, every, time } = moves.roll;
+    const turn = (Math.PI * 2) / every;
+    tensionChange += swing * turn * Math.cos(turn * time * moveProgress(fight));
+  }
   fight.tension = clamp(fight.tension + tensionChange * dt, 0, 1);
 
   const run = fight.pull * reel.runSpeed + fight.current * current.line + (move === 'rally' ? moves.rallyRun : 0);
-  const lineChange = run - (reeling ? reel.reelSpeed * rod.speed * gear.speed : 0);
+  let lineChange = run - (reeling ? reel.reelSpeed * rod.speed * gear.speed : 0);
+  if (move === 'hide') lineChange = 0;
+  if (move === 'puff') lineChange = reeling ? 0 : -moves.puff.float;
   fight.line = clamp(fight.line + lineChange * dt, 0, fight.startLine);
 
   const limit = move === 'dive' ? moves.diveLimit : reel.tightLimit;

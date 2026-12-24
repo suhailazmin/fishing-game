@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
+import { moveProgress } from '../game/fight';
 import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
@@ -30,6 +31,9 @@ const MOVE_MESSAGES: Record<FightMove, string> = {
   jump: "It's jumping! Reel in",
   dive: "It's diving! Go easy",
   rally: "It's not done yet!",
+  hide: "It's hiding! Pull it out",
+  puff: "It's puffed up! Let go",
+  roll: "Rolling! Stay in the middle",
 };
 
 function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; urgent?: boolean } {
@@ -64,8 +68,13 @@ export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId,
   if (!message) return;
   if (urgent) {
     // A light panel keeps the warning readable over the sky and clouds.
-    brush.rounded(width / 2 - 145 * unit, 12 * unit, 290 * unit, 44 * unit, 14 * unit);
-    brush.text(message, width / 2, 35 * unit, 27 * unit, COLORS.alert, 800);
+    // Long ones make the panel wider, and shrink if the screen is too narrow.
+    const edge = 14 * unit;
+    const full = brush.measure(message, 27 * unit, 800);
+    const textWidth = Math.min(full, width - 24 * unit - edge * 2);
+    const panel = Math.max(290 * unit, textWidth + edge * 2);
+    brush.rounded((width - panel) / 2, 12 * unit, panel, 44 * unit, 14 * unit);
+    brush.text(message, width / 2, 35 * unit, (27 * unit * textWidth) / full, COLORS.alert, 800);
   } else {
     const textWidth = brush.measure(message, 18 * unit, 600);
     const pill = textWidth + 36 * unit;
@@ -353,6 +362,17 @@ export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { w
   brush.rect(x + tightX, y, barWidth - tightX, barHeight, COLORS.tensionTight);
 
   if (downpour > 0) brush.rect(x, y, barWidth, barHeight, `rgba(196, 212, 222, ${downpour})`);
+
+  // Some moves have a part of the bar to aim for. It fills up as a hiding fish comes loose.
+  const { hide, roll } = CONFIG.moves;
+  const aim = fight.move?.kind === 'hide' ? [hide.tension, tightLimit] : fight.move?.kind === 'roll' ? roll.middle : null;
+  if (aim) {
+    const [from, to] = aim as [number, number];
+    const box = { x: x + barWidth * from, width: barWidth * (to - from) };
+    brush.rect(box.x, y, box.width, barHeight, COLORS.aim);
+    if (fight.move?.kind === 'hide') brush.rect(box.x, y, box.width * moveProgress(fight), barHeight, COLORS.coinLight);
+    for (const edge of [box.x, box.x + box.width]) brush.rect(edge - 1.5 * unit, y, 3 * unit, barHeight, COLORS.coinLight);
+  }
 
   const markerX = x + barWidth * fight.tension;
   brush.rounded(markerX - 5 * unit, y - 9 * unit, 10 * unit, barHeight + 18 * unit, 4 * unit);

@@ -30,6 +30,11 @@ Many fish have special moves. A message warns you just before each one:
 | Jump | Reel in, because the line goes slack |
 | Dive | Go easy. The green part gets smaller |
 | Rally | Keep going. The fish gets some strength and line back |
+| Hide | The fish is stuck in a rock and the line stops. Keep the marker in the gold part to pull it out |
+| Puff up | Let go. The fish floats up to you by itself, and reeling only tightens the line |
+| Roll | Get the marker into the gold part before it starts, because it swings to both sides |
+
+Kerapu, Kerapu Tikus, Kertang and Jenahak hide, only Buntal puffs up, and Keli, Tilan and Jerung Harimau roll.
 
 The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
 

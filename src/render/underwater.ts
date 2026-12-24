@@ -162,6 +162,26 @@ function paintLakeBed(brush: Brush, layout: Layout, light: Daylight): void {
   }
 }
 
+/** A tall rock that stands up from the bed, for a fish to hide in. `x` and `top` are its peak. */
+export function drawHideout(brush: Brush, x: number, top: number, bottom: number, size: number, light: Daylight): void {
+  const tall = bottom - top;
+  const wide = size + tall * 0.16;
+  const at = (across: number, down: number): [number, number] => [x + across * wide, top + down * tall];
+  const rock = mix(light.rock, light.waterDeep, 0.2);
+  const dark = css(mix(rock, light.waterDeep, 0.35));
+  brush.polygon([at(-0.8, 1), at(-0.62, 0.7), at(-0.58, 0.42), at(-0.36, 0.2), at(-0.3, 0.05), at(-0.04, 0), at(0.22, 0.03), at(0.36, 0.17), at(0.44, 0.4), at(0.68, 0.62), at(0.85, 1)], css(rock));
+  brush.polygon([at(-0.3, 0.05), at(-0.04, 0), at(0.06, 0.12), at(-0.14, 0.24), at(-0.36, 0.2)], css(mix(rock, light.light, 0.22)));
+  brush.polygon([at(-0.36, 0.2), at(-0.14, 0.24), at(-0.2, 0.5), at(-0.4, 0.66), at(-0.62, 0.7), at(-0.58, 0.42)], css(mix(rock, light.light, 0.1)));
+  brush.polygon([at(0.22, 0.03), at(0.36, 0.17), at(0.44, 0.4), at(0.22, 0.46), at(0.06, 0.12)], dark);
+  brush.polygon([at(0.22, 0.46), at(0.44, 0.4), at(0.68, 0.62), at(0.85, 1), at(0.3, 1)], dark);
+  // Weed on the ledges.
+  const weed = css(mix(light.weed, light.waterDeep, 0.2));
+  for (const [across, down] of [[-0.3, 0.05], [-0.55, 0.42], [0.28, 0.17], [0.42, 0.46], [-0.5, 0.68]] as const) {
+    const [px, py] = at(across, down);
+    brush.ellipse(px, py, size * 0.16, size * 0.08, weed);
+  }
+}
+
 function drawBoulder(brush: Brush, x: number, y: number, size: number, seed: number, light: Daylight): void {
   const rock = mix(light.rock, light.waterDeep, 0.25);
   const corners: [number, number][] = Array.from({ length: 9 }, (_, i) => {

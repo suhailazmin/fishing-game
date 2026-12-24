@@ -49,6 +49,10 @@ export interface FishDrawing {
   swish?: number;
   /** Where the nose points, in radians. 0 is right, and the fish is never upside down. */
   heading?: number;
+  /** Turning over along its own length, in radians. */
+  roll?: number;
+  /** How far it has blown itself up into a ball, from 0 to 1. */
+  puff?: number;
 }
 
 /** A look with its outline worked out, so that happens only once for each fish. */
@@ -188,12 +192,16 @@ export function drawFish(brush: Brush, id: string, drawing: FishDrawing): void {
   const shape = shapeOf(id);
   if (!eel && !ray && !shape) return;
   const { ctx } = brush;
-  const { x, y, length, silhouette, reveal = 0, swish = 0, heading = 0 } = drawing;
+  const { x, y, length, silhouette, reveal = 0, swish = 0, heading = 0, roll = 0, puff = 0 } = drawing;
 
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
-  ctx.scale(length, Math.cos(heading) < 0 ? -length : length);
+  const upright = Math.cos(heading) < 0 ? -length : length;
+  // Never quite flat, or it would vanish halfway through a turn.
+  const turned = Math.cos(roll);
+  ctx.scale(length, upright * (Math.abs(turned) < 0.35 ? 0.35 * (Math.sign(turned) || 1) : turned) * (1 + puff * 0.7));
+  if (silhouette && puff > 0) drawPrickles(brush, puff, silhouette);
   if (silhouette && ray) {
     drawRayTail(brush, swish, silhouette);
     ctx.fillStyle = silhouette;
@@ -216,6 +224,18 @@ export function drawFish(brush: Brush, id: string, drawing: FishDrawing): void {
     });
   }
   ctx.restore();
+}
+
+/** The round, prickly body of a fish that has blown itself up. */
+function drawPrickles(brush: Brush, puff: number, color: string): void {
+  // The fish is drawn taller while puffed up, so an ellipse this flat comes out round.
+  const [wide, tall] = [0.35, 0.21];
+  brush.ellipse(0.12, 0, wide * puff, tall * puff, color);
+  for (let i = 0; i < 18; i++) {
+    const angle = (i / 18) * Math.PI * 2;
+    const at = (reach: number) => ({ x: 0.12 + Math.cos(angle) * wide * reach, y: Math.sin(angle) * tall * reach });
+    brush.line(at(puff * 0.9), at(puff * 1.22), 0.016, color);
+  }
 }
 
 function paintSilhouette(brush: Brush, { look, path, fins }: Shape, swish: number, color: string): void {

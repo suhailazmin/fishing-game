@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import type { CaughtFish, Collection, MissReason, Notice, Phase, PlaceId, Progress, Screen, SoundMode, Spot, Weather } from '../game/types';
 import type { World } from '../game/world';
-import { activeMove } from '../game/fight';
+import { activeMove, moveProgress } from '../game/fight';
 import { landingMoment, landingOf } from '../game/landing';
 import { baitLeft } from '../game/progress';
 import { drawAngler, getRod, poseAngler } from './angler';
@@ -33,7 +33,7 @@ import { drawBackground } from './scene';
 import { readScreen } from './screen';
 import { Splashes } from './splashes';
 import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
-import { drawSurface, drawUnderwater } from './underwater';
+import { drawHideout, drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
 
@@ -41,6 +41,8 @@ import { drawRain, drawWorldSign } from './weather';
 const MAX_PIXEL_RATIO = 2;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Moves `value` closer to `goal`, by `step` at most. */
+const towards = (value: number, goal: number, step: number) => value + Math.max(-step, Math.min(step, goal - value));
 
 type CaughtPhase = Extract<Phase, { kind: 'caught' }>;
 
@@ -82,6 +84,9 @@ export class Renderer {
   private lastBait = '';
   /** Where the spot is drawn. It drifts to its new place after each cast. */
   private spotAt = 0.5;
+  /** How far a hiding fish's rock is up, and how far a fish is puffed up, from 0 to 1. */
+  private hideout = 0;
+  private puff = 0;
   /** The colour of the line in use. */
   private lineColor: string = COLORS.line;
   private lastProgress: Progress | null = null;
@@ -138,6 +143,11 @@ export class Renderer {
     drawDock(brush, layout, light);
     drawAngler(brush, pose.layout, rod, time, pose, progress.rod, progress.reel);
     drawSurface(brush, layout, light, time);
+    // The rock comes up during the warning, so the fish has somewhere to go.
+    const moveKind = phase.kind === 'reeling' ? phase.fight.move?.kind : undefined;
+    const isPuffed = phase.kind === 'reeling' && activeMove(phase.fight) === 'puff';
+    this.hideout = phase.kind === 'reeling' ? towards(this.hideout, moveKind === 'hide' ? 1 : 0, dt * 2.2) : 0;
+    this.puff = phase.kind === 'reeling' ? towards(this.puff, isPuffed ? 1 : 0, dt * 4) : 0;
     if (game.spot) this.spotAt += (game.spot.at - this.spotAt) * Math.min(1, dt * 7);
     drawWaters(brush, progress.place, game.spot, this.spotAt, layout, light, time);
     if (phase.kind === 'reeling') drawCurrent(brush, phase.fight, layout, time);
@@ -381,8 +391,12 @@ export class Renderer {
             ? 14 * unit + deep * (1 - near) + (pull * 14 + dive * 22) * unit
             : deep * (0.85 - near * 0.5 + pull * 0.5 + dive * 0.7)),
         };
-        const heading = (-122 + Math.sin(time * 4) * 7 - pull * 25 + dive * 45) * (Math.PI / 180);
-        brush.line(bobber, mouth, Math.max(1, unit * 0.8), lineColor);
+        // A puffed up fish floats towards the surface, flat like a ball.
+        mouth.y = lerp(mouth.y, waterY + 34 * unit, this.puff * 0.75);
+        const heading = (-122 + Math.sin(time * 4) * 7 - pull * 25 + dive * 45 - this.puff * 45) * (Math.PI / 180);
+        const roll = move === 'roll' ? moveProgress(fight) * Math.PI * 6 : 0;
+        if (move === 'roll') this.drawTwist(bobber, mouth, roll, lineColor);
+        else brush.line(bobber, mouth, Math.max(1, unit * 0.8), lineColor);
         drawFish(brush, fish.species.id, {
           x: mouth.x - (Math.cos(heading) * length) / 2,
           y: mouth.y - (Math.sin(heading) * length) / 2,
@@ -391,7 +405,15 @@ export class Renderer {
           reveal: 0.25,
           swish: Math.sin(time * (6 + pull * 30)),
           heading,
+          roll,
+          puff: this.puff,
         });
+        if (this.hideout > 0) {
+          // In front of the fish, so only its head looks out.
+          const rise = 1 - (1 - this.hideout) ** 2;
+          const top = mouth.y + length * 0.34;
+          drawHideout(brush, mouth.x + length * 0.42, lerp(layout.height, top, rise), layout.height, length * 0.8, light);
+        }
         break;
       }
       case 'missed':
@@ -435,6 +457,21 @@ export class Renderer {
     const via = { x: (rodTip.x + mouth.x) / 2, y: (rodTip.y + mouth.y) / 2 + 12 * unit };
     brush.curve(rodTip, via, mouth, Math.max(1, unit), this.lineColor);
     return from;
+  }
+
+  /** The line to a rolling fish, twisted like a rope. */
+  private drawTwist(from: Point, to: Point, turn: number, color: string): void {
+    const { ctx } = this.brush;
+    const { unit } = this;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, unit * 0.8);
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const wave = Math.sin(t * 22 + turn) * Math.sin(t * Math.PI) * 4 * unit;
+      ctx.lineTo(lerp(from.x, to.x, t) + wave, lerp(from.y, to.y, t));
+    }
+    ctx.stroke();
   }
 
   /** The line below the bobber, with a hook and the bait. */

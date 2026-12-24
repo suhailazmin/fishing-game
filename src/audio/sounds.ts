@@ -12,12 +12,15 @@ const FANFARE_NOTES: Record<Rarity, number> = {
   legendary: 7,
 };
 
-/** Two quick notes that warn of each special move: up for a jump, down for a dive. */
+/** Two quick notes that warn of each special move: up for a jump, down for a dive or a hiding place. */
 const MOVE_NOTES: Record<FightMove, [number, number]> = {
   dash: [740, 740],
   jump: [520, 1040],
   dive: [520, 260],
   rally: [390, 520],
+  hide: [440, 220],
+  puff: [330, 990],
+  roll: [620, 470],
 };
 
 /** Watches the game and plays matching sounds. Never changes the game. */
