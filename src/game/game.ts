@@ -7,7 +7,7 @@ import { activeGoals, goalProgress } from './goals';
 import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
-import { sheetCount } from './journal';
+import { fishOf, sheetCount } from './journal';
 import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
 import { isOnSpot, newSpot, waterEffect } from './waters';
 import { World } from './world';
@@ -60,7 +60,7 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, shopPage: 'rods' };
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods' };
     refreshDaily(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
@@ -82,15 +82,39 @@ export class Game {
     if (this.current.kind === 'menu') this.current = { kind: 'idle' };
   }
 
+  /** Goes from a fish's story back to all the fish, and from there back to the game. */
+  goBack(): void {
+    if (this.current.kind === 'menu' && this.current.journalFish) this.current.journalFish = null;
+    else this.closeMenu();
+  }
+
+  /** Shows one fish large, with its story. */
+  showFish(id: string): void {
+    if (this.current.kind === 'menu') this.current.journalFish = id;
+  }
+
   showJournalPage(page: JournalPage): void {
     if (this.current.kind !== 'menu') return;
     this.current.journalPage = page;
     this.current.journalSheet = 0;
+    this.current.journalFish = null;
   }
 
-  /** Turns to the next sheet of fish, and from the last one back to the first. Returns false if there is only one. */
-  nextJournalSheet(): boolean {
+  /**
+   * Turns to the next fish if one is shown large, and otherwise to the next sheet.
+   * Goes from the last one back to the first. Returns false if there is only one.
+   */
+  nextInJournal(): boolean {
     if (this.current.kind !== 'menu') return false;
+    const { journalFish } = this.current;
+    if (journalFish) {
+      const fish = fishOf(this.current.journalPage);
+      const next = (fish.findIndex(({ id }) => id === journalFish) + 1) % fish.length;
+      this.current.journalFish = fish[next]?.id ?? null;
+      // Going back then shows the sheet that this fish is on.
+      this.current.journalSheet = Math.floor(next / CONFIG.journalSheet);
+      return true;
+    }
     const sheets = sheetCount(this.current.journalPage);
     this.current.journalSheet = (this.current.journalSheet + 1) % sheets;
     return sheets > 1;
@@ -229,7 +253,7 @@ export class Game {
         if (phase.elapsed >= CONFIG.result.inputDelay) this.startCharging();
         break;
       case 'menu':
-        this.closeMenu();
+        this.goBack();
         break;
       case 'charging':
       case 'casting':

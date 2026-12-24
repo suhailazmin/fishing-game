@@ -39,7 +39,7 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 
 ### Journal
 
-The Journal has the fish of each place, also the ones you still have to find. Each place has two pages: press **Page 1/2** to turn over. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
+The Journal has the fish of each place, also the ones you still have to find. Each place has two pages: press **Page 1/2** to turn over. Press a fish to see it large. Once you have caught it, you can read its story there too. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
 
 | Record | Bronze | Silver | Gold |
 | --- | --- | --- | --- |

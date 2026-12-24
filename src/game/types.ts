@@ -169,6 +169,8 @@ export type BiteTime = DayPart | 'rain';
 export interface FishSpecies {
   id: string;
   name: string;
+  /** A true fact or two, for the journal. The player reads it after catching one. */
+  story: string;
   place: PlaceId;
   rarity: Rarity;
   weightMin: number;
@@ -280,6 +282,6 @@ export type Phase =
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
-  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. `journalSheet` counts from 0, as a place has more fish than fit at once. */
-  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; shopPage: ShopPage }
+  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

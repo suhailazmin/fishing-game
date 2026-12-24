@@ -41,7 +41,7 @@ Players' progress is in `localStorage` and in save codes they have copied.
 
 ## Adding a fish
 
-- Add it to `CONFIG.fish` in `config.ts`.
+- Add it to `CONFIG.fish` in `config.ts`, with a `story` of one or two short, true sentences.
 - Add its look to the looks file of its place (`render/lakeLooks.ts`, `reefLooks.ts` or `iceLooks.ts`), under the same id. (Eels and rays go in `EELS` or `RAYS` in `render/fishArt.ts`.) The type check will not catch a missing entry, and the fish is simply not drawn.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
 - Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.

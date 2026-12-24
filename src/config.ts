@@ -317,36 +317,43 @@ export const CONFIG = {
   fish: [
     {
       id: 'sardine', name: 'Seluang', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 0.2,
+      story: 'Small river fish that swim in big, shining groups. Many people love them fried until crispy.',
       // Barely pulls.
       fight: { steadyPull: 0, burstPull: [0.05, 0.15], burstTime: [0.4, 0.8], calmTime: [1, 2], tireTime: 6 },
     },
     {
       id: 'perch', name: 'Lampam', place: 'lake', rarity: 'common', weightMin: 0.2, weightMax: 1.5,
+      story: 'It eats leaves and fruit that fall into the river. Young ones are often kept in aquariums.',
       // Small, quick tugs.
       fight: { steadyPull: 0, burstPull: [0.2, 0.35], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 9 },
     },
     {
       id: 'bluegill', name: 'Puyu', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 1,
+      story: 'It can breathe air. When its pond dries up, it crawls over wet land to find a new one.',
       // Small, but never stops tugging.
       fight: { steadyPull: 0.03, burstPull: [0.18, 0.32], burstTime: [0.3, 0.5], calmTime: [0.5, 1], tireTime: 9 },
     },
     {
       id: 'carp', name: 'Kalui', place: 'lake', rarity: 'common', weightMin: 1, weightMax: 10,
+      story: 'The giant gourami. It breathes air at the surface, builds a nest from plants and guards its eggs.',
       // Slow, steady pull.
       fight: { steadyPull: 0.14, burstPull: [0.04, 0.1], burstTime: [1, 2], calmTime: [1, 2], tireTime: 14 },
     },
     {
       id: 'sepat', name: 'Sepat Siam', place: 'lake', rarity: 'common', weightMin: 0.05, weightMax: 0.5,
+      story: 'It breathes air, so it can live in shallow rice fields. It is often salted and dried in the sun.',
       // Shy little pulls.
       fight: { steadyPull: 0.02, burstPull: [0.08, 0.18], burstTime: [0.4, 0.8], calmTime: [0.9, 1.7], tireTime: 7 },
     },
     {
       id: 'tilapia', name: 'Tilapia', place: 'lake', rarity: 'common', weightMin: 0.3, weightMax: 3,
+      story: 'It came from Africa, and now lives in rivers and fish farms all over Malaysia. Many mothers keep their eggs safe in their mouth.',
       // Shakes its head all the way in.
       fight: { steadyPull: 0.06, burstPull: [0.16, 0.28], burstTime: [0.4, 0.9], calmTime: [0.8, 1.6], tireTime: 11 },
     },
     {
       id: 'trout', name: 'Tengas', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
+      story: 'A smaller cousin of the Kelah. It likes cool, clean streams that run fast from the hills.',
       bites: ['dawn', 'day'],
       moves: ['jump'],
       // Frequent short darts.
@@ -354,6 +361,7 @@ export const CONFIG = {
     },
     {
       id: 'largemouth-bass', name: 'Sebarau', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 9,
+      story: 'A strong hunter that chases smaller fish. Anglers love it because it hits the hook so hard.',
       bites: ['dawn', 'day', 'evening'],
       moves: ['jump'],
       // Hits hard, rests, then hits again.
@@ -361,6 +369,7 @@ export const CONFIG = {
     },
     {
       id: 'catfish', name: 'Patin', place: 'lake', rarity: 'uncommon', weightMin: 3, weightMax: 30,
+      story: 'Patin cooked in tempoyak, a sauce made from durian, is a famous dish from Pahang.',
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Heavy, long pulls.
@@ -368,6 +377,7 @@ export const CONFIG = {
     },
     {
       id: 'haruan', name: 'Haruan', place: 'lake', rarity: 'uncommon', weightMin: 0.5, weightMax: 3,
+      story: 'It breathes air, and can wait in the mud when its pond dries up. Many people eat haruan soup to help wounds heal.',
       bites: ['day', 'evening', 'rain'],
       moves: ['dash'],
       // Rushes for the weeds.
@@ -375,6 +385,7 @@ export const CONFIG = {
     },
     {
       id: 'keli', name: 'Keli', place: 'lake', rarity: 'uncommon', weightMin: 0.3, weightMax: 2.5,
+      story: 'A walking catfish. On wet nights it can wriggle over land from one pond to the next.',
       bites: ['evening', 'night', 'rain'],
       moves: ['rally'],
       // Rolls and wriggles without stopping.
@@ -382,6 +393,7 @@ export const CONFIG = {
     },
     {
       id: 'baung', name: 'Baung', place: 'lake', rarity: 'uncommon', weightMin: 1, weightMax: 12,
+      story: 'It finds food in muddy water by touch and taste, with its long whiskers. It is lovely in asam pedas.',
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Keeps close to the bottom.
@@ -389,6 +401,7 @@ export const CONFIG = {
     },
     {
       id: 'pike', name: 'Toman', place: 'lake', rarity: 'rare', weightMin: 2, weightMax: 15,
+      story: 'The giant snakehead. Both parents guard their babies, and will even attack people who come too close.',
       bites: ['day', 'evening', 'rain'],
       moves: ['dash'],
       // Calm, then sudden bursts.
@@ -396,6 +409,7 @@ export const CONFIG = {
     },
     {
       id: 'eel', name: 'Tilan', place: 'lake', rarity: 'rare', weightMin: 0.3, weightMax: 6,
+      story: 'It looks like an eel, but it is not a true one. A row of small spines runs along its back.',
       bites: ['night'],
       moves: ['dive', 'rally'],
       // Twists and pulls without a break.
@@ -403,6 +417,7 @@ export const CONFIG = {
     },
     {
       id: 'belida', name: 'Belida', place: 'lake', rarity: 'rare', weightMin: 1, weightMax: 10,
+      story: 'It ripples the long fin under its body to swim, and can go backwards as easily as forwards.',
       bites: ['evening', 'night'],
       moves: ['dive', 'dash'],
       // Glides backwards, then twists away.
@@ -410,6 +425,7 @@ export const CONFIG = {
     },
     {
       id: 'jelawat', name: 'Jelawat', place: 'lake', rarity: 'rare', weightMin: 3, weightMax: 20,
+      story: 'Also called the sultan fish. It eats seeds and fruit that fall from trees along big rivers.',
       bites: ['day', 'rain'],
       moves: ['rally'],
       // A long, heavy run, again and again.
@@ -417,6 +433,7 @@ export const CONFIG = {
     },
     {
       id: 'sturgeon', name: 'Tapah', place: 'lake', rarity: 'epic', weightMin: 15, weightMax: 90,
+      story: 'A giant catfish that hunts at night. Its wide mouth is full of small, sharp teeth.',
       bites: ['night', 'rain'],
       moves: ['rally', 'dive'],
       // Very strong, tires slowly.
@@ -424,6 +441,7 @@ export const CONFIG = {
     },
     {
       id: 'temoleh', name: 'Temoleh', place: 'lake', rarity: 'epic', weightMin: 10, weightMax: 60,
+      story: 'A river giant that can grow longer than 1 metre. It is now very rare, so real ones should be let go.',
       bites: ['night', 'rain'],
       moves: ['rally', 'dash'],
       // As strong as a buffalo.
@@ -431,6 +449,7 @@ export const CONFIG = {
     },
     {
       id: 'golden-koi', name: 'Kelah', place: 'lake', rarity: 'legendary', weightMin: 3, weightMax: 12,
+      story: 'The king of the river. It needs clean, fast water. In Taman Negara, people come to see and feed wild ones.',
       bites: ['dawn', 'rain'],
       moves: ['dash', 'jump', 'dive'],
       // Unpredictable, keeps changing rhythm.
@@ -438,6 +457,7 @@ export const CONFIG = {
     },
     {
       id: 'kelisa', name: 'Kelisa', place: 'lake', rarity: 'legendary', weightMin: 1, weightMax: 7,
+      story: 'The arowana, or dragon fish. The father keeps the babies safe in his mouth. Wild ones are protected.',
       bites: ['dawn', 'rain'],
       moves: ['jump', 'rally'],
       // Leaps like a dragon.
@@ -445,48 +465,57 @@ export const CONFIG = {
     },
     {
       id: 'clownfish', name: 'Selar Kuning', place: 'reef', rarity: 'common', weightMin: 0.05, weightMax: 0.25,
+      story: 'Named after the yellow stripe on its side. It is small, tasty and often fried whole.',
       // Tiny, nervous tugs.
       fight: { steadyPull: 0, burstPull: [0.1, 0.22], burstTime: [0.2, 0.4], calmTime: [0.5, 1.1], tireTime: 7 },
     },
     {
       id: 'blue-tang', name: 'Kembung', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      story: 'An everyday fish in Malaysian kitchens. It swims with its mouth wide open to catch tiny food in the water.',
       // Quick darts.
       fight: { steadyPull: 0.02, burstPull: [0.24, 0.38], burstTime: [0.3, 0.6], calmTime: [0.7, 1.3], tireTime: 10 },
     },
     {
       id: 'bilis', name: 'Bilis', place: 'reef', rarity: 'common', weightMin: 0.01, weightMax: 0.03,
+      story: 'The little fish that makes nasi lemak so good. It is boiled in salt water, then dried in the sun.',
       // You hardly feel it.
       fight: { steadyPull: 0, burstPull: [0.04, 0.12], burstTime: [0.2, 0.5], calmTime: [0.9, 1.8], tireTime: 5 },
     },
     {
       id: 'belanak', name: 'Belanak', place: 'reef', rarity: 'common', weightMin: 0.2, weightMax: 2,
+      story: 'A mullet. It often jumps right out of the water, and nobody is quite sure why.',
       // Skips from side to side.
       fight: { steadyPull: 0.03, burstPull: [0.2, 0.32], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 10 },
     },
     {
       id: 'gelama', name: 'Gelama', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 1.2,
+      story: 'A croaker. It makes a croaking sound with a bag of air inside its body.',
       // Croaks and tugs.
       fight: { steadyPull: 0.05, burstPull: [0.14, 0.26], burstTime: [0.4, 0.9], calmTime: [0.8, 1.5], tireTime: 9 },
     },
     {
       id: 'kerisi', name: 'Kerisi', place: 'reef', rarity: 'common', weightMin: 0.1, weightMax: 0.8,
+      story: 'A threadfin bream. It lives near the sea bed, and is often made into fish balls.',
       // Short, sharp nods.
       fight: { steadyPull: 0.02, burstPull: [0.18, 0.3], burstTime: [0.3, 0.6], calmTime: [0.7, 1.4], tireTime: 9 },
     },
     {
       id: 'parrotfish', name: 'Jenahak', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 9,
+      story: 'The golden snapper. Young ones grow up among mangrove roots, then move out to deeper water.',
       moves: ['rally'],
       // Stubborn, steady pulling.
       fight: { steadyPull: 0.16, burstPull: [0.16, 0.26], burstTime: [0.8, 1.6], calmTime: [0.8, 1.6], tireTime: 17 },
     },
     {
       id: 'bawal', name: 'Bawal', place: 'reef', rarity: 'uncommon', weightMin: 0.3, weightMax: 3,
+      story: 'The silver pomfret. Its meat is soft and white, and it is often steamed whole for a big family dinner.',
       bites: ['dawn', 'day'],
       // Turns its wide side to you.
       fight: { steadyPull: 0.17, burstPull: [0.14, 0.24], burstTime: [0.8, 1.5], calmTime: [0.8, 1.6], tireTime: 16 },
     },
     {
       id: 'senangin', name: 'Senangin', place: 'reef', rarity: 'uncommon', weightMin: 0.3, weightMax: 4,
+      story: 'The loose threads under its head work like fingers. It uses them to feel for food in cloudy water.',
       bites: ['dawn', 'evening', 'rain'],
       moves: ['dash'],
       // Fast runs in shallow water.
@@ -494,6 +523,7 @@ export const CONFIG = {
     },
     {
       id: 'tongkol', name: 'Tongkol', place: 'reef', rarity: 'uncommon', weightMin: 1, weightMax: 8,
+      story: 'A small tuna. It has to keep swimming, day and night, to breathe.',
       bites: ['day', 'evening'],
       moves: ['dash'],
       // Never slows down.
@@ -501,6 +531,7 @@ export const CONFIG = {
     },
     {
       id: 'duri', name: 'Duri', place: 'reef', rarity: 'uncommon', weightMin: 0.5, weightMax: 6,
+      story: 'The father carries the eggs in his mouth until they hatch. Be careful: its sharp spines can sting.',
       bites: ['evening', 'night', 'rain'],
       moves: ['dive'],
       // Heavy and grumpy.
@@ -508,6 +539,7 @@ export const CONFIG = {
     },
     {
       id: 'parang', name: 'Parang', place: 'reef', rarity: 'uncommon', weightMin: 0.4, weightMax: 3,
+      story: 'Long and flat, like the parang knife it is named after. It is full of tiny bones.',
       bites: ['dawn', 'day', 'evening'],
       moves: ['jump'],
       // Slashes like a knife.
@@ -515,6 +547,7 @@ export const CONFIG = {
     },
     {
       id: 'barracuda', name: 'Alu-alu', place: 'reef', rarity: 'rare', weightMin: 3, weightMax: 25,
+      story: 'A barracuda. It waits without moving, then shoots forward to grab its food.',
       bites: ['dawn', 'evening', 'night'],
       moves: ['dash'],
       // Lightning-fast strikes, close together.
@@ -522,6 +555,7 @@ export const CONFIG = {
     },
     {
       id: 'talang', name: 'Talang', place: 'reef', rarity: 'rare', weightMin: 2, weightMax: 12,
+      story: 'The queenfish. It leaps again and again when hooked. Dried and salted, it is a popular ikan masin.',
       bites: ['dawn', 'evening'],
       moves: ['jump', 'dash'],
       // Jumps again and again.
@@ -529,6 +563,7 @@ export const CONFIG = {
     },
     {
       id: 'kurau', name: 'Kurau', place: 'reef', rarity: 'rare', weightMin: 4, weightMax: 40,
+      story: 'A giant threadfin. Salted kurau is one of the most expensive kinds of ikan masin.',
       bites: ['dawn', 'night'],
       moves: ['dash', 'rally'],
       // One huge run after another.
@@ -536,6 +571,7 @@ export const CONFIG = {
     },
     {
       id: 'merah', name: 'Ikan Merah', place: 'reef', rarity: 'rare', weightMin: 2, weightMax: 15,
+      story: 'The red snapper. Its big head is the star of a famous dish: fish head curry.',
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Dives for the rocks.
@@ -543,6 +579,7 @@ export const CONFIG = {
     },
     {
       id: 'mahi-mahi', name: 'Tenggiri', place: 'reef', rarity: 'epic', weightMin: 5, weightMax: 35,
+      story: 'The Spanish mackerel. Its teeth can cut a fishing line. It is a favourite for otak-otak and fish crackers.',
       bites: ['day', 'rain'],
       moves: ['jump'],
       // Lots of wild bursts.
@@ -550,6 +587,7 @@ export const CONFIG = {
     },
     {
       id: 'belitong', name: 'Belitong', place: 'reef', rarity: 'epic', weightMin: 4, weightMax: 25,
+      story: 'The mahi-mahi. It shines gold, green and blue, but the colours fade soon after it leaves the water.',
       bites: ['day', 'rain'],
       moves: ['jump', 'rally'],
       // Jumps, turns and jumps again.
@@ -557,6 +595,7 @@ export const CONFIG = {
     },
     {
       id: 'sailfish', name: 'Layaran', place: 'reef', rarity: 'legendary', weightMin: 20, weightMax: 100,
+      story: 'One of the fastest fish in the sea. It lifts its sail to herd small fish. Rompin in Pahang is famous for them.',
       bites: ['dawn', 'evening'],
       moves: ['jump', 'dash'],
       // Very long, powerful runs.
@@ -564,6 +603,7 @@ export const CONFIG = {
     },
     {
       id: 'setuhuk', name: 'Setuhuk', place: 'reef', rarity: 'legendary', weightMin: 60, weightMax: 350,
+      story: 'The black marlin. The biggest ones can weigh over 700 kg, and those giants are all females.',
       bites: ['dawn', 'evening'],
       moves: ['jump', 'rally'],
       // Pure strength.
@@ -571,42 +611,50 @@ export const CONFIG = {
     },
     {
       id: 'herring', name: 'Cencaru', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.6,
+      story: 'Hard plates on its tail can scratch your hand. It is best stuffed with sambal and fried.',
       // Light and jumpy.
       fight: { steadyPull: 0, burstPull: [0.14, 0.26], burstTime: [0.3, 0.6], calmTime: [0.6, 1.3], tireTime: 8 },
     },
     {
       id: 'cod', name: 'Kerapu', place: 'ice', rarity: 'common', weightMin: 1, weightMax: 12,
+      story: 'A grouper. It opens its huge mouth so fast that small fish are sucked in whole.',
       // Slow and heavy.
       fight: { steadyPull: 0.16, burstPull: [0.06, 0.14], burstTime: [1, 2], calmTime: [1, 2], tireTime: 16 },
     },
     {
       id: 'kekek', name: 'Kekek', place: 'ice', rarity: 'common', weightMin: 0.02, weightMax: 0.1,
+      story: 'A ponyfish. It can glow in the dark, with help from tiny living things inside its body.',
       // A flutter on the line.
       fight: { steadyPull: 0, burstPull: [0.08, 0.18], burstTime: [0.2, 0.5], calmTime: [0.7, 1.4], tireTime: 6 },
     },
     {
       id: 'delah', name: 'Delah', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.8,
+      story: 'A fusilier. It feeds in big groups by day, and hides in holes in the reef at night.',
       // Quick, light darts.
       fight: { steadyPull: 0.02, burstPull: [0.2, 0.32], burstTime: [0.3, 0.6], calmTime: [0.6, 1.3], tireTime: 10 },
     },
     {
       id: 'selangat', name: 'Selangat', place: 'ice', rarity: 'common', weightMin: 0.1, weightMax: 0.5,
+      story: "The gizzard shad. It eats mud and tiny plants, and grinds them in a stomach a bit like a chicken's.",
       // Gives up early.
       fight: { steadyPull: 0.01, burstPull: [0.14, 0.26], burstTime: [0.3, 0.7], calmTime: [0.8, 1.6], tireTime: 8 },
     },
     {
       id: 'buntal', name: 'Buntal', place: 'ice', rarity: 'common', weightMin: 0.3, weightMax: 3,
+      story: 'A pufferfish. It gulps water to blow itself up when it is scared. Its poison can kill, so never eat one.',
       // Blows itself up like a ball.
       fight: { steadyPull: 0.17, burstPull: [0.04, 0.12], burstTime: [0.8, 1.6], calmTime: [1, 2], tireTime: 13 },
     },
     {
       id: 'arctic-char', name: 'Siakap', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 8,
+      story: 'The barramundi. Most are born male, and turn into females when they are older.',
       moves: ['jump'],
       // Keeps darting away.
       fight: { steadyPull: 0.07, burstPull: [0.36, 0.5], burstTime: [0.3, 0.7], calmTime: [0.5, 1], tireTime: 18 },
     },
     {
       id: 'timah', name: 'Timah', place: 'ice', rarity: 'uncommon', weightMin: 0.3, weightMax: 3,
+      story: 'A hairtail. It hangs straight up in the water, head at the top, and waits for food to swim by.',
       bites: ['evening', 'night'],
       moves: ['rally'],
       // Wriggles like a ribbon.
@@ -614,12 +662,14 @@ export const CONFIG = {
     },
     {
       id: 'bawal-hitam', name: 'Bawal Hitam', place: 'ice', rarity: 'uncommon', weightMin: 0.4, weightMax: 3,
+      story: 'The black pomfret. It is really a cousin of the Gerepoh, and sometimes swims on its side.',
       bites: ['day', 'evening'],
       // Wide and stubborn.
       fight: { steadyPull: 0.17, burstPull: [0.16, 0.28], burstTime: [0.8, 1.5], calmTime: [0.8, 1.5], tireTime: 17 },
     },
     {
       id: 'kaci', name: 'Kaci', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 7,
+      story: 'A sweetlips, named after its thick lips. It can grunt by grinding the teeth in its throat.',
       bites: ['dawn', 'evening', 'night'],
       moves: ['dive'],
       // Strong, slow nods.
@@ -627,6 +677,7 @@ export const CONFIG = {
     },
     {
       id: 'ebek', name: 'Ebek', place: 'ice', rarity: 'uncommon', weightMin: 1, weightMax: 12,
+      story: 'A trevally as shiny as a mirror. Young ones trail long threads, a bit like a stinging jellyfish.',
       bites: ['dawn', 'day'],
       moves: ['dash'],
       // Runs in wide circles.
@@ -634,6 +685,7 @@ export const CONFIG = {
     },
     {
       id: 'sebelah', name: 'Sebelah', place: 'ice', rarity: 'uncommon', weightMin: 0.5, weightMax: 6,
+      story: 'It starts life with one eye on each side. Then one eye moves across, and it lies flat on the sand.',
       bites: ['day', 'rain'],
       moves: ['dive'],
       // Sticks to the sand.
@@ -641,6 +693,7 @@ export const CONFIG = {
     },
     {
       id: 'wolffish', name: 'Gerepoh', place: 'ice', rarity: 'rare', weightMin: 3, weightMax: 20,
+      story: 'The giant trevally. It is so strong that it has been filmed leaping out of the sea to catch birds.',
       bites: ['day', 'rain'],
       moves: ['dive', 'dash'],
       // Digs in, then lunges.
@@ -648,6 +701,7 @@ export const CONFIG = {
     },
     {
       id: 'haruan-tasik', name: 'Haruan Tasik', place: 'ice', rarity: 'rare', weightMin: 5, weightMax: 45,
+      story: 'The cobia. It likes to follow sharks, rays and turtles, and eats what they leave behind.',
       bites: ['day', 'rain'],
       moves: ['dash', 'rally'],
       // Swims calmly, then goes mad.
@@ -655,6 +709,7 @@ export const CONFIG = {
     },
     {
       id: 'pisang-pisang', name: 'Pisang-pisang', place: 'ice', rarity: 'rare', weightMin: 1, weightMax: 9,
+      story: 'The rainbow runner. It sometimes rubs itself on the rough skin of sharks to get clean.',
       bites: ['day'],
       moves: ['jump', 'dash'],
       // The fastest of them all.
@@ -662,6 +717,7 @@ export const CONFIG = {
     },
     {
       id: 'kerapu-tikus', name: 'Kerapu Tikus', place: 'ice', rarity: 'rare', weightMin: 1, weightMax: 7,
+      story: 'Its name means mouse grouper, for its small, pointed face. It is one of the most expensive reef fish.',
       bites: ['day', 'rain'],
       moves: ['dive'],
       // Hides in every hole.
@@ -669,6 +725,7 @@ export const CONFIG = {
     },
     {
       id: 'halibut', name: 'Pari', place: 'ice', rarity: 'epic', weightMin: 20, weightMax: 150,
+      story: 'A stingray. Its mouth is under its body, and its tail can sting. Grilled with sambal, it is ikan bakar at its best.',
       bites: ['evening', 'night'],
       moves: ['dive'],
       // Like lifting a table.
@@ -676,6 +733,7 @@ export const CONFIG = {
     },
     {
       id: 'kertang', name: 'Kertang', place: 'ice', rarity: 'epic', weightMin: 40, weightMax: 250,
+      story: 'The giant grouper, one of the biggest fish on the reef. It can grow longer than a tall person.',
       bites: ['evening', 'night'],
       moves: ['dive', 'rally'],
       // Like pulling up the sea bed.
@@ -683,6 +741,7 @@ export const CONFIG = {
     },
     {
       id: 'greenland-shark', name: 'Jerung Harimau', place: 'ice', rarity: 'legendary', weightMin: 100, weightMax: 700,
+      story: 'The tiger shark. It eats almost anything. Its stripes fade as it gets older.',
       bites: ['night', 'rain'],
       moves: ['rally', 'dive'],
       // Slow, but terribly strong.
@@ -690,6 +749,7 @@ export const CONFIG = {
     },
     {
       id: 'jerung-tukul', name: 'Jerung Tukul', place: 'ice', rarity: 'legendary', weightMin: 60, weightMax: 400,
+      story: 'A hammerhead. Its wide head can sense fish that hide under the sand, and its eyes see almost all the way round.',
       bites: ['night', 'rain'],
       moves: ['dash', 'dive'],
       // Swings its head and runs.

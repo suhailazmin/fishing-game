@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
-import type { JournalPage, PlaceId, Screen, ShopPage } from '../game/types';
+import { fishOnSheet } from '../game/journal';
+import type { JournalPage, Phase, PlaceId, Screen, ShopPage } from '../game/types';
 
 export interface Point {
   x: number;
@@ -127,7 +128,7 @@ export interface MenuLayout {
   close: Box;
   /** Opens the save code window. Only on the goals screen. */
   saveCode: Box | null;
-  /** Turns to the next sheet of fish. Only in the journal. */
+  /** Turns to the next sheet of fish, or the next story. Only in the journal. */
   nextSheet: Box | null;
 }
 
@@ -179,6 +180,37 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   };
 }
 
+export interface StoryLayout {
+  card: Box;
+  picture: Box;
+  /** Where the words go: under the picture on tall screens, beside it on wide ones. */
+  words: Box;
+}
+
+/** Works out the large card with one fish and its story. */
+export function computeStory(layout: Layout): StoryLayout {
+  const { width, height, unit } = layout;
+  const isWide = width > height;
+  const { tabs, close } = computeMenu(layout, 'fish', 1);
+  const gap = 12 * unit;
+  const top = tabs[0]!.y + tabs[0]!.height + gap;
+  const room = close.y - gap - top;
+  const cardWidth = Math.min(width - gap * 2, (isWide ? 640 : 370) * unit);
+  const cardHeight = Math.min(room, (isWide ? 290 : 480) * unit);
+  const card = { x: (width - cardWidth) / 2, y: top + (room - cardHeight) / 2, width: cardWidth, height: cardHeight };
+  const inside = { x: card.x + gap, y: card.y + gap, width: cardWidth - gap * 2, height: cardHeight - gap * 2 };
+  if (isWide) {
+    const half = (inside.width - gap) / 2;
+    return { card, picture: { ...inside, width: half }, words: { ...inside, x: inside.x + half + gap, width: half } };
+  }
+  const pictureHeight = inside.height * 0.46;
+  return {
+    card,
+    picture: { ...inside, height: pictureHeight },
+    words: { ...inside, y: inside.y + pictureHeight + gap / 2, height: inside.height - pictureHeight - gap / 2 },
+  };
+}
+
 export interface GoalSection {
   /** Middle of the heading. */
   heading: Point;
@@ -223,15 +255,18 @@ export type MenuTarget =
   | { kind: 'save-code' }
   | { kind: 'journal-page'; page: JournalPage }
   | { kind: 'next-sheet' }
+  | { kind: 'fish'; id: string }
   | { kind: 'page'; page: ShopPage }
   | { kind: 'bait'; id: string }
   | { kind: 'rod'; id: string }
   | { kind: 'place'; id: PlaceId };
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
-export function menuTargetAt(point: Point, layout: Layout, screen: Screen, shopPage: ShopPage): MenuTarget | null {
+export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>): MenuTarget | null {
+  const { screen, shopPage } = menu;
   const goods = shopPage === 'rods' ? CONFIG.rods : CONFIG.baits;
-  const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : [];
+  const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
+  const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : fish;
   const { cards, tabs, close, saveCode, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));
   if (isInside(point, close)) return { kind: 'close' };
   if (saveCode && isInside(point, saveCode)) return { kind: 'save-code' };
@@ -239,6 +274,10 @@ export function menuTargetAt(point: Point, layout: Layout, screen: Screen, shopP
   const tab = tabs.findIndex((box) => isInside(point, box));
   const journalPage = JOURNAL_PAGES[tab];
   if (screen === 'fish' && journalPage) return { kind: 'journal-page', page: journalPage };
+  if (screen === 'fish') {
+    const pressed = menu.journalFish ? undefined : fish[cards.findIndex((box) => isInside(point, box))];
+    return pressed ? { kind: 'fish', id: pressed.id } : null;
+  }
   const page = SHOP_PAGES[tab];
   if (screen === 'shop' && page) return { kind: 'page', page };
   const index = cards.findIndex((box) =>

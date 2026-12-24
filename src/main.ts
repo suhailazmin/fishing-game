@@ -5,7 +5,7 @@ import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
 import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
-import type { Screen, ShopPage, SoundMode } from './game/types';
+import type { Phase, Screen, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
@@ -73,11 +73,11 @@ canvas.addEventListener('click', () => {
   pressedSaveCode = false;
 });
 
-function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Layout): void {
-  const target = menuTargetAt(point, layout, screen, shopPage);
+function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {
+  const target = menuTargetAt(point, layout, menu);
   switch (target?.kind) {
     case 'close':
-      game.closeMenu();
+      game.goBack();
       break;
     case 'save-code':
       pressedSaveCode = true;
@@ -87,8 +87,12 @@ function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Lay
       game.showJournalPage(target.page);
       sounds.click(true);
       break;
+    case 'fish':
+      game.showFish(target.id);
+      sounds.click(true);
+      break;
     case 'next-sheet':
-      sounds.click(game.nextJournalSheet());
+      sounds.click(game.nextInJournal());
       break;
     case 'page':
       game.showShopPage(target.page);
@@ -114,7 +118,7 @@ listenForHold(canvas, {
     const { ui: layout, origin } = readScreen(canvas);
     const point = { x: touch.x - origin.x, y: touch.y - origin.y };
     const { phase } = game;
-    if (phase.kind === 'menu') return pressMenu(point, phase.screen, phase.shopPage, layout);
+    if (phase.kind === 'menu') return pressMenu(point, phase, layout);
     if (isInside(point, layout.soundButton)) return changeSoundMode();
     const screens = Object.keys(layout.menuButtons) as Screen[];
     const screen = screens.find((name) => isInside(point, layout.menuButtons[name]));
@@ -146,7 +150,7 @@ listenForKeys({
   KeyK: () => {
     if (game.canOpenMenu || game.phase.kind === 'menu') openSaveScreen();
   },
-  Escape: () => game.closeMenu(),
+  Escape: () => game.goBack(),
   KeyM: changeSoundMode,
 });
 

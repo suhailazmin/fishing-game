@@ -107,6 +107,22 @@ export class Brush {
     ctx.fillText(value, x, y);
   }
 
+  /** Splits words over lines that are no wider than `width`. */
+  wrap(value: string, width: number, size: number, weight = 500): string[] {
+    const lines: string[] = [];
+    let line = '';
+    for (const word of value.split(' ')) {
+      const longer = line ? `${line} ${word}` : word;
+      if (line && this.measure(longer, size, weight) > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = longer;
+      }
+    }
+    return [...lines, line];
+  }
+
   text(value: string, x: number, y: number, size: number, color: string, weight = 500): void {
     const { ctx } = this;
     ctx.font = `${weight} ${size}px ${FONT}`;
