@@ -67,6 +67,57 @@
         cursor: pointer;
       }
       #logo.gone { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+      /* The save code window. Text boxes need 16px, or iPhones zoom in on them. */
+      #save {
+        box-sizing: border-box;
+        width: min(440px, 100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        padding: 18px 20px;
+        border: 0;
+        border-radius: 16px;
+        background: #fbf8f0;
+        color: #28434d;
+        font: 500 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      #save::backdrop { background: rgba(18, 48, 66, 0.6); }
+      #save h2 { margin: 0 0 4px; font-size: 21px; }
+      #save h3 { margin: 18px 0 4px; font-size: 16px; }
+      #save p { margin: 0 0 8px; }
+      #save textarea {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        height: 62px;
+        margin-bottom: 8px;
+        padding: 8px;
+        border: 2px solid #aebfc5;
+        border-radius: 10px;
+        background: #fff;
+        color: inherit;
+        font: 16px/1.3 ui-monospace, Consolas, monospace;
+        word-break: break-all;
+        resize: none;
+      }
+      #save button {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 14px;
+        background: #2f8f6b;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #save button.quiet { background: #dfe5e2; color: #28434d; }
+      #save button.danger { margin: 0 10px 8px 0; background: #b8432e; }
+      #save :focus-visible { outline: 3px solid #3f74b5; outline-offset: 2px; }
+      #save [role="status"] { min-height: 21px; margin: 8px 0 0; font-weight: 600; }
+      #save dl { margin: 0 0 12px; }
+      #save dt { font-weight: 700; }
+      #save dd { margin: 0 0 6px; }
+      #save-close { display: block; margin: 10px 0 0 auto; }
       @media (orientation: landscape) { #logo { top: 14.5vh; } }
     </style>
   </head>
@@ -74,6 +125,29 @@
     <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
     <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
     <button id="install" type="button" hidden>Install app</button>
+    <dialog id="save" aria-labelledby="save-title">
+      <h2 id="save-title">Save code</h2>
+      <p>This code holds your whole game. Use it as a backup, or to play on another device. Make a new one after you play more.</p>
+      <textarea id="save-code" readonly aria-label="Your save code"></textarea>
+      <button id="save-copy" type="button" autofocus>Copy code</button>
+      <p id="save-copied" role="status"></p>
+      <h3><label for="save-input">Load a code</label></h3>
+      <textarea id="save-input" placeholder="Paste a code here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button id="save-check" type="button">Load</button>
+      <div id="save-confirm" hidden>
+        <dl>
+          <dt>Game in this code</dt>
+          <dd id="save-theirs"></dd>
+          <dt>Game on this device now</dt>
+          <dd id="save-ours"></dd>
+        </dl>
+        <p>The game on this device will be replaced. You cannot undo this.</p>
+        <button id="save-replace" type="button" class="danger">Replace my game</button>
+        <button id="save-cancel" type="button" class="quiet">Cancel</button>
+      </div>
+      <p id="save-message" role="status"></p>
+      <button id="save-close" type="button" class="quiet">Close</button>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

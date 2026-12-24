@@ -63,9 +63,12 @@ export function drawMenu(
       break;
   }
 
-  const { close } = computeMenu(layout, screen, 1);
+  const { close, saveCode } = computeMenu(layout, screen, 1);
   brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
   brush.text('Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
+  if (!saveCode) return;
+  brush.rounded(saveCode.x, saveCode.y, saveCode.width, saveCode.height, saveCode.height / 2, COLORS.button);
+  brush.text('Save code', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
 }
 
 function drawFishScreen(

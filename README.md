@@ -43,10 +43,20 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 | Shop | S |
 | Map | P |
 | Goals | G |
+| Save code | K |
 | Close a screen | Esc |
 | Sound | M |
 
-Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser, so it does not move to other devices.
+Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser.
+
+### Back up your game or move it
+
+Clearing your browser's data deletes your progress, so keep a save code somewhere safe:
+
+1. Open **Goals**, press **Save code**, then **Copy code**.
+2. On the other device, open the same window, paste the code and press **Load**.
+
+A code holds the game as it was when you copied it. Loading one replaces the game on that device.
 
 ## Install it like an app
 
@@ -87,6 +97,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/audio/` | Sound effects and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
+| `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the window for them |
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
 | `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |

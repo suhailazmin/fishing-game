@@ -53,6 +53,16 @@ export class Game {
     this.finishChange();
   }
 
+  /** Swaps in another saved game, for example from a save code, and saves it here. */
+  replaceWith(collection: Collection, progress: Progress): void {
+    this.collection = collection;
+    this.progress = progress;
+    this.world.clock = progress.clock;
+    this.notices.length = 0;
+    refreshDaily(progress, this.today());
+    this.save();
+  }
+
   closeMenu(): void {
     if (this.current.kind === 'menu') this.current = { kind: 'idle' };
   }

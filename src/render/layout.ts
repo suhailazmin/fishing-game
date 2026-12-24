@@ -97,6 +97,8 @@ export interface MenuLayout {
   /** One per place on the fish screen, and one per page in the shop. */
   tabs: Box[];
   close: Box;
+  /** Opens the save code window. Only on the goals screen. */
+  saveCode: Box | null;
 }
 
 /** Works out where everything goes on one of the four screens, holding `count` cards. */
@@ -129,6 +131,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   const cardHeight = (gridHeight - gap * (rows - 1)) / rows;
   const left = (width - gridWidth) / 2;
   const start = top + (height - top - bottom - gridHeight) / 2;
+  const close = { x: width / 2 - 65 * unit, y: height - closeHeight - 10 * unit, width: 130 * unit, height: closeHeight };
   return {
     cards: Array.from({ length: count }, (_, i) => ({
       x: left + (i % shape.columns) * (cardWidth + gap),
@@ -137,7 +140,8 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
       height: cardHeight,
     })),
     tabs,
-    close: { x: width / 2 - 65 * unit, y: height - closeHeight - 10 * unit, width: 130 * unit, height: closeHeight },
+    close,
+    saveCode: screen === 'goals' ? { ...close, x: close.x + close.width + 8 * unit, width: 106 * unit } : null,
   };
 }
 
@@ -182,6 +186,7 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
 /** What the player can press on a screen. */
 export type MenuTarget =
   | { kind: 'close' }
+  | { kind: 'save-code' }
   | { kind: 'tab'; place: PlaceId }
   | { kind: 'page'; page: ShopPage }
   | { kind: 'bait'; id: string }
@@ -192,8 +197,9 @@ export type MenuTarget =
 export function menuTargetAt(point: Point, layout: Layout, screen: Screen, shopPage: ShopPage): MenuTarget | null {
   const goods = shopPage === 'rods' ? CONFIG.rods : CONFIG.baits;
   const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : [];
-  const { cards, tabs, close } = computeMenu(layout, screen, Math.max(1, items.length));
+  const { cards, tabs, close, saveCode } = computeMenu(layout, screen, Math.max(1, items.length));
   if (isInside(point, close)) return { kind: 'close' };
+  if (saveCode && isInside(point, saveCode)) return { kind: 'save-code' };
   const tab = tabs.findIndex((box) => isInside(point, box));
   const tabPlace = CONFIG.places[tab];
   if (screen === 'fish' && tabPlace) return { kind: 'tab', place: tabPlace.id };

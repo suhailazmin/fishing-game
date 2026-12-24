@@ -20,23 +20,27 @@ function isEntry(value: unknown): value is Omit<CollectionEntry, 'trophies'> {
   );
 }
 
-/** Reads the saved collection. Anything damaged is skipped, so the game always starts. */
-export function loadCollection(): Collection {
+/** Builds a collection from saved data. Anything damaged is skipped, so the game always starts. */
+export function collectionFrom(saved: unknown): Collection {
   const collection: Collection = new Map();
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (!isObject(saved) || !isObject(saved.fish)) return collection;
-    for (const { id } of CONFIG.fish) {
-      const entry = saved.fish[id];
-      if (!isEntry(entry)) continue;
-      // Saves from before trophy fish existed have no number for them.
-      const trophies = 'trophies' in entry && isCount(entry.trophies) ? Math.min(entry.count, entry.trophies) : 0;
-      collection.set(id, { count: entry.count, heaviest: entry.heaviest, trophies });
-    }
-  } catch (error) {
-    console.warn('Could not read the saved collection, starting empty.', error);
+  if (!isObject(saved) || !isObject(saved.fish)) return collection;
+  for (const { id } of CONFIG.fish) {
+    const entry = saved.fish[id];
+    if (!isEntry(entry)) continue;
+    // Saves from before trophy fish existed have no number for them.
+    const trophies = 'trophies' in entry && isCount(entry.trophies) ? Math.min(entry.count, entry.trophies) : 0;
+    collection.set(id, { count: entry.count, heaviest: entry.heaviest, trophies });
   }
   return collection;
+}
+
+export function loadCollection(): Collection {
+  try {
+    return collectionFrom(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
+  } catch (error) {
+    console.warn('Could not read the saved collection, starting empty.', error);
+    return new Map();
+  }
 }
 
 export function saveCollection(collection: Collection): void {
@@ -68,34 +72,38 @@ function dailyFrom(saved: unknown): Daily | null {
   return tasks.length === saved.tasks.length ? { date: saved.date, seen: saved.seen === true, tasks } : null;
 }
 
-/** Reads coins, rods, places and goals. Anything damaged falls back to a fresh start. */
-export function loadProgress(): Progress {
+/** Builds coins, rods, places and goals from saved data. Anything damaged falls back to a fresh start. */
+export function progressFrom(saved: unknown): Progress {
   const progress = newProgress();
+  if (!isObject(saved)) return progress;
+  for (const name of ['coins', 'greatCasts', 'streak', 'bestStreak'] as const) {
+    const value = saved[name];
+    if (Number.isSafeInteger(value) && (value as number) >= 0) progress[name] = value as number;
+  }
+  if (Number.isFinite(saved.clock) && (saved.clock as number) >= 0) progress.clock = saved.clock as number;
+  progress.rods = ownedFrom(saved.rods, CONFIG.rods);
+  progress.places = ownedFrom(saved.places, CONFIG.places);
+  progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
+  progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
+  const baits = isObject(saved.baits) ? saved.baits : {};
+  for (const { id, price } of CONFIG.baits) {
+    const count = baits[id];
+    if (price > 0 && Number.isSafeInteger(count) && (count as number) > 0) progress.baits[id] = count as number;
+  }
+  if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
+  progress.daily = dailyFrom(saved.daily) ?? progress.daily;
+  const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
+  progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
+  return progress;
+}
+
+export function loadProgress(): Progress {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null');
-    if (!isObject(saved)) return progress;
-    for (const name of ['coins', 'greatCasts', 'streak', 'bestStreak'] as const) {
-      const value = saved[name];
-      if (Number.isSafeInteger(value) && (value as number) >= 0) progress[name] = value as number;
-    }
-    if (Number.isFinite(saved.clock) && (saved.clock as number) >= 0) progress.clock = saved.clock as number;
-    progress.rods = ownedFrom(saved.rods, CONFIG.rods);
-    progress.places = ownedFrom(saved.places, CONFIG.places);
-    progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
-    progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
-    const baits = isObject(saved.baits) ? saved.baits : {};
-    for (const { id, price } of CONFIG.baits) {
-      const count = baits[id];
-      if (price > 0 && Number.isSafeInteger(count) && (count as number) > 0) progress.baits[id] = count as number;
-    }
-    if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
-    progress.daily = dailyFrom(saved.daily) ?? progress.daily;
-    const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
-    progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
+    return progressFrom(JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null'));
   } catch (error) {
     console.warn('Could not read the saved progress, starting fresh.', error);
+    return newProgress();
   }
-  return progress;
 }
 
 export function saveProgress(progress: Progress): void {

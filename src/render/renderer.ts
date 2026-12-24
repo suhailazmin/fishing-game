@@ -66,6 +66,7 @@ export class Renderer {
   private readonly grain = new Grain();
   private wasInAir = false;
   private lastBait = '';
+  private lastProgress: Progress | null = null;
   private cardShown = false;
   private lastWeather: Weather = 'clear';
   private lastKind: Phase['kind'] = 'idle';
@@ -138,6 +139,9 @@ export class Renderer {
     const left = baitLeft(progress, progress.bait);
     drawBaitSign(brush, progress.bait, left, layout);
     // Said between casts, so it does not get in the way of a fight.
+    // Another saved game was loaded, so its bait did not run out.
+    if (progress !== this.lastProgress) this.lastBait = '';
+    this.lastProgress = progress;
     const isResting = phase.kind === 'idle' || phase.kind === 'charging';
     if (isResting && progress.bait !== this.lastBait) {
       const ranOut = this.lastBait !== '' && baitLeft(progress, this.lastBait) === 0;

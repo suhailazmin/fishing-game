@@ -8,6 +8,7 @@ import { getDaylight } from './render/daylight';
 import type { Screen, ShopPage, SoundMode } from './game/types';
 import { computeLayout, isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
+import { setUpSaveScreen } from './saveScreen';
 import {
   loadCollection,
   loadProgress,
@@ -55,11 +56,30 @@ function choose(action: () => boolean): void {
   else sounds.click(works);
 }
 
+const openSaveScreen = setUpSaveScreen(
+  () => ({ collection: game.collection, progress: { ...game.progress, clock: game.world.clock } }),
+  ({ collection, progress }) => {
+    game.replaceWith(collection, progress);
+    sounds.coins();
+  },
+);
+/** The press now going on began on the save code button. */
+let pressedSaveCode = false;
+// Opens once the finger lifts. Any sooner, and the same tap could press something in the window.
+canvas.addEventListener('click', () => {
+  if (pressedSaveCode) openSaveScreen();
+  pressedSaveCode = false;
+});
+
 function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Layout): void {
   const target = menuTargetAt(point, layout, screen, shopPage);
   switch (target?.kind) {
     case 'close':
       game.closeMenu();
+      break;
+    case 'save-code':
+      pressedSaveCode = true;
+      sounds.click(true);
       break;
     case 'tab':
       game.showFishFrom(target.place);
@@ -84,6 +104,7 @@ function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Lay
 listenForHold(canvas, {
   onPress: (point) => {
     synth.unlock();
+    pressedSaveCode = false;
     if (!point) return game.press();
     const layout = computeLayout(canvas.clientWidth, canvas.clientHeight);
     const { phase } = game;
@@ -115,6 +136,10 @@ listenForKeys({
   KeyS: toggleMenu('shop'),
   KeyP: toggleMenu('map'),
   KeyG: toggleMenu('goals'),
+  // Not while a fish is on the line.
+  KeyK: () => {
+    if (game.canOpenMenu || game.phase.kind === 'menu') openSaveScreen();
+  },
   Escape: () => game.closeMenu(),
   KeyM: changeSoundMode,
 });
