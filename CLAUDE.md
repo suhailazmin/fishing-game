@@ -18,6 +18,7 @@ There are no tests or linter. After a change, run `npm run build`, then try the 
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
 - `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
+- `src/account/`: login with Google and online saves (Supabase, by plain web requests). `.env` holds the address and public key, `supabase/setup.sql` the database, and `docs/accounts.md` the setup steps
 - `src/main.ts`: connects everything and runs the frame loop
 - `public/sw.js`: offline copy
 
@@ -35,6 +36,7 @@ There are no tests or linter. After a change, run `npm run build`, then try the 
 Players' progress is in `localStorage` and in save codes they have copied.
 
 - Do not rename or remove the ids of fish, rods, reels, lines, baits, places, goals or challenges.
+- Online saves hold the same data as save codes (`packGame` in `saveCode.ts`), so the same rules count for them.
 - Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
 - A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.
 - Old saves must still load. Give missing values a safe default.

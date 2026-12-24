@@ -1,15 +1,20 @@
+import { setUpAccountScreen, setUpStart } from './account/accountScreen';
+import { finishLogin } from './account/online';
+import { Sync } from './account/sync';
 import { Ambience } from './audio/ambience';
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
 import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
+import { newProgress } from './game/progress';
 import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
 import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
-import { setUpSaveScreen } from './saveScreen';
+import type { SavedGame } from './saveCode';
+import { setUpSaveScreen, summary } from './saveScreen';
 import {
   loadCollection,
   loadProgress,
@@ -30,6 +35,7 @@ if (!canvas) throw new Error('Missing #game canvas');
 const game = new Game(loadCollection(), loadProgress(), () => {
   saveCollection(game.collection);
   saveProgress(game.progress);
+  sync.changed();
 });
 const renderer = new Renderer(canvas);
 // Where nothing can buzz, "vibrate only" would just be silent.
@@ -58,13 +64,39 @@ function choose(action: () => boolean): void {
   else sounds.click(works);
 }
 
-const openSaveScreen = setUpSaveScreen(
-  () => ({ collection: game.collection, progress: { ...game.progress, clock: game.world.clock } }),
+const currentGame = (): SavedGame => ({ collection: game.collection, progress: { ...game.progress, clock: game.world.clock } });
+const isFree = () => game.canOpenMenu || game.phase.kind === 'menu';
+
+// Keeps the game in the player's account, if they log in. Guests are not affected.
+const sync: Sync = new Sync({
+  current: currentGame,
+  load: ({ collection, progress }) => game.replaceWith(collection, progress),
+  newGame: () => ({ collection: new Map(), progress: newProgress() }),
+  isFree,
+  onStatus: (status) => {
+    account.refresh();
+    if (status === 'choose') openSaveScreen();
+  },
+});
+const openSaveScreen: () => void = setUpSaveScreen(
+  currentGame,
   ({ collection, progress }) => {
     game.replaceWith(collection, progress);
     sounds.coins();
   },
+  () => account.reset(),
 );
+const account = setUpAccountScreen(sync, openSaveScreen, currentGame, summary);
+void finishLogin().then(async (result) => {
+  // Shows how the login went. Otherwise the title screen stays as it is.
+  if (result !== 'none') {
+    hideTitle();
+    openSaveScreen();
+    account.showLogin(result);
+  }
+  await sync.check();
+});
+
 /** The press now going on began on the save code button. */
 let pressedSaveCode = false;
 // Opens once the finger lifts. Any sooner, and the same tap could press something in the window.
@@ -153,7 +185,7 @@ listenForKeys({
   KeyG: toggleMenu('goals'),
   // Not while a fish is on the line.
   KeyK: () => {
-    if (game.canOpenMenu || game.phase.kind === 'menu') openSaveScreen();
+    if (isFree()) openSaveScreen();
   },
   Escape: () => game.goBack(),
   KeyM: changeSoundMode,
@@ -173,15 +205,17 @@ keepOffline();
 
 // The logo is a title screen: the first press starts the game and hides it.
 function hideTitle(): void {
+  document.querySelector('#start')?.remove();
   installButton?.remove();
   const logo = document.querySelector('#logo');
   // It fades out over the water, but must not cover a screen that just opened.
   if (game.phase.kind === 'menu') logo?.remove();
   else logo?.classList.add('gone');
 }
+setUpStart(hideTitle);
 window.addEventListener('pointerdown', hideTitle, { once: true });
 window.addEventListener('keydown', ({ code }) => {
-  // Tab moves to the install button, so it does not count.
+  // Tab moves between the buttons, so it does not count.
   if (code !== 'Tab') hideTitle();
 });
 

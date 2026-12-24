@@ -16,10 +16,31 @@ function checksum(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
+/** The whole game as plain data, for a save code or an online save. */
+export const packGame = ({ collection, progress }: SavedGame) => ({ fish: Object.fromEntries(collection), progress });
+
+/** Reads packed data. Returns null if it is not a saved game. */
+export function unpackGame(saved: unknown): SavedGame | null {
+  if (typeof saved !== 'object' || saved === null || !('fish' in saved) || !('progress' in saved)) return null;
+  return { collection: collectionFrom(saved), progress: progressFrom(saved.progress) };
+}
+
+/**
+ * A short mark that is the same for two games with the same fish, coins and things. The time of day and
+ * the day's challenges do not count, because they change without the player doing anything.
+ */
+export function sameGameMark(game: SavedGame): string {
+  // Reading it back puts everything in the same order.
+  const tidy = unpackGame(JSON.parse(JSON.stringify(packGame(game)))) ?? game;
+  const { clock: _clock, daily: _daily, ...rest } = tidy.progress;
+  const text = JSON.stringify([[...tidy.collection], rest]);
+  return `${checksum(text)}.${text.length}`;
+}
+
 /** Packs the whole game into text. Chat apps read _ and * as styling, so a code never has them. */
-export function toSaveCode({ collection, progress }: SavedGame): string {
+export function toSaveCode(game: SavedGame): string {
   // Ids are plain letters and dashes, which is all btoa can take.
-  const data = btoa(JSON.stringify({ fish: Object.fromEntries(collection), progress })).replace(/=+$/, '');
+  const data = btoa(JSON.stringify(packGame(game))).replace(/=+$/, '');
   return `${MARK}-${checksum(data)}-${data}`;
 }
 
@@ -29,9 +50,7 @@ export function fromSaveCode(text: string): SavedGame | null {
   const [mark, sum, data, ...rest] = text.replace(/\s/g, '').split('-');
   if (mark !== MARK || !data || rest.length > 0 || sum !== checksum(data)) return null;
   try {
-    const saved: unknown = JSON.parse(atob(data));
-    if (typeof saved !== 'object' || saved === null || !('fish' in saved) || !('progress' in saved)) return null;
-    return { collection: collectionFrom(saved), progress: progressFrom(saved.progress) };
+    return unpackGame(JSON.parse(atob(data)));
   } catch {
     return null;
   }

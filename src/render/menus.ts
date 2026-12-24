@@ -81,7 +81,7 @@ export function drawMenu(
   brush.text(isStory ? 'Back' : 'Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
   if (saveCode) {
     brush.rounded(saveCode.x, saveCode.y, saveCode.width, saveCode.height, saveCode.height / 2, COLORS.button);
-    brush.text('Save code', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
+    brush.text('Save game', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
   }
   const sheets = sheetCount(journalPage);
   if (nextSheet && sheets > 1) {

@@ -7,7 +7,7 @@ function find<T extends HTMLElement>(id: string): T {
   return element;
 }
 
-const summary = ({ collection, progress }: SavedGame): string =>
+export const summary = ({ collection, progress }: SavedGame): string =>
   `${collection.size} of ${CONFIG.fish.length} fish, ${progress.coins.toLocaleString('en')} coins, ` +
   `${progress.goalsDone.length} of ${CONFIG.goals.length} goals`;
 
@@ -16,7 +16,7 @@ const summary = ({ collection, progress }: SavedGame): string =>
  * on the canvas, because phones only offer copy and paste in real text boxes.
  * Returns a function that opens it.
  */
-export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame) => void): () => void {
+export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame) => void, onOpen: () => void): () => void {
   const dialog = find<HTMLDialogElement>('save');
   const code = find<HTMLTextAreaElement>('save-code');
   const copied = find('save-copied');
@@ -93,6 +93,9 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
     copied.textContent = '';
     input.value = '';
     reset();
+    onOpen();
     dialog.showModal();
+    // It opens at the Close button, which can be further down on a phone.
+    dialog.scrollTop = 0;
   };
 }

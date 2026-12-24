@@ -6,7 +6,7 @@
     <!-- Only the game's own files may load or run here. Anything new, like a font or another site, must be allowed first. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' %VITE_SUPABASE_URL%; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="google" content="notranslate" />
@@ -83,6 +83,40 @@
         font: 700 calc(14 * var(--unit)) system-ui, -apple-system, "Segoe UI", sans-serif;
         cursor: pointer;
       }
+      /* The two ways to start, on the water below the title. */
+      #start {
+        position: fixed;
+        top: 60vh;
+        left: 50%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(300px, 100vw - 48px);
+        transform: translateX(-50%);
+      }
+      #start[hidden] { display: none; }
+      #start button {
+        flex: 1;
+        min-height: 46px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 14px;
+        background: #2f8f6b;
+        color: #fff;
+        font: 700 16px system-ui, -apple-system, "Segoe UI", sans-serif;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      #start button.google, #save button.google {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: #fff;
+        color: #28434d;
+        box-shadow: inset 0 0 0 1px #aebfc5;
+      }
+      #start :focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
       #logo.gone { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
       /* The save code window. Text boxes need 16px, or iPhones zoom in on them. */
       #save {
@@ -134,19 +168,68 @@
       #save dl { margin: 0 0 12px; }
       #save dt { font-weight: 700; }
       #save dd { margin: 0 0 6px; }
+      /* Must win over the display of the buttons. */
+      #save [hidden] { display: none !important; }
+      #save a { color: #1f6f8f; }
+      #account { margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid #d5ddd9; }
+      #account h3 { margin-top: 0; }
+      #account button { margin: 0 6px 8px 0; }
+      #account-email { font-weight: 700; overflow-wrap: anywhere; }
       #save-close { display: block; margin: 10px 0 0 auto; }
-      @media (orientation: landscape) { #logo { top: 14.5vh; } }
+      @media (orientation: landscape) {
+        #logo { top: 14.5vh; }
+        #start { top: 55.5vh; flex-direction: row; width: min(470px, 100vw - 48px); }
+      }
     </style>
   </head>
   <body>
     <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
     <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
     <button id="install" type="button" hidden>Install app</button>
+    <div id="start" hidden>
+      <button id="start-guest" type="button">Play as guest</button>
+      <button id="start-login" type="button" class="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+    </div>
     <dialog id="save" aria-labelledby="save-title">
-      <h2 id="save-title">Save code</h2>
+      <h2 id="save-title">Save your game</h2>
+      <section id="account" hidden>
+        <h3>Account</h3>
+        <div id="account-guest">
+          <p>You are playing as a guest, so your game is only on this device. Log in to save it online and play on any device.</p>
+          <button id="account-login" type="button" class="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+          <p>We keep your game, and the name, email and picture link from Google. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+        </div>
+        <div id="account-player" hidden>
+          <p>Logged in as <span id="account-email"></span></p>
+          <p id="account-status" role="status"></p>
+          <button id="account-again" type="button" class="google" hidden><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Log in again</button>
+          <button id="account-stay" type="button" class="quiet" hidden>Stay a guest</button>
+          <button id="account-out" type="button" class="quiet">Log out</button>
+          <button id="account-delete" type="button" class="quiet">Delete account</button>
+        </div>
+        <div id="account-choose" hidden>
+          <p>Your account and this device have different games. Which one do you want to keep? The other one is deleted, and you cannot undo this.</p>
+          <dl>
+            <dt>Game in your account</dt>
+            <dd id="account-theirs"></dd>
+            <dt>Game on this device</dt>
+            <dd id="account-ours"></dd>
+          </dl>
+          <button id="account-keep-theirs" type="button">Keep my account's game</button>
+          <button id="account-keep-ours" type="button" class="quiet">Keep this device's game</button>
+        </div>
+        <div id="account-confirm" hidden>
+          <p id="account-question"></p>
+          <button id="account-yes" type="button" class="danger"></button>
+          <button id="account-no" type="button" class="quiet">Cancel</button>
+        </div>
+        <p id="account-message" role="status"></p>
+      </section>
+      <div id="save-codes">
+      <h3>Save code</h3>
       <p>This code holds your whole game. Use it as a backup, or to play on another device. Make a new one after you play more.</p>
       <textarea id="save-code" readonly aria-label="Your save code"></textarea>
-      <button id="save-copy" type="button" autofocus>Copy code</button>
+      <button id="save-copy" type="button">Copy code</button>
       <p id="save-copied" role="status"></p>
       <h3><label for="save-input">Load a code</label></h3>
       <textarea id="save-input" placeholder="Paste a code here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -163,7 +246,8 @@
         <button id="save-cancel" type="button" class="quiet">Cancel</button>
       </div>
       <p id="save-message" role="status"></p>
-      <button id="save-close" type="button" class="quiet">Close</button>
+      </div>
+      <button id="save-close" type="button" class="quiet" autofocus>Close</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

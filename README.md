@@ -94,7 +94,7 @@ Rain makes fish bite sooner, and use their special moves more often. Now and the
 | Shop | S |
 | Map | P |
 | Goals | G |
-| Save code | K |
+| Save game | K |
 | Close a screen | Esc |
 | Sound | M |
 
@@ -102,11 +102,22 @@ Each place has its own sounds, and they change with the time of day and the weat
 
 Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser.
 
+### Guest or account
+
+Everyone can play as a guest. The game is then only on that device. With **Continue with Google**, it is also saved online, and you can go on playing on any phone or computer. Open **Goals**, then **Save game**, to log in, log out or delete your account.
+
+- Logging in keeps the game you played as a guest.
+- If your account and the device have different games, you choose which one to keep.
+- You can play without internet. The game is saved online once you are back.
+- Logging out starts a new guest game on that device. Your own game stays in your account.
+
+The buttons only show once accounts are set up. See [docs/accounts.md](docs/accounts.md).
+
 ### Back up your game or move it
 
 Clearing your browser's data deletes your progress, so keep a save code somewhere safe:
 
-1. Open **Goals**, press **Save code**, then **Copy code**.
+1. Open **Goals**, press **Save game**, then **Copy code**.
 2. On the other device, open the same window, paste the code and press **Load**.
 
 A code holds the game as it was when you copied it. Loading one replaces the game on that device.
@@ -147,6 +158,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/config.ts` | Fish, rods, reels, lines, bait, places, goals, records, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
+| `src/account/` | Logging in and saving online |
 | `src/audio/` | Sound effects, the sounds of each place, and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
