@@ -23,15 +23,20 @@ export function drawMenu(
   collection: Collection,
   progress: Progress,
   world: World,
+  scene: Layout,
   layout: Layout,
+  origin: Point,
   time: number,
 ): void {
+  const { ctx } = brush;
   const { width, height, unit } = layout;
   const { screen } = menu;
   // The water fills the whole screen, as if looking under the surface.
   const place = screen === 'fish' ? menu.place : progress.place;
-  drawUnderwater(brush, { ...layout, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
-  brush.rect(0, 0, width, height, 'rgba(18, 48, 66, 0.45)');
+  drawUnderwater(brush, { ...scene, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
+  brush.rect(0, 0, scene.width, scene.height, 'rgba(18, 48, 66, 0.45)');
+  ctx.save();
+  ctx.translate(origin.x, origin.y);
 
   const isWide = width > height;
   const titles: Record<Screen, string> = {
@@ -66,9 +71,11 @@ export function drawMenu(
   const { close, saveCode } = computeMenu(layout, screen, 1);
   brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
   brush.text('Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
-  if (!saveCode) return;
-  brush.rounded(saveCode.x, saveCode.y, saveCode.width, saveCode.height, saveCode.height / 2, COLORS.button);
-  brush.text('Save code', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
+  if (saveCode) {
+    brush.rounded(saveCode.x, saveCode.y, saveCode.width, saveCode.height, saveCode.height / 2, COLORS.button);
+    brush.text('Save code', saveCode.x + saveCode.width / 2, saveCode.y + saveCode.height / 2, 15 * unit, COLORS.textLight, 700);
+  }
+  ctx.restore();
 }
 
 function drawFishScreen(

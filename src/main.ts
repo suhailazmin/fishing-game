@@ -6,8 +6,9 @@ import { keepOffline, offerInstall } from './install';
 import { listenForHold, listenForKeys } from './input/input';
 import { getDaylight } from './render/daylight';
 import type { Screen, ShopPage, SoundMode } from './game/types';
-import { computeLayout, isInside, menuTargetAt, type Layout, type Point } from './render/layout';
+import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
+import { readScreen } from './render/screen';
 import { setUpSaveScreen } from './saveScreen';
 import {
   loadCollection,
@@ -102,11 +103,12 @@ function pressMenu(point: Point, screen: Screen, shopPage: ShopPage, layout: Lay
 }
 
 listenForHold(canvas, {
-  onPress: (point) => {
+  onPress: (touch) => {
     synth.unlock();
     pressedSaveCode = false;
-    if (!point) return game.press();
-    const layout = computeLayout(canvas.clientWidth, canvas.clientHeight);
+    if (!touch) return game.press();
+    const { ui: layout, origin } = readScreen(canvas);
+    const point = { x: touch.x - origin.x, y: touch.y - origin.y };
     const { phase } = game;
     if (phase.kind === 'menu') return pressMenu(point, phase.screen, phase.shopPage, layout);
     if (isInside(point, layout.soundButton)) return changeSoundMode();

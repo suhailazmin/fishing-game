@@ -39,6 +39,33 @@ export interface Layout {
   soundButton: Box;
 }
 
+/** Space at each edge that the phone uses itself, such as the camera notch and the home bar. */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface ScreenLayout {
+  /** The world, which fills the whole screen. */
+  scene: Layout;
+  /** Buttons, messages and menus. Measured from `origin`, so they stay clear of the phone's own parts. */
+  ui: Layout;
+  origin: Point;
+}
+
+/** Works out the scene and the buttons for a whole screen. */
+export function computeScreen(width: number, height: number, { top, right, bottom, left }: Insets): ScreenLayout {
+  const scene = computeLayout(width, height);
+  return {
+    // The bobber must not land behind the notch.
+    scene: { ...scene, castFarX: scene.castFarX - right },
+    ui: computeLayout(width - left - right, height - top - bottom),
+    origin: { x: left, y: top },
+  };
+}
+
 /** Works out where everything goes for any window shape. */
 export function computeLayout(width: number, height: number): Layout {
   const unit = Math.min(1.7, Math.max(0.75, Math.min(width, height) / 400));

@@ -26,9 +26,10 @@ import {
   isTooTight,
 } from './hud';
 import { Grain, startFrame } from './layer';
-import { computeLayout, type Layout, type Point } from './layout';
+import type { Layout, Point, ScreenLayout } from './layout';
 import { drawMenu } from './menus';
 import { drawBackground } from './scene';
+import { readScreen } from './screen';
 import { Splashes } from './splashes';
 import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
@@ -96,15 +97,20 @@ export class Renderer {
     const [notice] = game.notices;
     const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
-    const layout = this.resize();
+    const { scene: layout, ui, origin } = this.resize();
     startFrame();
 
     if (phase.kind === 'menu') {
       this.splashes.clear();
       effects.clear();
       this.lastKind = phase.kind;
-      drawMenu(brush, phase, collection, progress, world, layout, time);
-      if (notice) drawNotice(brush, notice, layout);
+      drawMenu(brush, phase, collection, progress, world, layout, ui, origin, time);
+      if (notice) {
+        ctx.save();
+        ctx.translate(origin.x, origin.y);
+        drawNotice(brush, notice, ui);
+        ctx.restore();
+      }
       return;
     }
 
@@ -136,18 +142,22 @@ export class Renderer {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
-    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, layout);
+    if (phase.kind === 'caught') this.drawCatch(phase.caught, progress.place, phase.coins, phase.elapsed, layout, time);
+
+    // From here on, everything keeps clear of the notch and the home bar.
+    ctx.save();
+    ctx.translate(origin.x, origin.y);
+    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, ui);
     // Snowstorms come in gusts that frost over the colours of the bar.
     const frost = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
-    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, frost, layout);
-    if (phase.kind === 'caught') this.drawCatch(phase.caught, progress.place, phase.coins, phase.elapsed, layout, time);
-    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, layout);
-    drawPrompt(brush, phase, progress.place, layout);
-    drawSoundButton(brush, soundMode, layout);
-    drawWallet(brush, progress.coins, 82 * layout.unit, layout);
-    drawWorldSign(brush, world, progress.place, layout);
+    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, frost, ui);
+    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
+    drawPrompt(brush, phase, progress.place, ui);
+    drawSoundButton(brush, soundMode, ui);
+    drawWallet(brush, progress.coins, 82 * ui.unit, ui);
+    drawWorldSign(brush, world, progress.place, ui);
     const left = baitLeft(progress, progress.bait);
-    drawBaitSign(brush, progress.bait, left, layout);
+    drawBaitSign(brush, progress.bait, left, ui);
     // Said between casts, so it does not get in the way of a fight.
     // Another saved game was loaded, so its bait did not run out.
     if (progress !== this.lastProgress) this.lastBait = '';
@@ -160,9 +170,10 @@ export class Renderer {
     }
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
     const flow = currentTip(phase);
-    if (flow) drawHint(brush, phase, catches, flow.text, layout, flow.helps ? COLORS.tensionSafe : COLORS.alert);
-    else drawHint(brush, phase, catches, aimTip(phase, progress.place, game.spot), layout);
-    if (notice) drawNotice(brush, notice, layout);
+    if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
+    else drawHint(brush, phase, catches, aimTip(phase, progress.place, game.spot), ui);
+    if (notice) drawNotice(brush, notice, ui);
+    ctx.restore();
     if (world.weather !== this.lastWeather) {
       this.lastWeather = world.weather;
       const words = progress.place === 'ice' ? 'Snowstorm!' : "It's raining!";
@@ -229,7 +240,7 @@ export class Renderer {
   }
 
   /** Matches the canvas to its size on screen, keeping it sharp on dense displays. */
-  private resize(): Layout {
+  private resize(): ScreenLayout {
     const { canvas } = this;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -241,10 +252,10 @@ export class Renderer {
       canvas.height = pixelHeight;
     }
     this.brush.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const layout = computeLayout(width, height);
-    this.waterY = layout.waterY;
-    this.unit = layout.unit;
-    return layout;
+    const screen = readScreen(canvas);
+    this.waterY = screen.scene.waterY;
+    this.unit = screen.scene.unit;
+    return screen;
   }
 
   /** Draws the line, the bobber and a hooked fish. Returns where the bobber is. */

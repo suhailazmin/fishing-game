@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="en">
+<!-- The game is a picture, so a browser cannot translate it. This stops it from offering to. -->
+<html lang="en" translate="no">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="google" content="notranslate" />
     <title>Fishing Life</title>
     <meta name="description" content="Fishing Life, a 2D fishing game to play in your browser." />
     <!-- The card shown when someone shares the link. These need the full web address. -->
@@ -24,7 +26,17 @@
     <meta name="apple-mobile-web-app-title" content="Fishing Life" />
     <meta name="theme-color" content="#28434d" />
     <style>
+      /* Space the phone keeps for the notch and the home bar. The game reads these too. */
+      :root {
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-right: env(safe-area-inset-right, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-left: env(safe-area-inset-left, 0px);
+      }
       html, body { margin: 0; height: 100%; overflow: hidden; background: #28434d; }
+      /* Holding a finger down must not open the phone's copy and translate menu. */
+      body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
       canvas {
         display: block;
         width: 100vw;
@@ -55,8 +67,8 @@
       #install {
         --unit: clamp(0.75px, 100vmin / 400, 1.7px);
         position: fixed;
-        top: calc(60 * var(--unit) + 52px);
-        right: 12px;
+        top: calc(60 * var(--unit) + 52px + var(--safe-top));
+        right: calc(12px + var(--safe-right));
         min-height: 44px;
         padding: 0 calc(14 * var(--unit));
         border: 0;
@@ -71,7 +83,7 @@
       #save {
         box-sizing: border-box;
         width: min(440px, 100vw - 24px);
-        max-height: calc(100dvh - 24px);
+        max-height: calc(100dvh - 24px - 2 * max(var(--safe-top), var(--safe-bottom)));
         overflow-y: auto;
         padding: 18px 20px;
         border: 0;
