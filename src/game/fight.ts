@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { sizeOf, type Random } from './fish';
-import type { CaughtFish, Fight, FightMove, Range, RodSpec } from './types';
+import type { CaughtFish, Fight, FightMove, PlaceId, Range, RodSpec } from './types';
 
 export type FightResult = 'ongoing' | 'landed' | 'snapped' | 'slipped';
 
@@ -8,7 +8,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pick = ([min, max]: Range, random: Random) => lerp(min, max, random());
 
-export function startFight(fish: CaughtFish, castDistance: number, random: Random): Fight {
+export function startFight(fish: CaughtFish, castDistance: number, place: PlaceId, isRaining: boolean, random: Random): Fight {
+  const { waters } = CONFIG;
+  const moveGap = isRaining ? waters.rainMoveGap : 1;
   const { lineNear, lineFar, startTension } = CONFIG.reel;
   const line = lerp(lineNear, lineFar, castDistance);
   return {
@@ -23,7 +25,12 @@ export function startFight(fish: CaughtFish, castDistance: number, random: Rando
     moodTimeLeft: pick(fish.species.fight.calmTime, random),
     tired: 0,
     move: null,
-    nextMove: pick(CONFIG.moves.gap, random),
+    nextMove: pick(CONFIG.moves.gap, random) * moveGap,
+    moveGap,
+    hasCurrent: place === 'reef',
+    current: 0,
+    currentTarget: 0,
+    currentLeft: pick(waters.current.calm, random),
     tightLimit: CONFIG.reel.tightLimit,
     sincePress: Infinity,
     sinceYank: Infinity,
@@ -62,7 +69,20 @@ function updateMove(fight: Fight, options: FightMove[], dt: number, random: Rand
   move.timeLeft -= dt;
   if (move.timeLeft > 0) return;
   fight.move = null;
-  fight.nextMove = pick(moves.gap, random);
+  fight.nextMove = pick(moves.gap, random) * fight.moveGap;
+}
+
+/** Calm water, then a current one way or the other, then calm again. */
+function updateCurrent(fight: Fight, dt: number, random: Random): void {
+  if (!fight.hasCurrent) return;
+  const { calm, run, turnSpeed } = CONFIG.waters.current;
+  fight.currentLeft -= dt;
+  if (fight.currentLeft <= 0) {
+    fight.currentTarget = fight.currentTarget !== 0 ? 0 : random() < 0.5 ? -1 : 1;
+    fight.currentLeft = pick(fight.currentTarget === 0 ? calm : run, random);
+  }
+  const step = turnSpeed * dt;
+  fight.current += clamp(fight.currentTarget - fight.current, -step, step);
 }
 
 /** The move the fish is making right now, once the warning is over. */
@@ -78,6 +98,7 @@ export function updateFight(
   random: Random,
 ): FightResult {
   const { reel, moves, trophy } = CONFIG;
+  const { current } = CONFIG.waters;
   const { species, isTrophy } = fish;
   const style = species.fight;
   fight.elapsed += dt;
@@ -85,6 +106,7 @@ export function updateFight(
   fight.sinceYank += dt;
 
   updateMove(fight, species.moves ?? (isTrophy ? trophy.moves : []), dt, random);
+  updateCurrent(fight, dt, random);
   const move = activeMove(fight);
 
   // Fish switch between calm moments and bursts. The style decides how long and how strong.
@@ -110,10 +132,10 @@ export function updateFight(
   const pullStep = (move ? moves.ramp : reel.pullRamp) * dt;
   fight.pull += clamp(targetPull - fight.pull, -pullStep, pullStep);
 
-  const tensionChange = (reeling ? reel.tensionRise : -reel.tensionFall) + fight.pull;
+  const tensionChange = (reeling ? reel.tensionRise : -reel.tensionFall) + fight.pull + fight.current * current.tension;
   fight.tension = clamp(fight.tension + tensionChange * dt, 0, 1);
 
-  const run = fight.pull * reel.runSpeed + (move === 'rally' ? moves.rallyRun : 0);
+  const run = fight.pull * reel.runSpeed + fight.current * current.line + (move === 'rally' ? moves.rallyRun : 0);
   const lineChange = run - (reeling ? reel.reelSpeed * rod.speed : 0);
   fight.line = clamp(fight.line + lineChange * dt, 0, fight.startLine);
 

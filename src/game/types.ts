@@ -31,6 +31,21 @@ export interface Place {
   coinBonus: number;
 }
 
+/** A patch of water worth aiming for. `at` is a cast distance from 0 to 1. */
+export interface Spot {
+  kind: 'lily' | 'golden';
+  at: number;
+}
+
+/** How the water changes a bite. Each number multiplies the normal value. */
+export interface WaterEffect {
+  luck: number;
+  size: number;
+  trophy: number;
+  /** Time until a fish bites. */
+  wait: number;
+}
+
 export interface RodSpec {
   id: string;
   name: string;
@@ -196,6 +211,14 @@ export interface Fight {
   nextMove: number;
   /** Where the green zone ends now. A dive lowers it. */
   tightLimit: number;
+  /** The current, from -1 (towards the player) to 1 (away). Always 0 where `hasCurrent` is false. */
+  hasCurrent: boolean;
+  current: number;
+  /** Where the current is heading, and how long until it changes. */
+  currentTarget: number;
+  currentLeft: number;
+  /** Breaks between special moves are this many times as long. */
+  moveGap: number;
   /** Time since the player last started to reel, and since they last yanked the line by tapping. */
   sincePress: number;
   sinceYank: number;
@@ -213,7 +236,8 @@ export type Phase =
   | { kind: 'idle' }
   | { kind: 'charging'; elapsed: number; power: number }
   | { kind: 'casting'; elapsed: number; duration: number; distance: number }
-  | { kind: 'waiting'; timeLeft: number; distance: number }
+  /** `spot` is the one the cast landed on, if any. */
+  | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord }

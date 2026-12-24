@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { CaughtFish, Collection, MissReason, Notice, Phase, Progress, Screen, SoundMode, Weather } from '../game/types';
+import type { CaughtFish, Collection, MissReason, Notice, Phase, PlaceId, Progress, Screen, SoundMode, Spot, Weather } from '../game/types';
 import type { World } from '../game/world';
 import { activeMove } from '../game/fight';
 import { baitLeft } from '../game/progress';
@@ -32,6 +32,7 @@ import { drawBackground } from './scene';
 import { Splashes } from './splashes';
 import { COLORS, RARITY_COLORS, RARITY_STARS } from './theme';
 import { drawSurface, drawUnderwater } from './underwater';
+import { aimTip, currentTip, drawCurrent, drawSnowstorm, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
 
 /** Drawing sharper than this costs a lot on phones and is hard to notice. */
@@ -55,6 +56,7 @@ export interface GameView {
   readonly progress: Progress;
   readonly notices: readonly Notice[];
   readonly world: World;
+  readonly spot: Spot | null;
   readonly canOpenMenu: boolean;
 }
 
@@ -66,6 +68,8 @@ export class Renderer {
   private readonly grain = new Grain();
   private wasInAir = false;
   private lastBait = '';
+  /** Where the spot is drawn. It drifts to its new place after each cast. */
+  private spotAt = 0.5;
   private lastProgress: Progress | null = null;
   private cardShown = false;
   private lastWeather: Weather = 'clear';
@@ -114,12 +118,16 @@ export class Renderer {
     drawDock(brush, layout, light);
     drawAngler(brush, pose.layout, rod, time, pose, progress.rod);
     drawSurface(brush, layout, light, time);
+    if (game.spot) this.spotAt += (game.spot.at - this.spotAt) * Math.min(1, dt * 7);
+    drawWaters(brush, progress.place, game.spot, this.spotAt, layout, light, time);
+    if (phase.kind === 'reeling') drawCurrent(brush, phase.fight, layout, time);
     this.updateLeap(phase);
-    const bobber = this.drawTackle(phase, layout, light, rod.tip, progress.bait, time);
-    this.react(phase, layout, bobber, time);
+    const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, progress.bait, time);
+    this.react(phase, progress.place, layout, bobber, time);
     this.splashes.draw(brush, dt, layout.waterY, layout.unit);
     this.tint(layout, light);
     drawRain(brush, layout, light, time);
+    if (progress.place === 'ice') drawSnowstorm(brush, layout, world.rain, time);
     drawNightLights(brush, layout, light, time);
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
@@ -128,11 +136,13 @@ export class Renderer {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
-    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, layout);
-    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, layout);
-    if (phase.kind === 'caught') this.drawCatch(phase.caught, phase.coins, phase.elapsed, layout, time);
+    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, layout);
+    // Snowstorms come in gusts that frost over the colours of the bar.
+    const frost = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
+    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, frost, layout);
+    if (phase.kind === 'caught') this.drawCatch(phase.caught, progress.place, phase.coins, phase.elapsed, layout, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, layout);
-    drawPrompt(brush, phase, layout);
+    drawPrompt(brush, phase, progress.place, layout);
     drawSoundButton(brush, soundMode, layout);
     drawWallet(brush, progress.coins, 82 * layout.unit, layout);
     drawWorldSign(brush, world, progress.place, layout);
@@ -149,11 +159,13 @@ export class Renderer {
       this.lastBait = progress.bait;
     }
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
-    drawHint(brush, phase, catches, layout);
+    const flow = currentTip(phase);
+    if (flow) drawHint(brush, phase, catches, flow.text, layout, flow.helps ? COLORS.tensionSafe : COLORS.alert);
+    else drawHint(brush, phase, catches, aimTip(phase, progress.place, game.spot), layout);
     if (notice) drawNotice(brush, notice, layout);
     if (world.weather !== this.lastWeather) {
       this.lastWeather = world.weather;
-      const words = progress.place === 'ice' ? 'Heavy snow!' : "It's raining!";
+      const words = progress.place === 'ice' ? 'Snowstorm!' : "It's raining!";
       const at = { x: layout.width / 2, y: layout.waterY - 130 * layout.unit };
       if (world.weather === 'rain') effects.popup(words, at, RARITY_COLORS.rare);
     }
@@ -171,13 +183,13 @@ export class Renderer {
   }
 
   /** The fish flies out of the water, then its card pops open with confetti. */
-  private drawCatch(caught: CaughtFish, coins: number, elapsed: number, layout: Layout, time: number): void {
+  private drawCatch(caught: CaughtFish, place: PlaceId, coins: number, elapsed: number, layout: Layout, time: number): void {
     const { width, height, unit } = layout;
     const { species } = caught;
     const middle = { x: width / 2, y: height / 2 };
     if (elapsed < FLY_TIME) {
       const t = elapsed / FLY_TIME;
-      const from = { x: layout.dockEnd + 15 * unit, y: layout.waterY };
+      const from = { x: place === 'ice' ? landingX(layout, place, 0) : layout.dockEnd + 15 * unit, y: layout.waterY };
       drawFish(this.brush, species.id, {
         x: lerp(from.x, middle.x, t),
         y: lerp(from.y, middle.y, t) - Math.sin(t * Math.PI) * 90 * unit,
@@ -238,6 +250,7 @@ export class Renderer {
   /** Draws the line, the bobber and a hooked fish. Returns where the bobber is. */
   private drawTackle(
     phase: Readonly<Phase>,
+    place: PlaceId,
     layout: Layout,
     light: Daylight,
     rodTip: Point,
@@ -245,12 +258,11 @@ export class Renderer {
     time: number,
   ): Point {
     const { brush } = this;
-    const { unit, waterY, height } = layout;
-    const hookDepth = Math.min(58 * unit, (height - waterY) * 0.3);
-    const landingAt = (distance: number) => ({
-      x: lerp(layout.castNearX, layout.castFarX, distance),
-      y: waterY,
-    });
+    const { unit, waterY } = layout;
+    const landingAt = (distance: number) => ({ x: landingX(layout, place, distance), y: waterY });
+    const deep = 'distance' in phase ? hookDepth(layout, place, phase.distance) : 0;
+    // Ripples stay inside the hole in the ice.
+    const widest = (place === 'ice' ? 28 : 45) * unit;
     let bobber: Point = { x: rodTip.x + Math.sin(time * 1.5) * 2 * unit, y: rodTip.y + 30 * unit };
     let sag = 0;
     let lineColor = COLORS.line;
@@ -268,17 +280,17 @@ export class Renderer {
         bobber = { x: landing.x, y: landing.y + Math.sin(time * 2) * 2 * unit };
         sag = 25 * unit;
         const sway = Math.sin(time * 0.9) * 5 * unit;
-        this.drawHook(bobber, { x: bobber.x + sway, y: waterY + hookDepth }, bait, unit);
+        this.drawHook(bobber, { x: bobber.x + sway, y: waterY + deep }, bait, unit);
         brush.ripple(landing, (time * 0.4) % 1, 22 * unit, unit);
         break;
       }
       case 'bite': {
         const landing = landingAt(phase.distance);
         const tug = Math.sin(time * 40) * 3 * unit;
-        this.drawHook(landing, { x: landing.x + tug, y: waterY + hookDepth * 1.1 }, bait, unit);
+        this.drawHook(landing, { x: landing.x + tug, y: waterY + deep * 1.1 }, bait, unit);
         bobber = { x: landing.x, y: landing.y + (9 + Math.sin(time * 40) * 3) * unit };
-        brush.ripple(landing, (time * 2) % 1, 45 * unit, 2.5 * unit);
-        brush.ripple(landing, (time * 2 + 0.5) % 1, 45 * unit, 2.5 * unit);
+        brush.ripple(landing, (time * 2) % 1, widest, 2.5 * unit);
+        brush.ripple(landing, (time * 2 + 0.5) % 1, widest, 2.5 * unit);
         break;
       }
       case 'reeling': {
@@ -286,7 +298,8 @@ export class Renderer {
         const landing = landingAt(phase.distance);
         const shake = Math.sin(time * 35) * fight.pull * 6 * unit;
         bobber = {
-          x: lerp(layout.dockEnd + 15 * unit, landing.x, fight.line / fight.startLine) + shake,
+          // Through a hole in the ice, the fish comes straight up.
+          x: (place === 'ice' ? landing.x : lerp(layout.dockEnd + 15 * unit, landing.x, fight.line / fight.startLine)) + shake,
           y: waterY + 4 * unit,
         };
         sag = (1 - fight.tension) * 35 * unit;
@@ -307,7 +320,9 @@ export class Renderer {
         const near = 1 - fight.line / fight.startLine;
         const mouth = {
           x: bobber.x + 6 * unit,
-          y: waterY + hookDepth * (0.85 - near * 0.5 + pull * 0.5 + dive * 0.7),
+          y: waterY + (place === 'ice'
+            ? 14 * unit + deep * (1 - near) + (pull * 14 + dive * 22) * unit
+            : deep * (0.85 - near * 0.5 + pull * 0.5 + dive * 0.7)),
         };
         const heading = (-122 + Math.sin(time * 4) * 7 - pull * 25 + dive * 45) * (Math.PI / 180);
         brush.line(bobber, mouth, Math.max(1, unit * 0.8), lineColor);
@@ -378,7 +393,7 @@ export class Renderer {
   }
 
   /** Watches for changes in the game and adds splashes, shaking and words to match. */
-  private react(phase: Readonly<Phase>, layout: Layout, bobber: Point, time: number): void {
+  private react(phase: Readonly<Phase>, place: PlaceId, layout: Layout, bobber: Point, time: number): void {
     const { unit, waterY } = layout;
     const surface = (point: Point) => ({ x: point.x, y: waterY });
 
@@ -388,7 +403,7 @@ export class Renderer {
     if (phase.kind !== this.lastKind) {
       this.cardShown = false;
       if (phase.kind === 'casting' && phase.distance >= CONFIG.cast.greatPower) {
-        effects.popup('Great cast!', { x: layout.width / 2, y: waterY - 130 * unit }, COLORS.praise);
+        effects.popup(place === 'ice' ? 'Deep drop!' : 'Great cast!', { x: layout.width / 2, y: waterY - 130 * unit }, COLORS.praise);
       }
       if (phase.kind === 'bite') effects.shake(0.3);
       if (phase.kind === 'reeling') {
@@ -400,6 +415,10 @@ export class Renderer {
         const word = MISS_WORDS[phase.reason];
         if (word) effects.popup(word, above(this.lastBobber), COLORS.alert);
         if (phase.reason === 'snapped') effects.shake(0.85);
+      }
+      if (phase.kind === 'waiting' && phase.spot) {
+        const isGolden = phase.spot.kind === 'golden';
+        effects.popup(isGolden ? 'Golden water!' : 'Lily pads!', above(bobber), isGolden ? COLORS.trophy : COLORS.praise);
       }
       if (phase.kind === 'waiting') this.splashes.add(surface(bobber), 0.35, unit);
       if (phase.kind === 'bite') this.splashes.add(surface(bobber), 0.6, unit);

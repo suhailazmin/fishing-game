@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { World } from './world';
-import type { Bait, CaughtFish, Collection, FishSpecies, PlaceId, Rarity, RodSpec } from './types';
+import type { Bait, CaughtFish, Collection, FishSpecies, PlaceId, Rarity, RodSpec, WaterEffect } from './types';
 
 /** Returns a number from 0 up to (not including) 1, like Math.random. */
 export type Random = () => number;
@@ -52,17 +52,18 @@ export function rollFish(
   place: PlaceId,
   rod: RodSpec,
   bait: Bait,
+  water: WaterEffect,
   world: World,
   collection: Collection,
   random: Random,
 ): CaughtFish {
-  const species = pickSpecies(castDistance, place, rod.luck * bait.luck, bait.anyTime, world, random);
+  const species = pickSpecies(castDistance, place, rod.luck * bait.luck * water.luck, bait.anyTime, world, random);
   const entry = collection.get(species.id);
   const { firstChance, nextChance, weight: heavier } = CONFIG.trophy;
-  const trophyChance = entry ? (entry.trophies > 0 ? nextChance : firstChance) * bait.trophy : 0;
+  const trophyChance = entry ? (entry.trophies > 0 ? nextChance : firstChance) * bait.trophy * water.trophy : 0;
   const isTrophy = random() < trophyChance;
   const curve = lerp(CONFIG.weightCurve.near, CONFIG.weightCurve.far, castDistance);
-  const size = random() ** (curve / bait.size);
+  const size = random() ** (curve / (bait.size * water.size));
   const weight = isTrophy
     ? species.weightMax * lerp(heavier[0], heavier[1], size)
     : lerp(species.weightMin, species.weightMax, size);

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, Rarity, Screen, SoundMode } from '../game/types';
+import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
 import type { Brush } from './brush';
 import { drawFish } from './fishArt';
 import type { Box, Layout } from './layout';
@@ -31,12 +31,12 @@ const MOVE_MESSAGES: Record<FightMove, string> = {
   rally: "It's not done yet!",
 };
 
-function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean } {
+function promptFor(phase: Readonly<Phase>, place: PlaceId): { message: string; urgent?: boolean } {
   switch (phase.kind) {
     case 'idle':
-      return { message: 'Hold to charge your cast' };
+      return { message: place === 'ice' ? 'Hold to choose a depth' : 'Hold to charge your cast' };
     case 'charging':
-      return { message: 'Release to throw' };
+      return { message: place === 'ice' ? 'Release to drop' : 'Release to throw' };
     case 'waiting':
       return { message: 'Wait for a bite...' };
     case 'bite':
@@ -57,8 +57,8 @@ function promptFor(phase: Readonly<Phase>): { message: string; urgent?: boolean 
   }
 }
 
-export function drawPrompt(brush: Brush, phase: Readonly<Phase>, { width, unit }: Layout): void {
-  const { message, urgent } = promptFor(phase);
+export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, { width, unit }: Layout): void {
+  const { message, urgent } = promptFor(phase, place);
   if (!message) return;
   if (urgent) {
     // A light panel keeps the warning readable over the sky and clouds.
@@ -80,7 +80,7 @@ function hintFor(phase: Readonly<Phase>, catches: number): string | null {
     case 'idle':
       return 'Hold the mouse, a finger or Space';
     case 'charging':
-      return 'Let go when the bar is nearly full';
+      return 'Let go inside the box on the bar';
     case 'casting':
     case 'waiting':
       return 'Do not press until you see a red !';
@@ -91,15 +91,23 @@ function hintFor(phase: Readonly<Phase>, catches: number): string | null {
   }
 }
 
-export function drawHint(brush: Brush, phase: Readonly<Phase>, catches: number, { width, height, unit }: Layout): void {
-  const hint = hintFor(phase, catches);
+/** `tip` is shown when there is no beginner's hint to give. */
+export function drawHint(
+  brush: Brush,
+  phase: Readonly<Phase>,
+  catches: number,
+  tip: string | null,
+  { width, height, unit }: Layout,
+  edge = COLORS.star,
+): void {
+  const hint = hintFor(phase, catches) ?? tip;
   if (!hint) return;
   const size = 15 * unit;
   const w = brush.measure(hint, size, 700) + 32 * unit;
   const h = 32 * unit;
   // Just above the bars and buttons at the bottom.
   const y = height - 124 * unit;
-  brush.rounded((width - w) / 2 - 2 * unit, y - 2 * unit, w + 4 * unit, h + 4 * unit, 17 * unit, COLORS.star);
+  brush.rounded((width - w) / 2 - 2 * unit, y - 2 * unit, w + 4 * unit, h + 4 * unit, 17 * unit, edge);
   brush.rounded((width - w) / 2, y, w, h, 15 * unit);
   brush.text(hint, width / 2, y + h / 2, size, COLORS.text, 700);
 }
@@ -260,20 +268,30 @@ function starPoints(x: number, y: number, size: number): [number, number][] {
   });
 }
 
-export function drawPowerBar(brush: Brush, power: number, { width, height, unit }: Layout): void {
+export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: Spot | null, { width, height, unit }: Layout): void {
   const barWidth = Math.min(width - 72 * unit, 270 * unit);
   const barHeight = 16 * unit;
   const x = (width - barWidth) / 2;
   const y = height - 46 * unit;
   brush.rounded(x - 14 * unit, y - 34 * unit, barWidth + 28 * unit, 64 * unit, 18 * unit, COLORS.glass);
-  brush.text('Cast power', width / 2, y - 16 * unit, 14 * unit, COLORS.textLight, 600);
+  brush.text(place === 'ice' ? 'Depth' : 'Cast power', width / 2, y - 16 * unit, 14 * unit, COLORS.textLight, 600);
   brush.rounded(x, y, barWidth, barHeight, 8 * unit, COLORS.barEmpty);
   const filled = Math.max(barHeight, barWidth * power);
   brush.rounded(x, y, filled, barHeight, 8 * unit, COLORS.barFull);
   brush.rounded(x + 5 * unit, y + 3 * unit, filled - 10 * unit, 4 * unit, 2 * unit, COLORS.barFullLight);
+  if (!spot) return;
+  // The part to stop in to hit the spot.
+  const { reach } = CONFIG.waters.spot;
+  const { ctx } = brush;
+  ctx.strokeStyle = spot.kind === 'golden' ? COLORS.coinLight : COLORS.tensionSafe;
+  ctx.lineWidth = 3 * unit;
+  ctx.beginPath();
+  ctx.roundRect(x + barWidth * (spot.at - reach), y - 3 * unit, barWidth * reach * 2, barHeight + 6 * unit, 5 * unit);
+  ctx.stroke();
 }
 
-export function drawTensionBar(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
+/** `frost` goes from 0 to 1 and hides the colours, but never the marker. */
+export function drawTensionBar(brush: Brush, fight: Fight, frost: number, { width, height, unit }: Layout): void {
   const { looseLimit } = CONFIG.reel;
   const { tightLimit } = fight;
   const barWidth = Math.min(width - 48 * unit, 320 * unit);
@@ -289,6 +307,8 @@ export function drawTensionBar(brush: Brush, fight: Fight, { width, height, unit
   brush.rect(x + barWidth * looseLimit, y, safeWidth, barHeight, COLORS.tensionSafe);
   const tightX = barWidth * tightLimit;
   brush.rect(x + tightX, y, barWidth - tightX, barHeight, COLORS.tensionTight);
+
+  if (frost > 0) brush.rect(x, y, barWidth, barHeight, `rgba(236, 244, 248, ${frost})`);
 
   const markerX = x + barWidth * fight.tension;
   brush.rounded(markerX - 5 * unit, y - 9 * unit, 10 * unit, barHeight + 18 * unit, 4 * unit);

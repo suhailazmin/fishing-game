@@ -5,7 +5,8 @@ import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { baitLeft, coinsFor, currentBait, currentPlace, currentRod, newProgress, useBait } from './progress';
-import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage } from './types';
+import type { Challenge, Collection, Goal, MissReason, Notice, Phase, PlaceId, Progress, RodSpec, Screen, ShopPage, Spot } from './types';
+import { isOnSpot, newSpot, waterEffect } from './waters';
 import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
@@ -15,6 +16,8 @@ export class Game {
   /** Finished goals waiting to be shown. The first one is on screen. */
   readonly notices: Notice[] = [];
   readonly world: World;
+  /** The patch of water worth aiming for now, if there is one. */
+  spot: Spot | null;
 
   /** `onChange` runs when the collection or the progress changes, so the caller can save. */
   constructor(
@@ -26,6 +29,7 @@ export class Game {
   ) {
     refreshDaily(progress, today());
     this.world = new World(progress.clock, random);
+    this.spot = newSpot(progress.place, random);
   }
 
   get rod(): RodSpec {
@@ -59,6 +63,7 @@ export class Game {
     this.progress = progress;
     this.world.clock = progress.clock;
     this.notices.length = 0;
+    this.spot = newSpot(progress.place, this.random);
     refreshDaily(progress, this.today());
     this.save();
   }
@@ -105,6 +110,8 @@ export class Game {
   choosePlace(id: PlaceId): boolean {
     const place = CONFIG.places.find((option) => option.id === id);
     if (!place || !this.unlock(this.progress.places, place)) return false;
+    // Travelling to where you are already must not bring a new spot.
+    if (this.progress.place !== place.id) this.spot = newSpot(place.id, this.random);
     this.progress.place = place.id;
     this.finishChange();
     return true;
@@ -148,6 +155,7 @@ export class Game {
     this.current = { kind: 'missed', elapsed: 0, reason };
     this.progress.streak = 0;
     breakRow(this.progress);
+    this.spot = newSpot(this.progress.place, this.random);
     this.save();
   }
 
@@ -168,7 +176,7 @@ export class Game {
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
-          fight: startFight(phase.fish, phase.distance, this.random),
+          fight: startFight(phase.fish, phase.distance, this.progress.place, this.world.weather === 'rain', this.random),
         };
         break;
       case 'reeling':
@@ -225,8 +233,11 @@ export class Game {
         phase.elapsed += dt;
         if (phase.elapsed >= phase.duration) {
           const { waitMin, waitMax } = CONFIG.bite;
-          const timeLeft = waitMin + (waitMax - waitMin) * this.random();
-          this.current = { kind: 'waiting', timeLeft, distance: phase.distance };
+          const { distance } = phase;
+          const spot = isOnSpot(this.spot, distance) ? this.spot : null;
+          const { wait } = waterEffect(this.progress.place, distance, spot, this.world);
+          const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait;
+          this.current = { kind: 'waiting', timeLeft, distance, spot };
           if (phase.distance >= CONFIG.cast.greatPower) {
             this.progress.greatCasts += 1;
             this.payChallenges(countGreatCast(this.progress));
@@ -240,7 +251,8 @@ export class Game {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
           const { collection, progress, rod, world, random } = this;
           const place = currentPlace(progress).id;
-          const fish = rollFish(phase.distance, place, rod, currentBait(progress), world, collection, random);
+          const water = waterEffect(place, phase.distance, phase.spot, world);
+          const fish = rollFish(phase.distance, place, rod, currentBait(progress), water, world, collection, random);
           useBait(progress);
           this.save();
           const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
@@ -267,6 +279,7 @@ export class Game {
           progress.coins += coins;
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
+          this.spot = newSpot(progress.place, this.random);
           this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record };
           // The time can change during a fight, so both the bite and the landing count.
           this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));

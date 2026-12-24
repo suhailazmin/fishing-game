@@ -34,6 +34,16 @@ Catches earn coins for better rods, bait and new places. Bait comes in packs of 
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold on the Fish screen.
 
+### Every place is different
+
+| Place | What is special |
+| --- | --- |
+| Pine Lake | Land on the lily pads: fish bite sooner, and rare ones more often. Dawn brings more rare fish too. |
+| Palm Reef | Long casts reach deep water, where fish are heavier. In a fight, currents push the fish towards you or away. |
+| Frost Bay | Ice fishing. The power bar sets how deep you go, and deeper fish are rarer and heavier. Snowstorms bring heavier fish, but frost hides the colours of the bar. |
+
+Rain and snow make fish bite sooner, and use their special moves more often. Now and then, **golden water** shows up in any place: hit it for a much better chance of a rare or trophy fish.
+
 ### Controls
 
 | Action | Control |

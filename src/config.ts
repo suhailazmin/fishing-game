@@ -1,4 +1,4 @@
-import type { Bait, Challenge, FightMove, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, FightMove, FishSpecies, Goal, Place, Range, Rarity, RodSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -107,6 +107,28 @@ export const CONFIG = {
     moves: ['dash', 'rally'] as FightMove[],
     /** Sells for this many times the heaviest normal fish. */
     coins: 2,
+  },
+
+  /** What makes each place and the weather play differently. All are "times", so 1 changes nothing. */
+  waters: {
+    /** Places to aim for. They move after every cast. `at` and `reach` are parts of the power bar. */
+    spot: { from: 0.3, to: 0.88, reach: 0.09, goldenChance: 0.1 },
+    lily: { luck: 1.3, wait: 0.5 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
+    /** A rare find, in any place. */
+    golden: { luck: 3, size: 1.5, trophy: 3, wait: 0.4 } satisfies Partial<WaterEffect> as Partial<WaterEffect>,
+    /** Fish bite sooner in rain and snow, and make special moves sooner. */
+    rainWait: 0.7,
+    rainMoveGap: 0.75,
+    /** Pine Lake at dawn. */
+    dawnLuck: 1.4,
+    /** Palm Reef: casts this long reach deep water, where fish are heavier. */
+    deepFrom: 0.7,
+    deepSize: 1.7,
+    /** Frost Bay: the deepest drop brings heavier fish, and so does a snowstorm. */
+    iceDepthSize: 1.6,
+    stormSize: 1.4,
+    /** Palm Reef's current. It adds this much tension and takes this many metres of line per second. */
+    current: { tension: 0.1, line: 0.9, calm: [1.5, 3] as Range, run: [2.2, 3.8] as Range, turnSpeed: 1.5 },
   },
 
   sound: {
