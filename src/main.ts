@@ -5,6 +5,7 @@ import { Ambience } from './audio/ambience';
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
 import { canVibrate, Vibration } from './audio/vibration';
+import { FrameGuard } from './frameGuard';
 import { Game } from './game/game';
 import { newProgress } from './game/progress';
 import { keepOffline, offerInstall } from './install';
@@ -374,11 +375,32 @@ window.addEventListener(
   true,
 );
 
+const trouble = document.querySelector<HTMLElement>('#trouble');
+const reloadButton = document.querySelector('#reload');
+// Presses on the button must not also cast the line, and Space must still press it.
+for (const name of ['pointerdown', 'keydown', 'keyup']) reloadButton?.addEventListener(name, (event) => event.stopPropagation());
+reloadButton?.addEventListener('click', () => location.reload());
+const guard = new FrameGuard({
+  onError: (error) => {
+    console.error('A frame failed.', error);
+  },
+  // An error halfway leaves the canvas moved or see-through. Setting its size makes it like new.
+  cleanUp: () => void (canvas.width = canvas.width),
+  onStuck: (isStuck) => {
+    if (trouble) trouble.hidden = !isStuck;
+  },
+});
+
 let hasAskedToKeep = false;
 let last = performance.now();
 /** Seconds spent paused. Taken off the time, so the picture stands still during a pause. */
 let pausedTime = 0;
 function frame(now: number): void {
+  // Asked for first, so the game goes on whatever happens in this frame.
+  requestAnimationFrame(frame);
+  guard.run(() => step(now));
+}
+function step(now: number): void {
   const dt = Math.min(MAX_STEP, Math.max(0, (now - last) / 1000));
   if (game.isPaused) pausedTime += Math.max(0, (now - last) / 1000);
   last = now;
@@ -394,6 +416,5 @@ function frame(now: number): void {
   ambience.update({ place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -170,7 +170,17 @@
     "kinds-20",
     "trophy-20",
     "gear-1",
-    "place-4"
+    "place-4",
+    "kinds-25",
+    "kinds-40",
+    "kinds-60",
+    "trophy-15",
+    "trophy-40",
+    "shells-50",
+    "shells-150",
+    "shells-300",
+    "trip-2000",
+    "trip-5000"
   ],
   "challenges": [
     "any-5",

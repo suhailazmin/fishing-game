@@ -365,6 +365,20 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Get trophies of 5 kinds of fish': 'Dapatkan trofi 5 jenis ikan',
   'Find all 80 kinds of fish': 'Cari semua 80 jenis ikan',
   'Get trophies of all 80 kinds': 'Dapatkan trofi semua 80 jenis',
+  'Find 25 kinds of fish': 'Cari 25 jenis ikan',
+  'Find 40 kinds of fish': 'Cari 40 jenis ikan',
+  'Find 60 kinds of fish': 'Cari 60 jenis ikan',
+  'Get trophies of 15 kinds of fish': 'Dapatkan trofi 15 jenis ikan',
+  'Get trophies of 40 kinds of fish': 'Dapatkan trofi 40 jenis ikan',
+  'Win 50 shells': 'Menangi 50 cengkerang',
+  'Win 150 shells': 'Menangi 150 cengkerang',
+  'Win 300 shells': 'Menangi 300 cengkerang',
+  'Start a trip and score 2,000 points': 'Mula trip dan dapatkan 2,000 mata',
+  'Start a trip and score 5,000 points': 'Mula trip dan dapatkan 5,000 mata',
+
+  // When the game cannot be drawn
+  'Something went wrong. Please reload the game.': 'Ada masalah. Sila muat semula permainan.',
+  'Reload': 'Muat semula',
 
   // Records
   'Biggest fish': 'Ikan terberat',

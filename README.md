@@ -9,7 +9,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 80 kinds of fish to find, 20 in each place, from Seluang to Yu Gergaji
 - 4 places to fish: Tasik Rimba, Jeti Kampung, Kelong Laut and Paya Bakau
 - Trophy fish: giants that fight harder and pay more. Can you get all 80?
-- 4 rods, 4 reels and 4 lines to use, and 23 goals to finish
+- 4 rods, 4 reels and 4 lines to use, and 33 goals to finish
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
 - A fishing journal with every fish, your records and 24 medals to win
@@ -372,6 +372,8 @@ It then opens in its own window, and works without internet after the first visi
 
 Online, the game updates itself each time you open it.
 
+If something goes wrong and the picture stands still, the game asks you to reload it.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org/) (the game is built with version 24).
@@ -387,7 +389,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, the tips for special moves, the aquarium, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, shells, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, that everything has a drawing, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 
@@ -409,6 +411,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/share.ts` | Sharing a picture of a catch |
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
+| `src/frameGuard.ts` | Keeps the game going after an error |
 | `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |
 | `tests/` | Checks for saved games, with real saves from older versions |
 
