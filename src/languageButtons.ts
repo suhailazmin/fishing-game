@@ -35,7 +35,8 @@ export function setUpLanguage(onChange: () => void): void {
     document.querySelector('#privacy')?.setAttribute('href', isMalay ? 'privacy.html#ms' : 'privacy.html');
     for (const button of buttons) {
       // Named in its own language, so a player who cannot read this one still finds it.
-      button.textContent = isMalay ? 'English' : 'Bahasa Melayu';
+      // The title screen's button also has a picture, which must stay.
+      (button.querySelector('span') ?? button).textContent = isMalay ? 'English' : 'Bahasa Melayu';
       button.lang = isMalay ? 'en' : 'ms';
     }
   };
