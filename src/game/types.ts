@@ -267,6 +267,25 @@ export interface Progress {
   movesSeen: FightMove[];
   /** The best score of a fishing trip in each place. */
   tripBest: Partial<Record<PlaceId, number>>;
+  /** The last Daily Trip played, and the best score of them all. */
+  dailyTrip: DailyTrip | null;
+  dailyBest: number;
+}
+
+/** What became of a cast on a trip: the rarity of the fish, a trophy, or nothing. */
+export type TripMark = Rarity | 'trophy' | 'lost';
+
+/** A Daily Trip as it is saved, so the player can go on after closing the game. */
+export interface DailyTrip {
+  /** Like 2026-12-31. */
+  date: string;
+  used: number;
+  boosts: string[];
+  points: number;
+  row: number;
+  bestFish: { id: string; points: number } | null;
+  marks: TripMark[];
+  isDone: boolean;
 }
 
 /** How many times the points a boost gives, for the fish that fit. */
@@ -309,7 +328,7 @@ export interface Boost {
   points?: BoostPoints;
 }
 
-/** A fishing trip: a few casts for as many points as possible. It is not saved, only its score. */
+/** A fishing trip: a few casts for as many points as possible. Only its score is saved, apart from the Daily Trip. */
 export interface Trip {
   place: PlaceId;
   casts: number;
@@ -320,8 +339,12 @@ export interface Trip {
   /** Fish caught in a row on this trip. */
   row: number;
   bestFish: { id: string; points: number } | null;
-  /** The best score here before this trip. */
+  /** The best score here before this trip, or of any Daily Trip. */
   before: number;
+  /** One for each cast. */
+  marks: TripMark[];
+  /** The date of a Daily Trip, or null for any other. */
+  daily: string | null;
   /** Seconds left to press "End trip" a second time. */
   askedToEnd: number;
 }
@@ -489,6 +512,8 @@ export type Phase =
   | { kind: 'missed'; elapsed: number; reason: MissReason }
   /** On a fishing trip: picking a boost, and the score at the end. */
   | { kind: 'boost'; elapsed: number; options: Boost[] }
+  /** What today's Daily Trip is like, before it starts. */
+  | { kind: 'daily'; elapsed: number }
   | { kind: 'trip-end'; elapsed: number };
 
 /** An aquarium, with how many fish it has room for. */

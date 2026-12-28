@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 import type { Volumes } from './audio/synth';
 import type { Language } from './language';
 import { checkBait, newProgress } from './game/progress';
-import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Order, Orders, Progress, SoundMode } from './game/types';
+import type { Challenge, Collection, CollectionEntry, Daily, DailyTrip, DecorSpec, Order, Orders, Progress, SoundMode, TripMark } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -102,11 +102,26 @@ function ordersFrom(saved: unknown): Orders {
   return { date: saved.date, seen: saved.seen === true, list: list.slice(0, CONFIG.orders.count) };
 }
 
+const MARKS: TripMark[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'trophy', 'lost'];
+
+/** Returns null if anything is damaged, and the player can then start the Daily Trip again. */
+function dailyTripFrom(saved: unknown): DailyTrip | null {
+  if (!isObject(saved) || typeof saved.date !== 'string' || !Array.isArray(saved.boosts) || !Array.isArray(saved.marks)) return null;
+  const { used, points, row, bestFish } = saved;
+  const marks = saved.marks.filter((mark): mark is TripMark => MARKS.includes(mark as TripMark));
+  if (!isCount(used) || !isCount(points) || !isCount(row) || marks.length !== used) return null;
+  const list: unknown[] = saved.boosts;
+  const boosts = list.filter((id): id is string => CONFIG.trips.boosts.some((boost) => boost.id === id));
+  const isKnown = isObject(bestFish) && CONFIG.fish.some(({ id }) => id === bestFish.id) && isCount(bestFish.points);
+  const best = isKnown ? { id: bestFish.id as string, points: bestFish.points as number } : null;
+  return { date: saved.date, used, boosts, points, row, bestFish: best, marks, isDone: saved.isDone === true };
+}
+
 /** Builds coins, rods, places and goals from saved data. Anything damaged falls back to a fresh start. */
 export function progressFrom(saved: unknown): Progress {
   const progress = newProgress();
   if (!isObject(saved)) return progress;
-  for (const name of ['coins', 'earned', 'greatCasts', 'streak', 'bestStreak'] as const) {
+  for (const name of ['coins', 'earned', 'greatCasts', 'streak', 'bestStreak', 'dailyBest'] as const) {
     const value = saved[name];
     if (Number.isSafeInteger(value) && (value as number) >= 0) progress[name] = value as number;
   }
@@ -158,6 +173,7 @@ export function progressFrom(saved: unknown): Progress {
     const points = best[id];
     if (isCount(points) && points > 0) progress.tripBest[id] = points;
   }
+  progress.dailyTrip = dailyTripFrom(saved.dailyTrip);
   const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
   progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
   return progress;

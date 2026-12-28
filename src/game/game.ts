@@ -8,7 +8,8 @@ import { activeGoals, goalProgress } from './goals';
 import { fillOrder, orderReward, refreshOrders } from './orders';
 import { baitLeft, baitsAt, checkBait, freeBait, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
 import { fullTime, readyTime } from './landing';
-import { addBoost, boostTackle, boostTotal, catchesToTrips, countForTrip, isBoostDue, isOver, newTrip, offerBoosts } from './trip';
+import { dailyOffers, dailyTackle, dailyWorld, everyFish, keepDailyTrip, openDailyTrip, randomFrom } from './dailyTrip';
+import { addBoost, boostTackle, boostTotal, catchesToTrips, countForTrip, isBoostDue, isOver, newTrip, offerBoosts, useCast } from './trip';
 import { isCleanFight, SHELLS, shellsOf } from './mastery';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
@@ -23,7 +24,9 @@ export class Game {
 
   /** Finished goals waiting to be shown. */
   readonly notices: Notice[] = [];
-  readonly world: World;
+  /** The time and weather now. The Daily Trip has its own, and the player's own waits for it. */
+  world: World;
+  private ownWorld: World;
   /** Gives the player more time and gentler fish. Counts from the next bite or fight. */
   isRelaxed = false;
   /** What is worth aiming for now, if there is anything. */
@@ -44,12 +47,40 @@ export class Game {
     private readonly today: () => string = localDate,
   ) {
     this.refresh();
-    this.world = new World(progress.clock, random);
+    this.world = this.ownWorld = new World(progress.clock, random);
     this.spot = newSpot(progress.place, random);
   }
 
+  /** Where the player fishes now. The Daily Trip can be in a place they have not opened. */
+  get place(): PlaceId {
+    return this.trip?.place ?? this.progress.place;
+  }
+
+  /** The player's own time of day, to go on from next time. */
+  get clock(): number {
+    return this.ownWorld.clock;
+  }
+
+  /** The progress as it looks on screen: on a Daily Trip with the borrowed place and tackle. */
+  get shown(): Progress {
+    if (!this.trip?.daily) return this.progress;
+    const { rod, reel, line } = CONFIG.trips.daily;
+    return { ...this.progress, place: this.trip.place, rod, reel, line, bait: freeBait.id };
+  }
+
+  /** False on a Daily Trip in a place that is not open yet. Its fish only give points. */
+  private get keepsFish(): boolean {
+    return !this.trip?.daily || this.progress.places.includes(this.trip.place);
+  }
+
+  /** Chance for one part of the game. On a Daily Trip it is the same for everyone, for each cast. */
+  private luck(part: 'spot' | 'wait' | 'fish'): Random {
+    const { trip } = this;
+    return trip?.daily ? randomFrom(`${trip.daily} ${part} ${trip.used}`) : this.random;
+  }
+
   get tackle(): Tackle {
-    const tackle = currentTackle(this.progress);
+    const tackle = this.trip?.daily ? dailyTackle() : currentTackle(this.progress);
     return this.trip ? boostTackle(tackle, this.trip) : tackle;
   }
 
@@ -93,9 +124,10 @@ export class Game {
   replaceWith(collection: Collection, progress: Progress): void {
     this.collection = collection;
     this.progress = progress;
-    this.world.clock = progress.clock;
     if (this.trip) this.current = { kind: 'idle' };
     this.trip = null;
+    this.world = this.ownWorld;
+    this.world.clock = progress.clock;
     this.notices.length = 0;
     this.spot = newSpot(progress.place, this.random);
     this.refresh();
@@ -306,7 +338,7 @@ export class Game {
   startTrip(): boolean {
     const { progress, random } = this;
     const { kind } = this.current;
-    if (kind === 'trip-end') this.finishTrip();
+    if (kind === 'trip-end' && !this.trip?.daily) this.finishTrip();
     else if (kind !== 'menu' || this.sinceTravel < CONFIG.tipDelay || catchesToTrips(this.collection) > 0) return false;
     this.trip = newTrip(progress.place, progress.tripBest[progress.place] ?? 0);
     this.spotBefore = this.spot;
@@ -316,12 +348,65 @@ export class Game {
     return true;
   }
 
+  /** True when today's Daily Trip is still to be played or finished. */
+  get isDailyWaiting(): boolean {
+    const { dailyTrip } = this.progress;
+    return catchesToTrips(this.collection) === 0 && !(dailyTrip?.isDone && dailyTrip.date === this.today());
+  }
+
+  /** Shows today's Daily Trip from the map, or its score once it is done. */
+  openDaily(): boolean {
+    const { progress } = this;
+    if (this.current.kind !== 'menu' || catchesToTrips(this.collection) > 0) return false;
+    const date = this.today();
+    this.trip = openDailyTrip(date, progress.dailyTrip, progress.dailyBest);
+    this.spotBefore = this.spot;
+    this.world = dailyWorld(date);
+    this.spot = this.newTripSpot();
+    this.current = { kind: this.isDailyWaiting ? 'daily' : 'trip-end', elapsed: 0 };
+    return true;
+  }
+
+  /** Starts the Daily Trip on screen, or goes on with it. */
+  startDaily(): boolean {
+    const phase = this.current;
+    if (phase.kind !== 'daily' || phase.elapsed < CONFIG.trips.inputDelay) return false;
+    this.current = { kind: 'idle' };
+    this.nextOnTrip();
+    return true;
+  }
+
+  private newTripSpot(): Spot | null {
+    return newSpot(this.place, this.luck('spot'), boostTotal(this.trip, 'golden'));
+  }
+
+  /** Saves how far the Daily Trip is. The first time it is done, it pays the reward. */
+  private keepDaily(isDone = false): void {
+    const { trip, progress } = this;
+    if (!trip?.daily) return;
+    const { dailyTrip } = progress;
+    if (dailyTrip?.isDone && dailyTrip.date === trip.daily) return;
+    progress.dailyTrip = keepDailyTrip(trip, isDone);
+    if (isDone) {
+      progress.dailyBest = Math.max(progress.dailyBest, trip.points);
+      this.earn(this.dailyReward);
+      this.finishChange();
+    } else this.save();
+  }
+
+  /** Coins for finishing a Daily Trip. */
+  get dailyReward(): number {
+    return challengeReward(CONFIG.trips.daily, this.progress);
+  }
+
   /** Goes on to a new boost or to the score, if it is time for one. Returns false if the player can just cast again. */
   private nextOnTrip(): boolean {
     const { trip } = this;
     if (!trip) return false;
-    if (isOver(trip)) this.current = { kind: 'trip-end', elapsed: 0 };
-    else if (isBoostDue(trip)) this.current = { kind: 'boost', elapsed: 0, options: offerBoosts(trip, this.random) };
+    if (isOver(trip)) {
+      this.keepDaily(true);
+      this.current = { kind: 'trip-end', elapsed: 0 };
+    } else if (isBoostDue(trip)) this.current = { kind: 'boost', elapsed: 0, options: trip.daily ? dailyOffers(trip.daily, trip) : offerBoosts(trip, this.random) };
     else return false;
     return true;
   }
@@ -333,15 +418,17 @@ export class Game {
     const boost = phase.options[index];
     if (!boost) return false;
     addBoost(this.trip, boost);
+    if (boost.golden) this.spot = this.newTripSpot();
+    this.keepDaily();
     this.current = { kind: 'idle' };
     return true;
   }
 
-  /** Ends the trip early. It needs a second press, unless nothing has been cast yet. */
+  /** Ends the trip early. It needs a second press, unless nothing has been cast yet. A Daily Trip only stops, and can go on later. */
   endTrip(): void {
     const { trip } = this;
     if (!trip || (!this.isResting && this.current.kind !== 'boost')) return;
-    if (trip.used === 0) this.finishTrip();
+    if (trip.used === 0 || trip.daily) this.finishTrip();
     else if (trip.askedToEnd > 0) this.current = { kind: 'trip-end', elapsed: 0 };
     else trip.askedToEnd = CONFIG.trips.endTime;
   }
@@ -355,6 +442,7 @@ export class Game {
   finishTrip(): void {
     if (!this.trip) return;
     this.trip = null;
+    this.world = this.ownWorld;
     this.spot = this.spotBefore;
     this.current = { kind: 'idle' };
   }
@@ -434,7 +522,7 @@ export class Game {
   }
 
   private save(): void {
-    this.progress.clock = this.world.clock;
+    this.progress.clock = this.clock;
     this.onChange();
   }
 
@@ -444,7 +532,7 @@ export class Game {
     this.spot =
       moveSpot(this.spot, random) ??
       (hasCaught && !trip ? newEvent(progress.place, collection, world, random) : null) ??
-      newSpot(progress.place, random, boostTotal(trip, 'golden'));
+      this.newTripSpot();
   }
 
   private isBoxDone({ elapsed }: Extract<Phase, { kind: 'box' }>): boolean {
@@ -464,10 +552,13 @@ export class Game {
 
   private miss(reason: MissReason): void {
     this.current = { kind: 'missed', elapsed: 0, reason };
-    this.progress.streak = 0;
     if (this.trip) this.trip.row = 0;
-    breakRow(this.progress);
+    if (this.keepsFish) {
+      this.progress.streak = 0;
+      breakRow(this.progress);
+    }
     this.changeSpot(false);
+    this.keepDaily();
     this.save();
   }
 
@@ -490,7 +581,7 @@ export class Game {
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
-          fight: startFight(phase.fish, this.tackle, phase.distance, this.progress.place, this.world.weather === 'rain', this.random, this.isRelaxed),
+          fight: startFight(phase.fish, this.tackle, phase.distance, this.place, this.world.weather === 'rain', this.random, this.isRelaxed),
         };
         break;
       case 'reeling':
@@ -511,7 +602,7 @@ export class Game {
         if (phase.elapsed >= phase.ready) {
           this.current = { kind: 'idle' };
           this.nextOnTrip();
-        }        else if (phase.elapsed >= CONFIG.result.inputDelay) this.skipLanding(phase);
+        } else if (phase.elapsed >= CONFIG.result.inputDelay) this.skipLanding(phase);
         break;
       case 'missed':
         if (phase.elapsed >= CONFIG.result.inputDelay && !this.nextOnTrip()) this.startCharging();
@@ -524,6 +615,9 @@ export class Game {
         break;
       case 'trip-end':
         if (this.isTripDone) this.finishTrip();
+        break;
+      case 'daily':
+        this.startDaily();
         break;
       case 'boost':
       case 'charging':
@@ -548,7 +642,7 @@ export class Game {
     const { flightTimeMin, flightTimeMax } = CONFIG.cast;
     const duration = flightTimeMin + (flightTimeMax - flightTimeMin) * distance;
     // Judged now, because the tide may turn before a fish bites.
-    const { place } = this.progress;
+    const { place } = this;
     const { tide } = this.world;
     const quality = castQuality(place, distance, this.spot, tide);
     this.current = { kind: 'casting', elapsed: 0, duration, distance, quality, isGreat: isGreatCast(place, distance, tide) };
@@ -598,12 +692,19 @@ export class Game {
           const { waitMin, waitMax } = CONFIG.bite;
           const { distance, quality } = phase;
           const spot = isOnSpot(this.spot, distance) ? this.spot : null;
-          const { wait } = waterEffect(this.progress.place, distance, spot, this.world);
-          const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait * this.tackle.line.wait;
+          const { wait } = waterEffect(this.place, distance, spot, this.world);
+          const timeLeft = (waitMin + (waitMax - waitMin) * this.luck('wait')()) * wait * this.tackle.line.wait;
           if (spot?.kind === 'box') this.hookBox(distance);
           else this.current = { kind: 'waiting', timeLeft, distance, quality, spot };
-          if (this.trip) this.trip.used += 1;
-          if (phase.isGreat) {
+          if (this.trip) {
+            useCast(this.trip);
+            // If the player closes the game now, this cast is lost, and so are the fish in a row.
+            const { row } = this.trip;
+            this.trip.row = 0;
+            this.keepDaily();
+            this.trip.row = row;
+          }
+          if (phase.isGreat && this.keepsFish) {
             this.progress.greatCasts += 1;
             this.payChallenges(countGreatCast(this.progress));
             this.finishChange();
@@ -614,12 +715,12 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const { collection, progress, tackle, trip, world, random } = this;
-          const place = currentPlace(progress).id;
+          const { progress, tackle, trip, world, place } = this;
+          const collection = trip?.daily ? everyFish : this.collection;
           const water = waterEffect(place, phase.distance, phase.spot, world);
           water.trophy *= boostTotal(trip, 'trophy');
           const bait = trip ? freeBait : currentBait(progress);
-          const fish = rollFish(phase.quality, place, tackle, bait, water, world, collection, random, phase.spot);
+          const fish = rollFish(phase.quality, place, tackle, bait, water, world, collection, this.luck('fish'), phase.spot);
           // These come whatever the bait is, so it is not used up.
           if (!phase.spot?.fish && !trip) useBait(progress);
           // The giant is on the hook now.
@@ -644,6 +745,12 @@ export class Game {
         const result = updateFight(phase.fight, phase.fish, this.tackle, phase.reeling, dt, this.random);
         if (result === 'landed') {
           const isClean = isCleanFight(phase.fight);
+          if (!this.keepsFish) {
+            const points = this.scoreOnTrip(phase.fish, isClean);
+            this.changeSpot(true);
+            this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins: 0, bonus: 0, points, record: 'none', ready: readyTime(phase.fish) };
+            break;
+          }
           const record = this.withMedals(() => this.withShells(phase.fish, () => addCatch(this.collection, phase.fish, isClean)));
           const points = this.scoreOnTrip(phase.fish, isClean);
           if (record === 'new-species') this.welcome(phase.fish.species.id);
@@ -671,6 +778,7 @@ export class Game {
       case 'caught':
       case 'box':
       case 'boost':
+      case 'daily':
       case 'trip-end':
         phase.elapsed += dt;
         break;
@@ -685,6 +793,11 @@ export class Game {
   private scoreOnTrip(fish: CaughtFish, isClean: boolean): number | null {
     const { trip, progress } = this;
     if (!trip) return null;
+    if (trip.daily) {
+      const points = countForTrip(trip, fish, isClean);
+      this.keepDaily();
+      return points;
+    }
     return this.withMedals(() => {
       const points = countForTrip(trip, fish, isClean);
       progress.tripBest[trip.place] = Math.max(progress.tripBest[trip.place] ?? 0, trip.points);

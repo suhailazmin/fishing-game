@@ -51,6 +51,8 @@ export const newProgress = (): Progress => ({
   bestStreak: 0,
   movesSeen: [],
   tripBest: {},
+  dailyTrip: null,
+  dailyBest: 0,
 });
 
 export const currentTackle = (progress: Progress): Tackle => ({

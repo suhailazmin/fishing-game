@@ -43,7 +43,7 @@ import { Splashes } from './splashes';
 import { StatusBar } from './statusBar';
 import { drawBobber } from './styles';
 import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
-import { drawBoosts, drawEndTrip, drawTripEnd, drawTripPoints, drawTripSign } from './trip';
+import { drawBoosts, drawDailyStart, drawEndTrip, drawTripEnd, drawTripPoints, drawTripSign } from './trip';
 import { drawHideout, drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
@@ -84,6 +84,10 @@ export interface GameView {
   readonly phase: Readonly<Phase>;
   readonly collection: Collection;
   readonly progress: Progress;
+  /** The progress as it looks in the scene. */
+  readonly shown: Progress;
+  readonly isDailyWaiting: boolean;
+  readonly dailyReward: number;
   readonly notice: Notice | undefined;
   readonly world: World;
   readonly spot: Spot | null;
@@ -142,7 +146,7 @@ export class Renderer {
     const { ctx } = brush;
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
     if (!this.canvas.clientWidth || !this.canvas.clientHeight) return;
-    const { phase, collection, progress, world } = game;
+    const { phase, collection, shown: progress, world } = game;
     const { notice } = game;
     const dt = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
@@ -156,7 +160,7 @@ export class Renderer {
       this.splashes.clear();
       effects.clear();
       this.lastKind = phase.kind;
-      drawMenu(brush, phase, collection, progress, world, layout, ui, origin, time, blendTop);
+      drawMenu(brush, phase, collection, progress, world, layout, ui, origin, time, game.isDailyWaiting, blendTop);
       if (notice) {
         ctx.save();
         ctx.translate(origin.x, origin.y);
@@ -210,7 +214,7 @@ export class Renderer {
     const isPaused = tip !== null || (phase.kind === 'reeling' && phase.paused);
     if (isPaused) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
 
-    const hasCard = phase.kind === 'boost' || phase.kind === 'trip-end';
+    const hasCard = phase.kind === 'boost' || phase.kind === 'daily' || phase.kind === 'trip-end';
     if (hasCard) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
 
     if (phase.kind === 'bite') {
@@ -240,7 +244,7 @@ export class Renderer {
     // The monsoon comes in gusts that hide the colours of the bar.
     const downpour = progress.place === 'ice' && !tip ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
-    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
+    if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0, game.isDailyWaiting), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time, plainTop === 0);
     drawSoundButton(brush, soundMode, ui);
     if (game.canOpenMenu) drawProfileButton(brush, needsLogin || !isSaved, progress.hat, ui);
@@ -254,8 +258,8 @@ export class Renderer {
     if (phase.kind !== 'caught' && !game.trip) drawStreakSign(brush, progress.streak, Number.isFinite(left), ui);
     // Said between casts, so it does not get in the way of a fight.
     // Another saved game was loaded, so its bait did not run out.
-    if (progress !== this.lastProgress) this.lastBait = '';
-    this.lastProgress = progress;
+    if (game.progress !== this.lastProgress) this.lastBait = '';
+    this.lastProgress = game.progress;
     const isResting = phase.kind === 'idle' || phase.kind === 'charging';
     if (isResting && progress.bait !== this.lastBait) {
       const ranOut = this.lastBait !== '' && baitLeft(progress, this.lastBait) === 0;
@@ -272,7 +276,8 @@ export class Renderer {
     else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot, world.tide), ui);
     if (game.trip) {
       if (phase.kind === 'boost') drawBoosts(brush, game.trip, phase, ui);
-      if (phase.kind === 'trip-end') drawTripEnd(brush, game.trip, ui, time);
+      if (phase.kind === 'trip-end') drawTripEnd(brush, game.trip, game.dailyReward, ui, time);
+      if (phase.kind === 'daily') drawDailyStart(brush, game.trip, world, progress.places.includes(game.trip.place), ui);
       if (showsEndTrip(phase)) drawEndTrip(brush, game.trip, ui);
     }
     if (notice) drawNotice(brush, notice, ui);
@@ -293,14 +298,14 @@ export class Renderer {
     this.effects.popup(words, { x: clientWidth / 2, y: clientHeight / 2 - 120 * this.unit }, COLORS.praise);
   }
 
-  /** Marks the shop or map when there is something new to buy, goals when there are new challenges or orders, and the aquarium when it is new. */
-  private menuDots({ coins, rods, reels, lines, places, daily, weekly, orders, tankFish }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+  /** Marks the shop or map when there is something new to buy, the map also for the Daily Trip, goals when there are new challenges or orders, and the aquarium when it is new. */
+  private menuDots({ coins, rods, reels, lines, places, daily, weekly, orders, tankFish }: Progress, hasPlayed: boolean, isDailyWaiting: boolean): Record<Screen, boolean> {
     const canBuy = (goods: { id: string; price: number }[], owned: string[]) =>
       goods.some(({ id, price }) => price <= coins && !owned.includes(id));
     return {
       fish: false,
       shop: canBuy(CONFIG.rods, rods) || canBuy(CONFIG.reels, reels) || canBuy(CONFIG.lines, lines),
-      map: canBuy(CONFIG.places, places),
+      map: isDailyWaiting || canBuy(CONFIG.places, places),
       goals: hasPlayed && (!daily.seen || !weekly.seen || !orders.seen),
       // Until the player has looked at it once.
       tank: hasPlayed && tankFish.length === 0,
@@ -357,7 +362,7 @@ export class Renderer {
   }
 
   /** A rare event in the water. Its name pops up once the last catch is out of the way. */
-  private drawSpotEvent({ phase, progress, spot }: GameView, layout: Layout, light: Daylight, time: number, dt: number): void {
+  private drawSpotEvent({ phase, shown: progress, spot }: GameView, layout: Layout, light: Daylight, time: number, dt: number): void {
     if (!isEvent(spot)) {
       this.arrived = 0;
       this.lastCasts = 0;

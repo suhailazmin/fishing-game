@@ -484,13 +484,22 @@ export const CONFIG = {
     trophyPoints: 2,
     cleanPoints: 1.25,
     rowPoints: 0.05,
+    /** The Daily Trip is the same for everyone: one try a day, with borrowed tackle and the free bait. */
+    daily: {
+      rod: 'pro',
+      reel: 'basic',
+      line: 'basic',
+      rainChance: 0.3,
+      /** Coins for finishing it, times the `challengeBonus` of the best open place. */
+      reward: 60,
+    },
     /** Presses are ignored for this long when boosts or the score come up. */
     inputDelay: 0.5,
     /** Seconds to press "End trip" again. */
     endTime: 3,
     /**
-     * Waiting is never the bad side, because it costs nothing when casts are counted. Keep `pull` at 1 or less, or letting go
-     * would not always loosen the line. Ids are not saved.
+     * Waiting is never the bad side, because it costs nothing when casts are counted. The Daily Trip needs `boostAt` times `offers` of them. Keep `pull` at 1 or less, or letting go
+     * would not always loosen the line. Ids are saved until the next Daily Trip, and may go after that.
      */
     boosts: [
       { id: 'eyes', name: 'Sharp Eyes', good: 'More rare fish', bad: 'Snaps sooner', luck: 2, snap: 0.92 },

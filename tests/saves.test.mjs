@@ -65,6 +65,8 @@ const DEFAULTS = {
   clock: () => 0,
   movesSeen: () => [],
   tripBest: () => ({}),
+  dailyTrip: () => null,
+  dailyBest: () => 0,
   orders: () => ({ date: '', seen: false, list: [] }),
 };
 
@@ -114,6 +116,8 @@ const fullGame = () => ({
     bestStreak: 17,
     movesSeen: ['dash', 'hide', 'roll'],
     tripBest: { lake: 4321, ice: 987 },
+    dailyTrip: { date: '2026-12-31', used: 4, boosts: ['cup', 'eyes'], points: 1210, row: 2, bestFish: { id: 'pike', points: 640 }, marks: ['lost', 'common', 'rare', 'trophy'], isDone: false },
+    dailyBest: 5150,
     orders: { date: '2026-12-31', seen: true, list: [{ villager: 'lim', fish: 'catfish', minWeight: 13, isDone: true }, { villager: 'ros', fish: 'bilis', minWeight: 0, isDone: false }] },
   },
 });
@@ -186,7 +190,7 @@ test('things that are only for looks do not make an old online save look like an
   assert.equal(markOf('2026-12-28'), '12w4ieh.638');
   assert.equal(markOf('2026-12-28c'), '1askti5.699');
   assert.equal(markOf('807387a'), '18c6ody.550');
-  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck'], ['decorShown', ['cat']], ['tank', 'home'], ['tankFish', ['perch']], ['tankDecorShown', ['jar']], ['tripBest', { lake: 5000 }]]) {
+  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck'], ['decorShown', ['cat']], ['tank', 'home'], ['tankFish', ['perch']], ['tankDecorShown', ['jar']], ['tripBest', { lake: 5000 }], ['dailyTrip', null]]) {
     const game = fullGame();
     game.progress[name] = value;
     assert.notEqual(sameGameMark(game), sameGameMark(fullGame()), `A new ${name} must be saved online`);
@@ -199,6 +203,16 @@ test('fish without a clean fight do not make a save look like another game, but 
   const [first] = game.collection.values();
   first.clean += 1;
   assert.notEqual(sameGameMark(game), mark);
+});
+
+test('a damaged Daily Trip starts again, and boosts that are gone are left out', () => {
+  const { dailyTrip } = fullGame().progress;
+  const load = (changes) => storage.progressFrom({ dailyTrip: { ...dailyTrip, ...changes } }).dailyTrip;
+  for (const changes of [{ date: 5 }, { used: 3 }, { points: -1 }, { marks: ['lost', 'common', 'rare', 'shoe'] }, { boosts: 'all' }]) {
+    assert.equal(load(changes), null, JSON.stringify(changes));
+  }
+  assert.deepEqual(load({ boosts: ['gone', 'eyes'] }).boosts, ['eyes']);
+  assert.equal(load({ bestFish: { id: 'gone', points: 5 } }).bestFish, null);
 });
 
 test('damaged trip scores are left out', () => {

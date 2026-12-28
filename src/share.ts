@@ -1,6 +1,7 @@
-import type { CaughtFish } from './game/types';
+import type { CaughtFish, Trip, TripMark } from './game/types';
 import { say } from './language';
 import { paintSharePicture } from './render/sharePicture';
+import { shortDate } from './render/trip';
 
 const logo = new Image();
 logo.src = './logo.webp';
@@ -44,6 +45,40 @@ export async function shareCatch(caught: CaughtFish, coins: number): Promise<'sh
     return 'saved';
   } catch (problem) {
     console.warn('Could not make the picture.', problem);
+    return 'failed';
+  } finally {
+    isBusy = false;
+  }
+}
+
+const MARKS: Record<TripMark, string> = { lost: '❌', common: '🐟', uncommon: '🐠', rare: '🐡', epic: '🦈', legendary: '🐋', trophy: '🏆' };
+
+/** The score of a Daily Trip in words, with a picture of each cast. It does not give away how to play it. */
+export const dailyText = ({ daily, points, marks }: Trip): string => {
+  const title = say('Fishing Life Daily Trip, {date}: {points} points', { date: shortDate(daily ?? ''), points: points.toLocaleString('en') });
+  return [title, marks.map((mark) => MARKS[mark]).join(''), say('Can you beat it? {link}', { link: LINK })].join('\n');
+};
+
+/** Opens the device's share menu with the score, or copies it where there is none. */
+export async function shareDaily(trip: Trip): Promise<'shared' | 'copied' | 'nothing' | 'failed'> {
+  if (isBusy) return 'nothing';
+  isBusy = true;
+  const text = dailyText(trip);
+  try {
+    if (navigator.canShare?.({ text })) {
+      try {
+        await navigator.share({ text });
+        return 'shared';
+      } catch (problem) {
+        // The player closed the menu.
+        if (problem instanceof DOMException && problem.name === 'AbortError') return 'nothing';
+        console.warn('Could not open the share menu, so the score is copied instead.', problem);
+      }
+    }
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch (problem) {
+    console.warn('Could not copy the score.', problem);
     return 'failed';
   } finally {
     isBusy = false;

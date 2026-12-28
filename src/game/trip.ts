@@ -9,7 +9,7 @@ export const catchesToTrips = (collection: Collection): number =>
   Math.max(0, CONFIG.trips.from - [...collection.values()].reduce((sum, { count }) => sum + count, 0));
 
 export const newTrip = (place: PlaceId, best: number): Trip => ({
-  place, casts: CONFIG.trips.casts, used: 0, boosts: [], points: 0, row: 0, bestFish: null, before: best, askedToEnd: 0,
+  place, casts: CONFIG.trips.casts, used: 0, boosts: [], points: 0, row: 0, bestFish: null, before: best, marks: [], daily: null, askedToEnd: 0,
 });
 
 const boostsOf = ({ boosts }: Trip): Boost[] => CONFIG.trips.boosts.filter(({ id }) => boosts.includes(id));
@@ -83,6 +83,14 @@ export function countForTrip(trip: Trip, fish: CaughtFish, isClean: boolean): nu
   const points = pointsFor(trip, fish, isClean);
   trip.points += points;
   trip.row += 1;
+  // It was marked as lost when the cast began.
+  trip.marks[trip.marks.length - 1] = fish.isTrophy ? 'trophy' : fish.species.rarity;
   if (points > (trip.bestFish?.points ?? 0)) trip.bestFish = { id: fish.species.id, points };
   return points;
+}
+
+/** Uses up a cast. Until a fish is landed, it counts as lost. */
+export function useCast(trip: Trip): void {
+  trip.used += 1;
+  trip.marks.push('lost');
 }

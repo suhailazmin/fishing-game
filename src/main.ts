@@ -16,7 +16,7 @@ import { isInside, menuTargetAt, tripTargetAt, type Layout, type Point } from '.
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
 import type { SavedGame } from './saveCode';
-import { shareCatch } from './share';
+import { shareCatch, shareDaily } from './share';
 import { playSplash } from './splash';
 import { setUpVolumeSliders } from './volumeSliders';
 import { setUpSaveScreen, summary } from './saveScreen';
@@ -110,7 +110,7 @@ function choose(action: () => boolean): void {
   else sounds.click(works);
 }
 
-const currentGame = (): SavedGame => ({ collection: game.collection, progress: { ...game.progress, clock: game.world.clock } });
+const currentGame = (): SavedGame => ({ collection: game.collection, progress: { ...game.progress, clock: game.clock } });
 const isFree = () => game.canOpenMenu || game.phase.kind === 'menu';
 
 // Keeps the game in the player's account, if they log in. Guests are not affected.
@@ -148,6 +148,14 @@ void finishLogin().then(async (result) => {
 async function share({ caught, coins }: Extract<Phase, { kind: 'caught' }>): Promise<void> {
   const result = await shareCatch(caught, coins);
   if (result === 'saved') renderer.say('Picture saved!');
+  if (result === 'failed') renderer.say('Could not share it');
+}
+
+/** Sends the score of the Daily Trip on screen. */
+async function shareScore(): Promise<void> {
+  if (!game.trip) return;
+  const result = await shareDaily(game.trip);
+  if (result === 'copied') renderer.say('Score copied!');
   if (result === 'failed') renderer.say('Could not share it');
 }
 
@@ -201,6 +209,9 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
     case 'place':
       choose(() => (target.id === game.progress.place ? game.startTrip() : game.choosePlace(target.id)));
       break;
+    case 'daily':
+      sounds.click(game.openDaily());
+      break;
     case 'tank-page':
       game.showTankPage(target.page);
       sounds.click(true);
@@ -233,14 +244,23 @@ function pressTrip(point: Point, layout: Layout): boolean {
       return true;
     case 'done':
     case 'again':
+      if (game.phase.kind === 'daily') {
+        if (target.kind === 'again') sounds.click(game.startDaily());
+        else {
+          sounds.click(true);
+          game.finishTrip();
+        }
+        return true;
+      }
       if (!game.isTripDone) return true;
       sounds.click(true);
       if (target.kind === 'done') game.finishTrip();
+      else if (game.trip?.daily) onLift = () => void shareScore();
       else game.startTrip();
       return true;
   }
   // Nothing else can be pressed while a card is up.
-  return game.phase.kind === 'boost' || game.phase.kind === 'trip-end';
+  return game.phase.kind === 'boost' || game.phase.kind === 'daily' || game.phase.kind === 'trip-end';
 }
 
 listenForHold(canvas, {
@@ -301,7 +321,10 @@ listenForKeys({
   KeyK: () => {
     if (isFree()) openSaveScreen();
   },
-  Escape: () => game.goBack(),
+  Escape: () => {
+    if (game.phase.kind === 'daily') game.finishTrip();
+    else game.goBack();
+  },
   KeyM: changeSoundMode,
 });
 
@@ -366,9 +389,9 @@ function frame(now: number): void {
     void askToKeepSaves();
   }
   const time = now / 1000 - pausedTime;
-  const { world, progress } = game;
+  const { world, place } = game;
   sounds.update(game.phase, game.notice, game.spot, time);
-  ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
+  ambience.update({ place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
   requestAnimationFrame(frame);

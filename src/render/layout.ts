@@ -162,6 +162,8 @@ export interface MenuLayout {
   close: Box;
   /** Turns to the next sheet of fish, or the next story. Only in the journal and the aquarium. */
   nextSheet: Box | null;
+  /** Opens the Daily Trip. Only on the map. */
+  daily: Box | null;
 }
 
 /** Works out where everything goes on one of the five screens, holding `count` cards. */
@@ -215,6 +217,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
     tabsBeside,
     close,
     nextSheet: screen === 'fish' || screen === 'tank' ? beside(106) : null,
+    daily: screen === 'map' ? beside(106) : null,
   };
 }
 
@@ -308,7 +311,7 @@ export interface TripLayout {
   /** Side by side on wide screens, and one above the other on tall ones. */
   boosts: Box[];
   end: Box;
-  /** The score, with its two buttons. */
+  /** The score, or what the Daily Trip is like. Both have two buttons: `done` goes back, and `again` starts a trip or shares the score. */
   card: Box;
   done: Box;
   again: Box;
@@ -349,7 +352,7 @@ export type TripTarget = { kind: 'boost'; index: number } | { kind: 'end' | 'don
 /** Finds what is under a press on a fishing trip, or null for the water. */
 export function tripTargetAt(point: Point, layout: Layout, phase: Readonly<Phase>): TripTarget | null {
   const { boosts, end, done, again } = computeTrip(layout);
-  if (phase.kind === 'trip-end') return isInside(point, done) ? { kind: 'done' } : isInside(point, again) ? { kind: 'again' } : null;
+  if (phase.kind === 'trip-end' || phase.kind === 'daily') return isInside(point, done) ? { kind: 'done' } : isInside(point, again) ? { kind: 'again' } : null;
   if (phase.kind === 'boost') {
     const index = boosts.findIndex((box) => isInside(point, box));
     if (index >= 0) return { kind: 'boost', index };
@@ -371,6 +374,7 @@ export type MenuTarget =
   /** Something to buy or use, from this page of the shop. */
   | { kind: 'goods'; page: ShopPage; id: string }
   | { kind: 'place'; id: PlaceId }
+  | { kind: 'daily' }
   | { kind: 'tank-page'; page: TankPage }
   | { kind: 'next-tank-sheet' }
   /** A fish to put in the tank or take out, by its place on the sheet. */
@@ -385,8 +389,9 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
   const goods = goodsOn(shopPage, here);
   const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
   const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : fish;
-  const { cards, tabs, close, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));
+  const { cards, tabs, close, nextSheet, daily } = computeMenu(layout, screen, Math.max(1, items.length));
   if (isInside(point, close)) return { kind: 'close' };
+  if (daily && isInside(point, daily)) return { kind: 'daily' };
   if (nextSheet && isInside(point, nextSheet)) return { kind: 'next-sheet' };
   const tab = tabs.findIndex((box) => isInside(point, box));
   const journalPage = JOURNAL_PAGES[tab];

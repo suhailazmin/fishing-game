@@ -39,6 +39,7 @@ export function drawMenu(
   layout: Layout,
   origin: Point,
   time: number,
+  isDailyWaiting: boolean,
   /** Called between the background and everything on it. */
   blendTop: () => void,
 ): void {
@@ -96,7 +97,7 @@ export function drawMenu(
       break;
   }
 
-  const { close, nextSheet } = computeMenu(layout, screen, 1);
+  const { close, nextSheet, daily } = computeMenu(layout, screen, 1);
   brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
   const isStory = screen === 'fish' && menu.journalFish !== null;
   brush.text(isStory ? 'Back' : 'Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
@@ -108,6 +109,11 @@ export function drawMenu(
     brush.text(isStory ? 'Next fish' : say('Page {page}/{pages}', { page: sheet + 1, pages: sheets }), x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700, w - 34 * unit);
     const tip = { x: x + w - 14 * unit, y: y + h / 2 };
     brush.polygon([[tip.x - 7 * unit, tip.y - 6 * unit], [tip.x, tip.y], [tip.x - 7 * unit, tip.y + 6 * unit]], COLORS.textLight);
+  }
+  if (daily && catchesToTrips(collection) === 0) {
+    brush.rounded(daily.x, daily.y, daily.width, daily.height, daily.height / 2, COLORS.button);
+    brush.text('Daily Trip', daily.x + daily.width / 2, daily.y + daily.height / 2, 15 * unit, COLORS.textLight, 700, daily.width - 20 * unit);
+    if (isDailyWaiting) drawDot(brush, daily.x + daily.width - 7 * unit, daily.y + 5 * unit, unit);
   }
   ctx.restore();
 }

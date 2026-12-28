@@ -10,6 +10,8 @@ export class World {
   weather: Weather = 'clear';
   /** How hard it is raining, from 0 to 1. Fades in and out. */
   rain = 0;
+  /** Stops the time and the weather, for the Daily Trip. */
+  isStill = false;
   private weatherLeft: number;
 
   /** `clock` is seconds since the first evening. */
@@ -39,6 +41,7 @@ export class World {
   }
 
   update(dt: number): void {
+    if (this.isStill) return;
     this.clock += dt;
     this.weatherLeft -= dt;
     if (this.weatherLeft <= 0) {

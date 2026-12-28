@@ -17,6 +17,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 20 kinds of bait: 4 that work everywhere, and 4 more in each place for the fish that live there
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
 - Fishing trips: 10 casts, 3 boosts to pick, and a best score to beat in each place
+- A Daily Trip: one try a day, the same for every player
 - Orders from villagers, who pay extra for the fish they want
 - Catch fish in a row to sell them for more
 - Day, night and rain. Some fish only bite at certain times.
@@ -129,6 +130,26 @@ At the start, after 3 casts and after 6 casts, you pick one of three boosts. Eac
 | Golden Tide | Golden water comes often | Less time to hook |
 
 You use your own rod, reel and line, but only the Worm, and your bait is not used up. Fish, coins, challenges, orders and shells count as always. Rare events stay away until the trip is over. The Map shows your best score in each place. Closing the game ends the trip, but your best score, fish and coins are kept.
+
+### Daily Trip
+
+Press **Daily Trip** on the Map. It is a fishing trip that is the same for every player that day: the place, the time, the weather, the boosts to pick from and the luck of each cast. How you cast, pick and fight decides your score. A red dot on the Map button shows that it is waiting.
+
+- You get one try a day. Everyone borrows the Pro Rod, the Basic Reel, the Basic Line and the Worm.
+- It is saved after every cast. Press **Go on later**, or close the game, and go on that same day. A cast you leave before the fish is landed is lost.
+- The place can be one you have not opened yet. Its fish then only give points. In a place you have opened, fish and coins count as always.
+- Finishing it pays 60 coins, and more with a better place, like a medium challenge of the day.
+- **Share** sends your score with a picture for each cast. Where there is no share menu, it copies the text.
+
+| Picture | Cast |
+| --- | --- |
+| ❌ | No fish |
+| 🐟 | Common |
+| 🐠 | Uncommon |
+| 🐡 | Rare |
+| 🦈 | Epic |
+| 🐋 | Legendary |
+| 🏆 | Trophy |
 
 ### Bait
 

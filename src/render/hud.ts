@@ -70,6 +70,7 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean)
     case 'casting':
     case 'menu':
     case 'boost':
+    case 'daily':
     case 'trip-end':
       return { message: '' };
   }
@@ -739,8 +740,9 @@ export function drawCatchCard(
   }
 
   brush.text(species.name, 0, top + 123 * unit, 24 * unit, COLORS.text, 800);
-  brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);
-  drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
+  // No coins for a fish of the Daily Trip from a place that is not open yet.
+  brush.text(`${weight.toFixed(2)} kg`, coins > 0 ? -42 * unit : 0, top + 147 * unit, 17 * unit, COLORS.text, 600);
+  if (coins > 0) drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
   drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit, beatSize);
   const rarity = say(RARITY_NAMES[species.rarity]);
   const rank = (isTrophy ? `${say('Trophy')} · ${rarity}` : rarity).toUpperCase();
