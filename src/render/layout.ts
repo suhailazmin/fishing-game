@@ -148,6 +148,8 @@ export interface MenuLayout {
   cards: Box[];
   /** One per page of the journal, the shop or the goals. */
   tabs: Box[];
+  /** True when the tabs share the title's row, false when they are below it. */
+  tabsBeside: boolean;
   close: Box;
   /** Turns to the next sheet of fish, or the next story. Only in the journal. */
   nextSheet: Box | null;
@@ -162,14 +164,15 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   const hasTabs = tabCount > 0;
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
-  // The title of the goals is longer.
-  const titleRoom = isWide ? (screen === 'goals' ? 252 : 206) * unit : 20 * unit;
+  // The title of the goals is longer, so in an almost square window its tabs go below.
+  const tabsBeside = isWide && (screen !== 'goals' || width >= 540 * unit);
+  const titleRoom = (tabsBeside ? 206 : 20) * unit;
   const tabWidth = Math.min(116 * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
   const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
-  const tabLeft = isWide ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
+  const tabLeft = tabsBeside ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
   const tabs = Array.from({ length: tabCount }, (_, i) => ({
     x: tabLeft + i * (tabWidth + tabGap),
-    y: isWide ? 9 * unit : 54 * unit,
+    y: tabsBeside ? 9 * unit : 54 * unit,
     width: tabWidth,
     height: tabHeight,
   }));
@@ -177,7 +180,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   const shape = gridShape(screen, count, isWide);
   const rows = Math.ceil(count / shape.columns);
   const gap = 10 * unit;
-  const top = hasTabs && !isWide ? 104 * unit : 58 * unit;
+  const top = hasTabs && !tabsBeside ? 104 * unit : 58 * unit;
   const closeHeight = Math.max(40, 38 * unit);
   const bottom = closeHeight + 20 * unit;
   const gridWidth = Math.min(width - gap * 2, shape.columns * shape.width * unit);
@@ -197,6 +200,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
       height: cardHeight,
     })),
     tabs,
+    tabsBeside,
     close,
     nextSheet: screen === 'fish' ? beside(106) : null,
   };
@@ -245,9 +249,9 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
   const isWide = width > height;
   const gap = 10 * unit;
   const headingHeight = 30 * unit;
-  // On tall screens the tabs are below the title.
-  const top = (isWide ? 50 : 98) * unit;
-  const spaceHeight = computeMenu(layout, 'goals', 1).close.y - gap - top;
+  const { tabsBeside, close } = computeMenu(layout, 'goals', 1);
+  const top = (tabsBeside ? 50 : 98) * unit;
+  const spaceHeight = close.y - gap - top;
   const columns = isWide ? 2 : 1;
   const count = CONFIG.goalsShown;
   const cardWidth = Math.min(380 * unit, (width - gap * (columns + 1)) / columns);

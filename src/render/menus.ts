@@ -34,7 +34,7 @@ export function drawMenu(
   time: number,
 ): void {
   const { ctx } = brush;
-  const { width, height, unit } = layout;
+  const { width, unit } = layout;
   const { screen } = menu;
   // The water fills the whole screen, as if looking under the surface.
   const { journalPage } = menu;
@@ -44,7 +44,6 @@ export function drawMenu(
   ctx.save();
   ctx.translate(origin.x, origin.y);
 
-  const isWide = width > height;
   const titles: Record<Screen, string> = {
     fish:
       journalPage === 'records'
@@ -54,9 +53,9 @@ export function drawMenu(
     map: 'Places',
     goals: `Goals ${progress.goalsDone.length}/${CONFIG.goals.length}`,
   };
-  // On wide screens the tabs are on the title's row, so the title moves out of their way.
-  const [firstTab] = computeMenu(layout, screen, 1).tabs;
-  const titleX = !firstTab || !isWide ? width / 2 : screen === 'fish' ? 95 * unit : (110 * unit + firstTab.x) / 2;
+  // When the tabs are on the title's row, the title moves out of their way.
+  const { tabs: [firstTab], tabsBeside } = computeMenu(layout, screen, 1);
+  const titleX = !firstTab || !tabsBeside ? width / 2 : screen === 'fish' ? 95 * unit : (110 * unit + firstTab.x) / 2;
   brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800);
   if (screen !== 'fish') drawWallet(brush, progress.coins, 30 * unit, layout);
 
