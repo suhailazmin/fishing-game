@@ -49,8 +49,11 @@ export class Sounds {
   update(phase: Readonly<Phase>, notice: Notice | undefined, spot: Spot | null, time: number): void {
     // Waits until the last catch is out of the way, like the words on screen.
     if (phase.kind !== 'caught' && phase.kind !== 'box') this.watchEvent(spot);
-    if (notice && notice !== this.lastNotice) this.coins(0.5);
-    this.lastNotice = notice;
+    // A warning can come before a notice that was heard already, which then comes back.
+    if (!notice?.isWarning) {
+      if (notice && notice !== this.lastNotice) this.coins(0.5);
+      this.lastNotice = notice;
+    }
     if (phase.kind !== this.lastKind) this.playChange(phase);
     this.lastKind = phase.kind;
     if (phase.kind === 'caught') this.playLanding(phase);

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { fillTank, fishInTank, fishOnTankSheet, currentTank, tankSheetCount, toggleTankFish } from './aquarium';
+import { costOf } from './buying';
 import { addCatch } from './collection';
 import { breakRow, challengeReward, countCatch, countGreatCast, localDate, refreshChallenges } from './daily';
 import { startFight, startReeling, updateFight } from './fight';
@@ -13,7 +14,7 @@ import { addBoost, boostTackle, boostTotal, catchesToTrips, countForTrip, isBoos
 import { isCleanFight, SHELLS, shellsOf } from './mastery';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage, Trip } from './types';
+import type { Asking, CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, Shelf, ShopPage, Spot, Tackle, TankPage, Trip } from './types';
 import { castQuality, isGreatCast, isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { say } from '../language';
 import { World } from './world';
@@ -112,7 +113,7 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today', tankPage: 'view', tankSheet: 0 };
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today', tankPage: 'view', tankSheet: 0, asking: null };
     this.refresh();
     if (screen === 'goals') this.progress.daily.seen = true;
     if (screen === 'tank' && fishInTank(this.progress, this.collection).length === 0) fillTank(this.progress, this.collection);
@@ -124,6 +125,7 @@ export class Game {
   replaceWith(collection: Collection, progress: Progress): void {
     this.collection = collection;
     this.progress = progress;
+    if (this.current.kind === 'menu') this.current.asking = null;
     if (this.trip) this.current = { kind: 'idle' };
     this.trip = null;
     this.world = this.ownWorld;
@@ -138,9 +140,39 @@ export class Game {
     if (this.current.kind === 'menu') this.current = { kind: 'idle' };
   }
 
-  /** Goes from a fish's story back to all the fish, and from there back to the game. */
+  /**
+   * Looks at the price before something is bought or used. Returns 'go' to go on at once, 'ask' if the player
+   * must say yes first, and 'short' if there are not enough coins. The player is then told how many are missing.
+   */
+  checkPrice(shelf: Shelf, id: string): 'go' | 'ask' | 'short' {
+    // A warning about something else would only confuse. There is never more than one.
+    if (this.notices[0]?.isWarning) this.notices.shift();
+    const cost = costOf(this.progress, shelf, id);
+    if (!cost) return 'go';
+    const missing = cost.price - this.progress.coins;
+    if (missing > 0) {
+      // Shown at once, before anything that waits.
+      this.notices.unshift({ text: say('Need {count} more coins', { count: missing.toLocaleString('en') }), reward: 0, age: 0, isWarning: true });
+      return 'short';
+    }
+    if (cost.price < CONFIG.askFrom || this.current.kind !== 'menu') return 'go';
+    this.current.asking = { shelf, id, name: cost.name, price: cost.price, elapsed: 0 };
+    return 'ask';
+  }
+
+  /** The player said yes. Returns what to buy, or null if it is too soon after the question came up. */
+  confirm(): Asking | null {
+    if (this.current.kind !== 'menu' || !this.current.asking || this.current.asking.elapsed < CONFIG.askDelay) return null;
+    const { asking } = this.current;
+    this.current.asking = null;
+    // Another tab may have changed the game since.
+    return costOf(this.progress, asking.shelf, asking.id) ? asking : null;
+  }
+
+  /** Goes from a question or a fish's story back to the screen behind it, and from there back to the game. */
   goBack(): void {
-    if (this.current.kind === 'menu' && this.current.journalFish) this.current.journalFish = null;
+    if (this.current.kind === 'menu' && this.current.asking) this.current.asking = null;
+    else if (this.current.kind === 'menu' && this.current.journalFish) this.current.journalFish = null;
     else this.closeMenu();
   }
 
@@ -672,6 +704,7 @@ export class Game {
     this.world.update(dt);
     this.sinceTravel += dt;
     if (this.trip) this.trip.askedToEnd = Math.max(0, this.trip.askedToEnd - dt);
+    if (this.current.kind === 'menu' && this.current.asking) this.current.asking.elapsed += dt;
     const { notice } = this;
     if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();
     const phase = this.current;

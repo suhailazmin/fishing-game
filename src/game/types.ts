@@ -355,6 +355,8 @@ export interface Notice {
   /** Coins paid. 0 for a medal. */
   reward: number;
   age: number;
+  /** Tells the player that something did not work, so it makes no happy sound. */
+  isWarning?: boolean;
 }
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals' | 'tank';
@@ -363,6 +365,18 @@ export type Screen = 'fish' | 'shop' | 'map' | 'goals' | 'tank';
 export type TankPage = 'view' | 'fish' | 'tanks' | 'things';
 
 export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style' | 'decor';
+
+/** Everywhere that something can be bought: the pages of the shop, the map and the aquarium. */
+export type Shelf = ShopPage | 'places' | 'tanks' | 'things';
+
+/** Something expensive that the player pressed. The game asks before it is bought. */
+export interface Asking {
+  shelf: Shelf;
+  id: string;
+  name: string;
+  price: number;
+  elapsed: number;
+}
 
 /** The pages of the Goals screen. */
 export type GoalsPage = 'today' | 'week' | 'orders';
@@ -507,8 +521,8 @@ export type Phase =
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
   /** `bonus` is the percentage in `coins` for fish caught in a row. `points` is null outside fishing trips. */
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; bonus: number; points: number | null; record: CatchRecord; ready: number }
-  /** `tankPage` is the page of the aquarium, and `tankSheet` counts the sheets of fish there. `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
-  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage; tankPage: TankPage; tankSheet: number }
+  /** `tankPage` is the page of the aquarium, and `tankSheet` counts the sheets of fish there. `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. `asking` is what the player is about to buy. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage; tankPage: TankPage; tankSheet: number; asking: Asking | null }
   | { kind: 'missed'; elapsed: number; reason: MissReason }
   /** On a fishing trip: picking a boost, and the score at the end. */
   | { kind: 'boost'; elapsed: number; options: Boost[] }

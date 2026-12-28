@@ -1,11 +1,34 @@
 import { css, type Rgb } from './daylight';
 import { say } from '../language';
-import type { Point } from './layout';
+import { isInside, type Box, type Point } from './layout';
 import { COLORS, FONT } from './theme';
 
 /** Small drawing helpers shared by every part of the picture. Texts are drawn in the player's language. */
 export class Brush {
+  /** The mouse and the press now going on, in pixels of the canvas. Null where nothing can be pressed. */
+  pointer: { at: Point | null; pressed: Point | null } | null = null;
+  /** True once the mouse is over something that was drawn with `button`. */
+  isOverButton = false;
+
   constructor(readonly ctx: CanvasRenderingContext2D) {}
+
+  /** A rounded box that reacts to the mouse and to a press. `hit` is the part that can be pressed, if that is larger. */
+  button(box: Box, radius: number, color: string = COLORS.panel, hit: Box = box): void {
+    const { x, y, width, height } = box;
+    this.rounded(x, y, width, height, radius, color);
+    if (!this.pointer) return;
+    const { at, pressed } = this.pointer;
+    if (!at && !pressed) return;
+    const toHere = this.ctx.getTransform().inverse();
+    const isOn = (point: Point | null) => point !== null && isInside(toHere.transformPoint(point), hit);
+    const isOver = isOn(at);
+    const isPressed = isOn(pressed);
+    if (isOver) this.isOverButton = true;
+    if (!isOver && !isPressed) return;
+    // Dark glass gets lighter, and everything else darker.
+    const shade = color === COLORS.glass ? '255, 255, 255' : '20, 44, 60';
+    this.rounded(x, y, width, height, radius, `rgba(${shade}, ${isPressed ? 0.28 : 0.12})`);
+  }
 
   rect(x: number, y: number, w: number, h: number, color: string): void {
     this.ctx.fillStyle = color;

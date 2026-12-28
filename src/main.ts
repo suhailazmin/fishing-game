@@ -13,7 +13,8 @@ import { keepOffline, offerInstall } from './install';
 import { setLanguage } from './language';
 import { setUpLanguage } from './languageButtons';
 import { listenForHold, listenForKeys } from './input/input';
-import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
+import { Pointer } from './input/pointer';
+import type { Phase, PlaceId, Screen, Shelf, SoundMode } from './game/types';
 import { isInside, menuTargetAt, tripTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
@@ -172,15 +173,25 @@ canvas.addEventListener('click', () => {
   onLift = null;
 });
 
-/** What pressing a card does on each page of the shop. */
-const buyOrUse: Record<ShopPage, (id: string) => boolean> = {
+/** What pressing a card does on each page of the shop, on the map and in the aquarium. */
+const buyOrUse: Record<Shelf, (id: string) => boolean> = {
   rods: (id) => game.chooseRod(id),
   reels: (id) => game.chooseReel(id),
   lines: (id) => game.chooseLine(id),
   bait: (id) => game.chooseBait(id),
   style: (id) => game.chooseHat(id) || game.chooseBobber(id),
   decor: (id) => game.chooseDecor(id),
+  places: (id) => game.choosePlace(id as PlaceId),
+  tanks: (id) => game.chooseTank(id),
+  things: (id) => game.chooseTankDecor(id),
 };
+
+/** A press on something to buy or use. Expensive things only bring up a question. */
+function pressGoods(shelf: Shelf, id: string): void {
+  const answer = game.checkPrice(shelf, id);
+  if (answer === 'go') choose(() => buyOrUse[shelf](id));
+  else sounds.click(answer === 'ask');
+}
 
 function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {
   const target = menuTargetAt(point, layout, menu, game.collection, game.progress.place);
@@ -188,6 +199,15 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
     case 'close':
       game.goBack();
       break;
+    case 'cancel':
+      game.goBack();
+      sounds.click(true);
+      break;
+    case 'buy': {
+      const asked = game.confirm();
+      if (asked) choose(() => buyOrUse[asked.shelf](asked.id));
+      break;
+    }
     case 'journal-page':
       game.showJournalPage(target.page);
       sounds.click(true);
@@ -208,10 +228,11 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       sounds.click(true);
       break;
     case 'goods':
-      choose(() => buyOrUse[target.page](target.id));
+      pressGoods(target.page, target.id);
       break;
     case 'place':
-      choose(() => (target.id === game.progress.place ? game.startTrip() : game.choosePlace(target.id)));
+      if (target.id === game.progress.place) choose(() => game.startTrip());
+      else pressGoods('places', target.id);
       break;
     case 'daily':
       sounds.click(game.openDaily());
@@ -227,10 +248,10 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       sounds.click(game.chooseTankFish(target.slot));
       break;
     case 'tank':
-      choose(() => game.chooseTank(target.id));
+      pressGoods('tanks', target.id);
       break;
     case 'tank-decor':
-      choose(() => game.chooseTankDecor(target.id));
+      pressGoods('things', target.id);
       break;
   }
 }
@@ -266,6 +287,14 @@ function pressTrip(point: Point, layout: Layout): boolean {
   // Nothing else can be pressed while a card is up.
   return game.phase.kind === 'boost' || game.phase.kind === 'daily' || game.phase.kind === 'trip-end';
 }
+
+/** Names what is on screen, so that a press only shows on the screen where it was made. */
+const viewNow = (): string => {
+  const { phase } = game;
+  return phase.kind === 'menu' ? `${phase.screen} ${phase.journalFish !== null} ${phase.asking !== null}` : phase.kind;
+};
+// Before the next listener, because that one can already open another screen.
+const pointer = new Pointer(canvas, viewNow);
 
 listenForHold(canvas, {
   onPress: (touch) => {
@@ -419,6 +448,6 @@ function step(now: number): void {
   ambience.update({ place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   music.update(place, game.phase.kind);
   vibration.update(game.phase);
-  renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
+  renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved, pointer);
 }
 requestAnimationFrame(frame);

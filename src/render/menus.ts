@@ -8,7 +8,7 @@ import { catchesToTrips } from '../game/trip';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { shellsOf } from '../game/mastery';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Order, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
+import type { Asking, Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Order, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
 import type { World } from '../game/world';
 import { say } from '../language';
 import { drawAquarium, drawRoom, drawTankPicture, drawThingPicture } from './aquarium';
@@ -18,11 +18,12 @@ import { drawFish, fishReach } from './fishArt';
 import { drawDecorPicture } from './decor';
 import { drawBait } from './baitArt';
 import { drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawShell, drawShells, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
-import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point, goodsOn } from './layout';
+import { buttonPart, computeAsk, computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point, goodsOn } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
 import { drawBobber, drawHatPicture } from './styles';
 import { COLORS, RARITY_COLORS, RARITY_NAMES } from './theme';
+import { drawButton } from './trip';
 import { drawUnderwater } from './underwater';
 import { TIME_NAMES } from './weather';
 
@@ -57,6 +58,9 @@ export function drawMenu(
   blendTop();
   ctx.save();
   ctx.translate(origin.x, origin.y);
+  // Behind a question, nothing can be pressed.
+  const { pointer } = brush;
+  if (menu.asking) brush.pointer = null;
 
   const titles: Record<Screen, string> = {
     fish:
@@ -98,24 +102,45 @@ export function drawMenu(
   }
 
   const { close, nextSheet, daily } = computeMenu(layout, screen, 1);
-  brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
+  brush.button(close, close.height / 2);
   const isStory = screen === 'fish' && menu.journalFish !== null;
   brush.text(isStory ? 'Back' : 'Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
   const sheets = screen === 'fish' ? sheetCount(journalPage) : menu.tankPage === 'fish' ? tankSheetCount(collection) : 1;
   const sheet = screen === 'fish' ? menu.journalSheet : menu.tankSheet;
   if (nextSheet && sheets > 1) {
     const { x, y, width: w, height: h } = nextSheet;
-    brush.rounded(x, y, w, h, h / 2, COLORS.button);
+    brush.button(nextSheet, h / 2, COLORS.button);
     brush.text(isStory ? 'Next fish' : say('Page {page}/{pages}', { page: sheet + 1, pages: sheets }), x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700, w - 34 * unit);
     const tip = { x: x + w - 14 * unit, y: y + h / 2 };
     brush.polygon([[tip.x - 7 * unit, tip.y - 6 * unit], [tip.x, tip.y], [tip.x - 7 * unit, tip.y + 6 * unit]], COLORS.textLight);
   }
   if (daily && catchesToTrips(collection) === 0) {
-    brush.rounded(daily.x, daily.y, daily.width, daily.height, daily.height / 2, COLORS.button);
+    brush.button(daily, daily.height / 2, COLORS.button);
     brush.text('Daily Trip', daily.x + daily.width / 2, daily.y + daily.height / 2, 15 * unit, COLORS.textLight, 700, daily.width - 20 * unit);
     if (isDailyWaiting) drawDot(brush, daily.x + daily.width - 7 * unit, daily.y + 5 * unit, unit);
   }
+  brush.pointer = pointer;
+  if (menu.asking) {
+    // Also behind the notch and the home bar.
+    brush.rect(-origin.x, -origin.y, scene.width, scene.height, 'rgba(10, 24, 38, 0.6)');
+    drawAsk(brush, menu.asking, progress.coins, layout);
+  }
   ctx.restore();
+}
+
+/** Asks before something expensive is bought. */
+function drawAsk(brush: Brush, { shelf, name, price }: Asking, coins: number, layout: Layout): void {
+  const { unit } = layout;
+  const { card, cancel, buy } = computeAsk(layout);
+  const x = card.x + card.width / 2;
+  const room = card.width - 28 * unit;
+  brush.rounded(card.x - 4 * unit, card.y - 4 * unit, card.width + 8 * unit, card.height + 8 * unit, 20 * unit, COLORS.star);
+  brush.rounded(card.x, card.y, card.width, card.height, 16 * unit);
+  brush.text(say(shelf === 'places' ? 'Open {name}?' : 'Buy {name}?', { name: say(name) }), x, card.y + 28 * unit, 21 * unit, COLORS.text, 800, room);
+  drawCoins(brush, price.toLocaleString('en'), x, card.y + 61 * unit, 21 * unit, COLORS.text);
+  brush.text(say('You will have {count} coins left', { count: (coins - price).toLocaleString('en') }), x, card.y + 92 * unit, 14 * unit, COLORS.timeOff, 600, room);
+  drawButton(brush, cancel, 'Cancel', COLORS.buttonOff, COLORS.text, unit);
+  drawButton(brush, buy, shelf === 'places' ? 'Open' : 'Buy', COLORS.button, COLORS.textLight, unit);
 }
 
 const totalMedals = (collection: Collection, progress: Progress): number =>
@@ -146,7 +171,7 @@ function drawJournal(
 }
 
 function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: number): void {
-  brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
+  brush.button({ ...box, y: box.y + 3 * unit, height: box.height - 6 * unit }, 12 * unit, isOpen ? COLORS.panel : COLORS.glass, box);
   const color = isOpen ? COLORS.text : COLORS.textLight;
   // Long names get smaller, so there is always room at the sides.
   const size = Math.min(14 * unit, box.width * 0.24);
@@ -315,7 +340,7 @@ function drawGearCard(
   }
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
   const state = inUse ? 'in-use' : owned.includes(gear.id) ? 'owned' : gear.price;
-  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, coins);
+  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, coins, buttonPart(box));
 }
 
 /** A hat, a bobber or a decoration, which can also be hidden (`canHide`). Designed at 120 x 112 and scaled to fit. Spare height goes to the picture. */
@@ -341,7 +366,7 @@ function drawStyleCard(
   brush.text(name, x, textTop + 13 * scale, 14.5 * scale, COLORS.text, 800, 112 * scale);
   const button = { x: x - 50 * scale, y: textTop + 25 * scale, width: 100 * scale, height: 26 * scale };
   const state = inUse && !canHide ? 'in-use' : owned.includes(id) ? 'owned' : price;
-  drawChoice(brush, button, state, { inUse: 'In use', owned: !canHide ? 'Use' : inUse ? 'Hide' : 'Show' }, coins);
+  drawChoice(brush, button, state, { inUse: 'In use', owned: !canHide ? 'Use' : inUse ? 'Hide' : 'Show' }, coins, buttonPart(box));
 }
 
 /** What a bait does: its own words, or the two rarest fish that like it and how many more there are. */
@@ -371,17 +396,20 @@ function drawBaitCard(brush: Brush, bait: Bait, progress: Progress, box: Box, ti
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
   // A bait in use can be topped up, so its button shows the price again.
   const state = inUse && bait.price === 0 ? 'in-use' : left > 0 && !inUse ? 'owned' : bait.price;
-  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, progress.coins);
+  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, progress.coins, buttonPart(box));
 }
 
 /** The button on a rod, bait or place card. */
 function drawChoice(
   brush: Brush,
-  { x, y, width, height }: Box,
+  button: Box,
   state: 'in-use' | 'owned' | number,
   words: { inUse: string; owned: string },
   coins: number,
+  /** The part of the card that can be pressed. */
+  hit: Box,
 ): void {
+  const { x, y, width, height } = button;
   const middle = { x: x + width / 2, y: y + height / 2 };
   const size = height * 0.5;
   if (state === 'in-use') {
@@ -389,16 +417,17 @@ function drawChoice(
     return;
   }
   const canAfford = state === 'owned' || coins >= state;
-  brush.rounded(x, y, width, height, height * 0.36, canAfford ? COLORS.button : COLORS.buttonOff);
+  brush.button(button, height * 0.36, canAfford ? COLORS.button : COLORS.buttonOff, hit);
   const color = canAfford ? COLORS.textLight : COLORS.buttonOffText;
   if (state === 'owned') brush.text(words.owned, middle.x, middle.y, size, color, 700, width * 0.92);
   else drawCoins(brush, state.toLocaleString('en'), middle.x, middle.y, size, color);
 }
 
-function drawCard(brush: Brush, { x, y, width, height }: Box, scale: number, inUse: boolean): void {
+function drawCard(brush: Brush, { x, y, width, height }: Box, scale: number, inUse: boolean, isButton = false): void {
   const border = 3 * scale;
   if (inUse) brush.rounded(x - border, y - border, width + border * 2, height + border * 2, 14 * scale, COLORS.praise);
-  brush.rounded(x, y, width, height, 11 * scale);
+  if (isButton) brush.button({ x, y, width, height }, 11 * scale);
+  else brush.rounded(x, y, width, height, 11 * scale);
 }
 
 /** Designed at 150 x 190 and scaled to fit. Spare height goes to the picture. */
@@ -428,7 +457,7 @@ function drawRodCard(brush: Brush, rod: RodSpec, progress: Progress, box: Box): 
   });
   const button = { x: x - 58 * scale, y: textTop + 86 * scale, width: 116 * scale, height: 29 * scale };
   const state = inUse ? 'in-use' : progress.rods.includes(rod.id) ? 'owned' : rod.price;
-  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, progress.coins);
+  drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, progress.coins, buttonPart(box));
 }
 
 /** Designed at 250 x 170 and scaled to fit. Spare height goes to the picture. */
@@ -455,7 +484,7 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
   const missing = catchesToTrips(collection);
   const state = isHere && missing > 0 ? 'in-use' : isOpen ? 'owned' : place.price;
   const words = { inUse: say('Trips: {count} more fish', { count: missing }), owned: isHere ? 'Start a trip' : 'Travel' };
-  drawChoice(brush, button, state, words, progress.coins);
+  drawChoice(brush, button, state, words, progress.coins, buttonPart(box));
   const best = progress.tripBest[place.id];
   if (!best) return;
   const label = say('Best trip: {points}', { points: best.toLocaleString('en') });
@@ -553,7 +582,8 @@ function drawTankFishCard(brush: Brush, { id, name }: FishSpecies, entry: Collec
   const pad = 4 * scale;
   const textTop = box.y + box.height - 46 * scale;
   const windowHeight = textTop - box.y - pad;
-  drawCard(brush, box, scale, isInside);
+  // A full tank takes no more fish.
+  drawCard(brush, box, scale, isInside, isInside || !isFull);
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
   drawFish(brush, id, { x, y: box.y + pad + windowHeight / 2, length: Math.min(76 * scale, windowHeight * 1.3), swish: isInside ? Math.sin(time * 4) : 0 });
   if (entry?.trophies) drawTrophy(brush, box.x + box.width - pad - 9 * scale, box.y + pad + 9 * scale, 13 * scale);
@@ -561,7 +591,7 @@ function drawTankFishCard(brush: Brush, { id, name }: FishSpecies, entry: Collec
   const button = { x: x - 45 * scale, y: textTop + 20 * scale, width: 90 * scale, height: 22 * scale };
   const middle = button.y + button.height / 2;
   if (isInside || isFull) brush.text(isInside ? 'In the tank' : 'Tank full', x, middle, 11.5 * scale, isInside ? COLORS.praise : COLORS.timeOff, 800, 100 * scale);
-  else drawChoice(brush, button, 'owned', { inUse: '', owned: 'Put in' }, 0);
+  else drawChoice(brush, button, 'owned', { inUse: '', owned: 'Put in' }, 0, box);
 }
 
 /** Designed at 340 x 78 and scaled to fit. */
@@ -640,7 +670,7 @@ function drawSlot(
     const edge = entry.trophies > 0 ? COLORS.trophy : color;
     brush.rounded(bx - border, by - border, w + border * 2, h + border * 2, 13 * scale, edge);
   }
-  brush.rounded(box.x, box.y, box.width, box.height, 11 * scale, entry ? COLORS.panel : COLORS.slotEmpty);
+  brush.button(box, 11 * scale, entry ? COLORS.panel : COLORS.slotEmpty);
   const pad = 5 * scale;
   const windowHeight = box.height - 86 * scale - pad;
   const water = entry ? COLORS.slotWater : COLORS.slotWaterEmpty;

@@ -39,9 +39,9 @@ export function drawTripPoints(brush: Brush, phase: Extract<Phase, { kind: 'caug
   brush.text(text, width / 2, y, 17 * unit, COLORS.text, 800);
 }
 
-function drawButton(brush: Brush, box: Box, text: string, color: string, textColor: string, unit: number): void {
+export function drawButton(brush: Brush, box: Box, text: string, color: string, textColor: string, unit: number): void {
   brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, box.height / 2, COLORS.glass);
-  brush.rounded(box.x, box.y, box.width, box.height, box.height / 2, color);
+  brush.button(box, box.height / 2, color);
   brush.text(text, box.x + box.width / 2, box.y + box.height / 2, 16 * unit, textColor, 700, box.width * 0.88);
 }
 
@@ -56,7 +56,7 @@ function drawBoostCard(brush: Brush, { name, good, bad }: Boost, index: number, 
   const room = box.width - 24 * unit;
   const middle = box.y + box.height / 2;
   brush.rounded(box.x - 3 * unit, box.y - 3 * unit, box.width + 6 * unit, box.height + 6 * unit, 17 * unit, COLORS.star);
-  brush.rounded(box.x, box.y, box.width, box.height, 14 * unit);
+  brush.button(box, 14 * unit);
   brush.text(name, x, middle - 25 * unit, 20 * unit, COLORS.text, 800, room - 30 * unit);
   brush.text(good, x, middle + 3 * unit, 14.5 * unit, COLORS.praise, 700, room);
   brush.text(bad, x, middle + 26 * unit, 14.5 * unit, COLORS.shellText, 700, room);

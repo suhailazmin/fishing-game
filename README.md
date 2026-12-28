@@ -50,7 +50,7 @@ If you go to another app or window during a fight, or get a call, the fight paus
 
 The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
 
-Catches earn coins for better rods, reels, lines, bait and new places. The Journal shows when each fish bites, in green if it is biting now.
+Catches earn coins for better rods, reels, lines, bait and new places. The game asks before you buy anything for 1,000 coins or more. If you do not have enough, press the price to see how many coins are missing. The Journal shows when each fish bites, in green if it is biting now.
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.
 
@@ -389,7 +389,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, shells, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, the music, that everything has a drawing, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, shells, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, buying, the music, that everything has a drawing, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 

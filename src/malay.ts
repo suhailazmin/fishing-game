@@ -43,6 +43,12 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'The marker will swing to both sides. Get it into the gold part first.': 'Penanda akan berayun ke kiri dan kanan. Bawa ke bahagian emas dahulu.',
 
   // Tips
+  'Need {count} more coins': 'Perlu {count} syiling lagi',
+  'Buy {name}?': 'Beli {name}?',
+  'Open {name}?': 'Buka {name}?',
+  'You will have {count} coins left': 'Baki anda nanti {count} syiling',
+  Buy: 'Beli',
+  Open: 'Buka',
   'Spend your coins in the Shop': 'Belanjakan syiling di Kedai',
   'Hold the mouse, a finger or Space': 'Tahan tetikus, jari atau Space',
   'Let go inside the box on the bar': 'Lepaskan di dalam kotak pada bar',

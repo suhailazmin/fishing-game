@@ -241,11 +241,12 @@ export function drawStreakSign(brush: Brush, streak: number, hasBaitSign: boolea
   brush.text(label, 40 * unit + textWidth / 2, y, size, COLORS.textLight, 700);
 }
 
-/** A finished goal or a new medal, sliding in below the message at the top. */
-export function drawNotice(brush: Brush, { text: title, reward: coins, age }: Notice, { width, height, unit }: Layout): void {
+/** A finished goal, a new medal or a warning, sliding in below the message at the top, or into `place` on one of the five screens. */
+export function drawNotice(brush: Brush, { text: title, reward: coins, age, isWarning }: Notice, { width: fullWidth, height, unit }: Layout, place?: Box): void {
   const { ctx } = brush;
   const slide = Math.min(1, age / 0.25) * Math.min(1, Math.max(0, CONFIG.noticeTime - age) / 0.3);
-  const isWide = width > height;
+  const width = place?.width ?? fullWidth;
+  const isWide = place ? width >= 300 * unit : width > height;
   const size = 14 * unit;
   // A medal has no coins to show, so it fits on one line.
   const isOneLine = isWide || coins === 0;
@@ -256,11 +257,11 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
   const inner = coins === 0 ? titleWidth : isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);
   const w = Math.min(width - 16 * unit, inner + 30 * unit);
   const h = (isOneLine ? 32 : 50) * unit;
-  const y = (isWide ? 57 : 106) * unit;
+  const y = place ? place.y + (place.height - h) / 2 : (isWide ? 57 : 106) * unit;
   ctx.save();
   ctx.globalAlpha = slide;
-  ctx.translate(width / 2, y - (1 - slide) * 14 * unit);
-  brush.rounded(-w / 2 - 2 * unit, -2 * unit, w + 4 * unit, h + 4 * unit, 16 * unit, COLORS.star);
+  ctx.translate((place?.x ?? 0) + width / 2, y - (1 - slide) * 14 * unit);
+  brush.rounded(-w / 2 - 2 * unit, -2 * unit, w + 4 * unit, h + 4 * unit, 16 * unit, isWarning ? COLORS.alert : COLORS.star);
   brush.rounded(-w / 2, 0, w, h, 14 * unit);
   if (coins === 0) {
     brush.text(title, 0, h / 2, size, COLORS.text, 700, titleWidth);
@@ -289,7 +290,7 @@ export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rod
   for (const [screen, box] of Object.entries(menuButtons) as [Screen, Box][]) {
     const x = box.x + box.width / 2;
     brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, 14 * unit, COLORS.glass);
-    brush.rounded(box.x, box.y, box.width, box.height, 14 * unit);
+    brush.button(box, 14 * unit);
     drawMenuIcon(brush, screen, rodId, x, box.y + box.height * 0.36, unit);
     brush.text(MENU_LABELS[screen], x, box.y + box.height * 0.78, 13 * unit, COLORS.text, 700, box.width * 0.92);
     if (!dots[screen]) continue;
@@ -805,7 +806,7 @@ export function drawFace(brush: Brush, x: number, y: number, radius: number, hat
 export function drawProfileButton(brush: Brush, needsAttention: boolean, hat: string, { profileButton: box }: Layout): void {
   const s = box.width / 54;
   brush.rounded(box.x, box.y + 3 * s, box.width, box.height, 14 * s, COLORS.glass);
-  brush.rounded(box.x, box.y, box.width, box.height, 14 * s);
+  brush.button(box, 14 * s);
   const x = box.x + box.width / 2;
   drawFace(brush, x, box.y + 22 * s, 17 * s, hat);
   brush.text('Profile', x, box.y + 48 * s, 12 * s, COLORS.text, 700);
@@ -817,7 +818,7 @@ export function drawProfileButton(brush: Brush, needsAttention: boolean, hat: st
 /** Makes a picture of the catch to send to friends. */
 export function drawShareButton(brush: Brush, { shareButton: box, unit }: Layout): void {
   brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, 14 * unit, COLORS.glass);
-  brush.rounded(box.x, box.y, box.width, box.height, 14 * unit, COLORS.button);
+  brush.button(box, 14 * unit, COLORS.button);
   const x = box.x + box.width / 2;
   const y = box.y + 23 * unit;
   // Three dots joined by lines.
@@ -835,7 +836,7 @@ export function drawShareButton(brush: Brush, { shareButton: box, unit }: Layout
 export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: box }: Layout): void {
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  brush.circle(x, y, 18, COLORS.glass);
+  brush.button({ x: x - 18, y: y - 18, width: 36, height: 36 }, 18, COLORS.glass, box);
   if (mode === 'vibrate') {
     brush.rounded(x - 5, y - 9, 10, 18, 2.5, COLORS.textLight);
     brush.rounded(x - 3, y - 6.5, 6, 11, 1, COLORS.text);

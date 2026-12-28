@@ -425,6 +425,10 @@ export const CONFIG = {
   goalsShown: 3,
   /** Seconds a finished goal stays on screen. */
   noticeTime: 3.2,
+  /** From this price on, the game asks before it buys something. */
+  askFrom: 1000,
+  /** Seconds before the answer counts, so a double press on a price does not buy it. */
+  askDelay: 0.35,
   /** Done in this order. An id stays the same when its target changes, so finished goals stay finished. */
   goals: [
     { id: 'catch-3', text: 'Catch 3 fish', measure: 'common', target: 3, reward: 15 },

@@ -35,7 +35,8 @@ import {
   isTooTight,
 } from './hud';
 import { Grain, startFrame } from './layer';
-import { showsEndTrip, type Layout, type Point, type ScreenLayout } from './layout';
+import { showsEndTrip, type Layout, type Point, type ScreenLayout, computeNoticeRoom } from './layout';
+import type { Pointer } from '../input/pointer';
 import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
@@ -141,7 +142,22 @@ export class Renderer {
   }
 
   /** `time` is seconds since the page opened, used for movement. */
-  draw(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean, isSaved: boolean): void {
+  draw(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean, isSaved: boolean, { at, pressed }: Pick<Pointer, 'at' | 'pressed'>): void {
+    const { brush, canvas } = this;
+    const ratio = this.pixelRatio();
+    const scaled = (point: Point | null) => point && { x: point.x * ratio, y: point.y * ratio };
+    brush.pointer = { at: scaled(at), pressed: scaled(pressed) };
+    brush.isOverButton = false;
+    this.paint(game, time, soundMode, needsLogin, isSaved);
+    const cursor = brush.isOverButton ? 'pointer' : '';
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+  }
+
+  private pixelRatio(): number {
+    return Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
+  }
+
+  private paint(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean, isSaved: boolean): void {
     const { brush, effects } = this;
     const { ctx } = brush;
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
@@ -164,7 +180,7 @@ export class Renderer {
       if (notice) {
         ctx.save();
         ctx.translate(origin.x, origin.y);
-        drawNotice(brush, notice, ui);
+        drawNotice(brush, notice, ui, computeNoticeRoom(ui, phase.screen));
         ctx.restore();
       }
       return;
@@ -411,7 +427,7 @@ export class Renderer {
     const { canvas } = this;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const ratio = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
+    const ratio = this.pixelRatio();
     const pixelWidth = Math.round(width * ratio);
     const pixelHeight = Math.round(height * ratio);
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {

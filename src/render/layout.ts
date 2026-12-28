@@ -221,6 +221,31 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   };
 }
 
+/** Where a message goes on one of the five screens, so that it covers no card or button: beside Close, or over the title if there is no room. */
+export function computeNoticeRoom(layout: Layout, screen: Screen): Box {
+  const { width, height, unit } = layout;
+  const { tabs: [firstTab], tabsBeside, close } = computeMenu(layout, screen, 1);
+  const margin = 8 * unit;
+  const besideClose = close.x - margin * 2;
+  if (width > height && besideClose >= 200 * unit) return { x: margin, y: close.y, width: besideClose, height: close.height };
+  return { x: margin, y: 3 * unit, width: (firstTab && tabsBeside ? firstTab.x : width) - margin * 2, height: 50 * unit };
+}
+
+export interface AskLayout {
+  card: Box;
+  cancel: Box;
+  buy: Box;
+}
+
+/** Works out the question before something expensive is bought. */
+export function computeAsk({ width, height, unit }: Layout): AskLayout {
+  const buttonHeight = Math.max(44, 42 * unit);
+  const card = { x: width / 2 - 150 * unit, y: 0, width: 300 * unit, height: 134 * unit + buttonHeight };
+  card.y = (height - card.height) / 2;
+  const button = (x: number): Box => ({ x, y: card.y + 120 * unit, width: 131 * unit, height: buttonHeight });
+  return { card, cancel: button(card.x + 14 * unit), buy: button(card.x + 155 * unit) };
+}
+
 /** Where the aquarium stands. `size` goes from 0 for the smallest tank to 1 for the largest. */
 export function computeTank(layout: Layout, size: number): Box {
   const { width, unit } = layout;
@@ -366,6 +391,8 @@ export const showsEndTrip = ({ kind }: Readonly<Phase>): boolean => kind === 'id
 /** What the player can press on a screen. */
 export type MenuTarget =
   | { kind: 'close' }
+  /** The answer to the question before something is bought. */
+  | { kind: 'cancel' | 'buy' }
   | { kind: 'journal-page'; page: JournalPage }
   | { kind: 'next-sheet' }
   | { kind: 'fish'; id: string }
@@ -384,6 +411,10 @@ export type MenuTarget =
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
 export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection, here: PlaceId): MenuTarget | null {
+  if (menu.asking) {
+    const { cancel, buy } = computeAsk(layout);
+    return isInside(point, cancel) ? { kind: 'cancel' } : isInside(point, buy) ? { kind: 'buy' } : null;
+  }
   if (menu.screen === 'tank') return tankTargetAt(point, layout, menu, collection);
   const { screen, shopPage } = menu;
   const goods = goodsOn(shopPage, here);
@@ -415,7 +446,7 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
 }
 
 /** The part of a card with its button. */
-const buttonPart = (box: Box): Box => ({ ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 });
+export const buttonPart = (box: Box): Box => ({ ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 });
 
 function tankTargetAt(point: Point, layout: Layout, { tankPage, tankSheet }: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection): MenuTarget | null {
   const items = { view: [], fish: fishOnTankSheet(collection, tankSheet), tanks: CONFIG.tanks, things: CONFIG.tankDecor }[tankPage];
