@@ -6,18 +6,18 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the shells of each fish, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, the frame guard, that everything in the config has a drawing, and that every text has a Malay translation
+- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the shells of each fish, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, the music, the frame guard, that everything in the config has a drawing, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, challenges, orders, fish in a row, shells, fishing trips, the Daily Trip, relaxed mode, move tips, the aquarium, bait, the frame guard, drawings and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, challenges, orders, fish in a row, shells, fishing trips, the Daily Trip, relaxed mode, move tips, the aquarium, bait, music, the frame guard, drawings and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
 - `src/config.ts`: fish, rods, reels, lines, hats, bobbers, decorations, tanks and things for them, bait, places, goals, challenges and balance numbers
 - `src/game/`: rules and state, no drawing or DOM code
 - `src/render/`: all canvas drawing
-- `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
+- `src/audio/`, `src/input/`: music (the tunes are in `tunes.ts`), sound and vibration; mouse, touch and keyboard
 - `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
 - `src/language.ts`, `src/malay.ts`, `src/languageButtons.ts`: English and Bahasa Melayu
 - `src/share.ts`, `src/render/sharePicture.ts`: the picture of a catch for the device's share menu

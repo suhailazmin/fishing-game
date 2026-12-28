@@ -329,9 +329,9 @@ You only get one try at a giant once it bites. Fish from a school and giants do 
 | Pick a boost on a trip | 1, 2 or 3 |
 | Sound | M |
 
-Each place has its own sounds, and they change with the time of day and the weather. Listen for the burung tukang at the lake after dark.
+Each place has its own music, which rests now and then and gets softer in a fight. Each place also has its own sounds, and they change with the time of day and the weather. Listen for the burung tukang at the lake after dark.
 
-Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. **Profile** has a volume slider for the sound effects and one for the sounds of nature. Moving one also switches the sound on. Progress is saved in your browser.
+Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. **Profile** has a volume slider each for the music, the sound effects and the sounds of nature. Moving one also switches the sound on. Progress is saved in your browser.
 
 ### Guest or account
 
@@ -389,7 +389,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, shells, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, that everything has a drawing, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, shells, fishing trips, the Daily Trip, the tips for special moves, the aquarium, bait, the music, that everything has a drawing, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 
@@ -403,7 +403,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/account/` | Logging in and saving online |
-| `src/audio/` | Sound effects, the sounds of each place, and vibration |
+| `src/audio/` | Music, sound effects, the sounds of each place, and vibration |
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the profile window |

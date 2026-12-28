@@ -24,8 +24,8 @@ export interface Hiss {
   pan?: number;
 }
 
-/** Sounds are in two groups, each with a volume of its own: what happens in the game, and the place around it. */
-export const CHANNELS = ['effects', 'nature'] as const;
+/** Sounds are in three groups, each with a volume of its own: the music, what happens in the game, and the place around it. */
+export const CHANNELS = ['music', 'effects', 'nature'] as const;
 export type Channel = (typeof CHANNELS)[number];
 /** From 0 to 100. */
 export type Volumes = Record<Channel, number>;
@@ -97,6 +97,11 @@ export class Synth {
   /** Plays on one channel, such as the sounds of nature. */
   on(channel: Channel): Player {
     return { tone: (tone) => this.tone(tone, channel), hiss: (hiss) => this.hiss(hiss, channel) };
+  }
+
+  /** Seconds on the clock that sounds are played by, or null while nothing can be heard. It stands still while the tab is hidden. */
+  get clock(): number | null {
+    return this.context && this.canPlay() ? this.context.currentTime : null;
   }
 
   /** Turns a steady sound up or down, softly. */

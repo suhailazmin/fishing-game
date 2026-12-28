@@ -242,6 +242,19 @@ export const CONFIG = {
     /** Birds, boats, creaking wood and the like: how loud, and the seconds between them. */
     callVolume: 0.05,
     callGap: [4, 10] as Range,
+    /** The tunes themselves are in `audio/tunes.ts`. */
+    music: {
+      /** How loud the melody is, and the plucked notes under it (1 = as loud). */
+      volume: 0.05,
+      pluckVolume: 0.5,
+      /** Seconds that a plucked note rings. */
+      pluckLength: 1.1,
+      /** Times the volume while a fish bites or fights, and on the card of a catch. */
+      quietInFight: 0.4,
+      /** Seconds before a tune starts in a new place, and between the end of a tune and the next time. */
+      startAfter: 1.5,
+      rest: [6, 14] as Range,
+    },
   },
 
   scenery: {

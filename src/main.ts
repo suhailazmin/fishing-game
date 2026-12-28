@@ -2,6 +2,7 @@ import { setUpAccountScreen, setUpStart } from './account/accountScreen';
 import { finishLogin } from './account/online';
 import { Sync } from './account/sync';
 import { Ambience } from './audio/ambience';
+import { Music } from './audio/music';
 import { Sounds } from './audio/sounds';
 import { Synth } from './audio/synth';
 import { canVibrate, Vibration } from './audio/vibration';
@@ -74,6 +75,7 @@ if (!soundModes.includes(soundMode)) soundMode = 'silent';
 const synth = new Synth(soundMode !== 'sound', loadVolumes());
 const sounds = new Sounds(synth);
 const ambience = new Ambience(synth);
+const music = new Music(synth);
 const vibration = new Vibration(canVibrate() && soundMode !== 'silent');
 
 function setSoundMode(mode: SoundMode): void {
@@ -100,6 +102,7 @@ setUpVolumeSliders(
     synth.unlock();
     // An example of how loud it is now. Nature can be heard all the time already.
     if (channel === 'effects') sounds.coins();
+    if (channel === 'music') music.sample();
   },
 );
 
@@ -414,6 +417,7 @@ function step(now: number): void {
   const { world, place } = game;
   sounds.update(game.phase, game.notice, game.spot, time);
   ambience.update({ place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
+  music.update(place, game.phase.kind);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
 }

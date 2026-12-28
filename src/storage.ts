@@ -223,7 +223,8 @@ export function loadVolumes(): Volumes {
     // Storage is blocked or damaged.
   }
   const volume = (value: unknown) => (isCount(value) && value <= 100 ? value : 100);
-  return isObject(saved) ? { effects: volume(saved.effects), nature: volume(saved.nature) } : { effects: 100, nature: 100 };
+  const { music, effects, nature } = isObject(saved) ? saved : {};
+  return { music: volume(music), effects: volume(effects), nature: volume(nature) };
 }
 
 export function saveVolumes(volumes: Volumes): void {

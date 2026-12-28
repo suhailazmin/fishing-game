@@ -278,10 +278,13 @@ test('a wrong or cut off save code is refused', () => {
 });
 
 test('the volumes are kept, and damaged ones are full', () => {
-  const full = { effects: 100, nature: 100 };
+  const full = { music: 100, effects: 100, nature: 100 };
   assert.deepEqual(storage.loadVolumes(), full);
-  storage.saveVolumes({ effects: 35, nature: 0 });
-  assert.deepEqual(storage.loadVolumes(), { effects: 35, nature: 0 });
+  storage.saveVolumes({ music: 60, effects: 35, nature: 0 });
+  assert.deepEqual(storage.loadVolumes(), { music: 60, effects: 35, nature: 0 });
+  // Saved before there was music.
+  stored.set('fishing-game.volumes', '{"effects":35,"nature":0}');
+  assert.deepEqual(storage.loadVolumes(), { music: 100, effects: 35, nature: 0 });
   for (const text of ['{', '5', '[]', '{"effects":-1,"nature":"loud"}', '{"effects":101}']) {
     stored.set('fishing-game.volumes', text);
     assert.deepEqual(storage.loadVolumes(), full, text);

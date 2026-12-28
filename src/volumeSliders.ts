@@ -1,7 +1,7 @@
 import { CHANNELS, type Channel, type Volumes } from './audio/synth';
 
 /**
- * The two volume sliders in the profile window. `onMove` runs while a slider moves, and `onDone` once it is let go.
+ * The volume sliders in the profile window. `onMove` runs while a slider moves, and `onDone` once it is let go.
  */
 export function setUpVolumeSliders(volumes: Volumes, onMove: (volumes: Volumes) => void, onDone: (channel: Channel) => void): void {
   for (const channel of CHANNELS) {
