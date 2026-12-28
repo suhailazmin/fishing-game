@@ -69,24 +69,61 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean)
   }
 }
 
-export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean, { width, unit }: Layout): void {
+/** A dark wooden board with a light edge, grain and a nail in each corner. */
+function drawBoard(brush: Brush, x: number, y: number, w: number, h: number, unit: number, edge: string = COLORS.woodLight): void {
+  const { ctx } = brush;
+  const radius = 11 * unit;
+  const border = 2.5 * unit;
+  brush.rounded(x, y + 3.5 * unit, w, h, radius, COLORS.boardShadow);
+  brush.rounded(x, y, w, h, radius, edge);
+  brush.rounded(x + border, y + border, w - border * 2, h - border * 2, radius - border, COLORS.board);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x + border, y + border, w - border * 2, h - border * 2, radius - border);
+  ctx.clip();
+  // Planks about as high as the ones of the dock, with a few long lines of grain.
+  const planks = Math.max(1, Math.round(h / (27 * unit)));
+  for (let i = 0; i < planks; i++) {
+    const top = y + (h / planks) * i;
+    if (i > 0) brush.rect(x, top - 0.8 * unit, w, 1.6 * unit, COLORS.boardGrain);
+    for (const [part, from, to] of [[0.3, 0.04, 0.42], [0.55, 0.5, 0.97], [0.78, 0.12, 0.66]] as const) {
+      const lineY = top + (h / planks) * part;
+      const bend = { x: x + w * ((from + to) / 2), y: lineY + (i % 2 ? -3 : 3) * unit };
+      brush.curve({ x: x + w * from, y: lineY }, bend, { x: x + w * to, y: lineY }, 1.1 * unit, COLORS.boardGrain);
+    }
+  }
+  ctx.restore();
+  for (const nailX of [x + 8 * unit, x + w - 8 * unit]) {
+    for (const nailY of [y + 8 * unit, y + h - 8 * unit]) brush.circle(nailX, nailY, 1.5 * unit, COLORS.rope);
+  }
+}
+
+/** The message at the top: a wooden sign on two ropes. It is painted light for a warning. `sway` is the time, or 0 to hang still. */
+export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean, { width, unit }: Layout, sway: number): void {
   const { message, urgent } = promptFor(phase, place, canOpenMenu);
   if (!message) return;
-  if (urgent) {
-    // A light panel keeps the warning readable over the sky and clouds.
-    // Long ones make the panel wider, and shrink if the screen is too narrow.
-    const edge = 14 * unit;
-    const full = brush.measure(message, 27 * unit, 800);
-    const textWidth = Math.min(full, width - 24 * unit - edge * 2);
-    const panel = Math.max(290 * unit, textWidth + edge * 2);
-    brush.rounded((width - panel) / 2, 12 * unit, panel, 44 * unit, 14 * unit);
-    brush.text(message, width / 2, 35 * unit, (27 * unit * textWidth) / full, COLORS.alert, 800);
-  } else {
-    const textWidth = Math.min(brush.measure(message, 18 * unit, 600), width - 56 * unit);
-    const pill = textWidth + 36 * unit;
-    brush.rounded((width - pill) / 2, 15 * unit, pill, 38 * unit, 19 * unit, COLORS.glass);
-    brush.text(message, width / 2, 34.5 * unit, 18 * unit, COLORS.textLight, 600, textWidth);
+  const { ctx } = brush;
+  const size = (urgent ? 25 : 18) * unit;
+  const weight = urgent ? 800 : 700;
+  // Long messages make the sign wider, and shrink if the screen is too narrow.
+  const textWidth = Math.min(brush.measure(message, size, weight), width - 56 * unit);
+  const w = Math.max((urgent ? 280 : 0) * unit, textWidth + 44 * unit);
+  const h = 41 * unit;
+  const y = 13 * unit;
+  ctx.save();
+  // It hangs from above the screen, so it swings around a point up there.
+  ctx.translate(width / 2, -120 * unit);
+  ctx.rotate(Math.sin(sway * 1.3) * 0.006);
+  ctx.translate(0, 120 * unit);
+  for (const side of [-1, 1]) {
+    const ropeX = side * (w / 2 - 24 * unit);
+    brush.line({ x: ropeX, y: -120 * unit }, { x: ropeX, y: y + 5 * unit }, 3.4 * unit, COLORS.woodDark);
+    brush.line({ x: ropeX, y: -120 * unit }, { x: ropeX, y: y + 5 * unit }, 2 * unit, COLORS.rope);
   }
+  drawBoard(brush, -w / 2, y, w, h, unit, urgent ? COLORS.alert : COLORS.woodLight);
+  if (urgent) brush.rounded(-w / 2 + 3.5 * unit, y + 3.5 * unit, w - 7 * unit, h - 7 * unit, 8 * unit);
+  brush.text(message, 0, y + h / 2 + 0.5 * unit, size, urgent ? COLORS.alert : COLORS.panel, weight, textWidth);
+  ctx.restore();
 }
 
 /** One tip for each step, for players who have hardly caught anything yet. */
@@ -339,9 +376,9 @@ export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: 
   const barHeight = 16 * unit;
   const x = (width - barWidth) / 2;
   const y = height - 46 * unit;
-  brush.rounded(x - 14 * unit, y - 34 * unit, barWidth + 28 * unit, 64 * unit, 18 * unit, COLORS.glass);
-  brush.text(place === 'ice' ? 'Depth' : 'Cast power', width / 2, y - 16 * unit, 14 * unit, COLORS.textLight, 600);
-  brush.rounded(x, y, barWidth, barHeight, 8 * unit, COLORS.barEmpty);
+  drawBoard(brush, x - 18 * unit, y - 34 * unit, barWidth + 36 * unit, 64 * unit, unit);
+  brush.text(place === 'ice' ? 'Depth' : 'Cast power', width / 2, y - 16 * unit, 14 * unit, COLORS.panel, 700);
+  brush.rounded(x - 2 * unit, y - 2 * unit, barWidth + 4 * unit, barHeight + 4 * unit, 10 * unit, COLORS.groove);
   const filled = Math.max(barHeight, barWidth * power);
   brush.rounded(x, y, filled, barHeight, 8 * unit, COLORS.barFull);
   brush.rounded(x + 5 * unit, y + 3 * unit, filled - 10 * unit, 4 * unit, 2 * unit, COLORS.barFullLight);
@@ -366,24 +403,76 @@ export function drawPaused(brush: Brush, { width, height, unit }: Layout): void 
   brush.text('Press to go on', width / 2, y + 69 * unit, 17 * unit, COLORS.text, 600);
 }
 
+/** How far the fish still is: a little fish that comes closer to the hand net. */
+function drawFishTrack(brush: Brush, fight: Fight, x: number, y: number, w: number, unit: number, time: number): void {
+  const metres = say('{metres} m to go', { metres: Math.ceil(fight.line) });
+  const size = 13.5 * unit;
+  // Room for the longest number of this fight, so the way does not change as the fish comes closer.
+  const longest = say('{metres} m to go', { metres: Math.ceil(fight.startLine) });
+  const words = Math.min(84 * unit, brush.measure(longest, size, 700));
+  brush.text(metres, x + w - words / 2, y, size, COLORS.panel, 700, words);
+
+  // The net, with its opening towards the fish.
+  const net = { x: x + 9 * unit, y };
+  brush.line({ x: x - 5 * unit, y: y + 5 * unit }, { x: net.x - 3 * unit, y: y + 1 * unit }, 2.6 * unit, COLORS.rope);
+  brush.ellipse(net.x, y, 6 * unit, 8 * unit, COLORS.rope);
+  brush.ellipse(net.x + 0.6 * unit, y, 4 * unit, 6 * unit, COLORS.board);
+  for (const side of [-1, 1]) {
+    brush.line({ x: net.x - 2.6 * unit, y: y + side * 4 * unit }, { x: net.x + 3.4 * unit, y: y - side * 4 * unit }, 0.8 * unit, COLORS.rope);
+  }
+
+  // Drops of water mark the way that is left.
+  const from = net.x + 18 * unit;
+  const to = x + w - words - 22 * unit;
+  const fishX = from + (to - from) * (fight.line / fight.startLine);
+  for (let dot = net.x + 12 * unit; dot < to + 8 * unit; dot += 9 * unit) {
+    brush.circle(dot, y, 1.4 * unit, dot < fishX ? COLORS.rope : COLORS.boardGrain);
+  }
+  // Always the same fish, so it does not give away what is on the line. It looks at the net, and wags faster when it pulls.
+  const wag = Math.sin(time * (5 + Math.max(0, fight.pull) * 22)) * 2.4 * unit;
+  brush.polygon([[fishX + 5 * unit, y], [fishX + 13 * unit, y - 5.5 * unit + wag], [fishX + 13 * unit, y + 5.5 * unit + wag]], COLORS.barFull);
+  brush.ellipse(fishX, y, 9 * unit, 5.6 * unit, COLORS.barFull);
+  brush.ellipse(fishX - 0.5 * unit, y - 1.8 * unit, 6 * unit, 2 * unit, COLORS.barFullLight);
+  brush.circle(fishX - 5 * unit, y - 0.8 * unit, 1.2 * unit, COLORS.text);
+}
+
 /** `downpour` goes from 0 to 1 and hides the colours, but never the marker. */
-export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { width, height, unit }: Layout): void {
+export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { width, height, unit }: Layout, time: number): void {
+  const { ctx } = brush;
   const { looseLimit } = CONFIG.reel;
   const { tightLimit } = fight;
-  const barWidth = Math.min(width - 48 * unit, 320 * unit);
-  const barHeight = 22 * unit;
+  const barWidth = Math.min(width - 56 * unit, 320 * unit);
+  const barHeight = 24 * unit;
   const x = (width - barWidth) / 2;
-  const y = height - 66 * unit;
-  const border = 4 * unit;
+  const y = height - 46 * unit;
+  const radius = barHeight / 2;
 
-  brush.rounded(x - 14 * unit, y - 16 * unit, barWidth + 28 * unit, 74 * unit, 18 * unit, COLORS.glass);
-  brush.rounded(x - border, y - border, barWidth + border * 2, barHeight + border * 2, 8 * unit);
+  // The edge of the board shows the same as the message above: red or blue is wrong.
+  const edge = isTooTight(fight) ? COLORS.alert : isTooLoose(fight) ? COLORS.tensionLoose : COLORS.woodLight;
+  drawBoard(brush, x - 18 * unit, height - 87 * unit, barWidth + 36 * unit, 77 * unit, unit, edge);
+  drawFishTrack(brush, fight, x, height - 67 * unit, barWidth, unit, time);
+
+  // The line's tension, in a groove in the wood.
+  brush.rounded(x - 3 * unit, y - 3 * unit, barWidth + 6 * unit, barHeight + 6 * unit, radius + 3 * unit, COLORS.groove);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, barWidth, barHeight, radius);
+  ctx.clip();
+  const safeX = x + barWidth * looseLimit;
+  const tightX = x + barWidth * tightLimit;
   brush.rect(x, y, barWidth * looseLimit, barHeight, COLORS.tensionLoose);
-  const safeWidth = barWidth * (tightLimit - looseLimit);
-  brush.rect(x + barWidth * looseLimit, y, safeWidth, barHeight, COLORS.tensionSafe);
-  const tightX = barWidth * tightLimit;
-  brush.rect(x + tightX, y, barWidth - tightX, barHeight, COLORS.tensionTight);
-
+  brush.rect(safeX, y, tightX - safeX, barHeight, COLORS.tensionSafe);
+  brush.rect(tightX, y, x + barWidth - tightX, barHeight, COLORS.tensionTight);
+  // Stripes warn of the end where the line snaps.
+  for (let stripe = tightX; stripe < x + barWidth + barHeight; stripe += 13 * unit) {
+    const left = Math.max(tightX, stripe - barHeight * 0.5);
+    brush.polygon([[left, y + barHeight], [left + 5 * unit, y + barHeight], [stripe + 5 * unit, y], [stripe, y]], COLORS.tightStripe);
+  }
+  for (const at of [safeX, tightX]) brush.rect(at - 1 * unit, y, 2 * unit, barHeight, COLORS.barMark);
+  brush.text('Loose', x + barWidth * looseLimit * 0.53, y + barHeight / 2, 12 * unit, COLORS.text, 800, barWidth * looseLimit * 0.74);
+  // Room for the word at its usual size, also when a dive makes this part wider.
+  const endWidth = barWidth * (1 - CONFIG.reel.tightLimit);
+  brush.text('Tight', x + barWidth - endWidth * 0.53, y + barHeight / 2, 12 * unit, COLORS.panel, 800, endWidth * 0.74);
   if (downpour > 0) brush.rect(x, y, barWidth, barHeight, `rgba(196, 212, 222, ${downpour})`);
 
   // Some moves have a part of the bar to aim for. It fills up as a hiding fish comes loose.
@@ -394,18 +483,25 @@ export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { w
     const box = { x: x + barWidth * from, width: barWidth * (to - from) };
     brush.rect(box.x, y, box.width, barHeight, COLORS.aim);
     if (fight.move?.kind === 'hide') brush.rect(box.x, y, box.width * moveProgress(fight), barHeight, COLORS.coinLight);
-    for (const edge of [box.x, box.x + box.width]) brush.rect(edge - 1.5 * unit, y, 3 * unit, barHeight, COLORS.coinLight);
+    for (const at of [box.x, box.x + box.width]) brush.rect(at - 1.5 * unit, y, 3 * unit, barHeight, COLORS.coinLight);
   }
+  // A shine along the top, like glass.
+  brush.rounded(x + 6 * unit, y + 3 * unit, barWidth - 12 * unit, 4.5 * unit, 2.2 * unit, COLORS.barShine);
+  ctx.restore();
 
-  const markerX = x + barWidth * fight.tension;
-  brush.rounded(markerX - 5 * unit, y - 9 * unit, 10 * unit, barHeight + 18 * unit, 4 * unit);
-  brush.rect(markerX - 2 * unit, y - 6 * unit, 4 * unit, barHeight + 12 * unit, COLORS.text);
-
-  const labelY = y + barHeight + 20 * unit;
-  brush.text('Loose', x + 20 * unit, labelY, 13 * unit, COLORS.textLight, 600);
-  brush.text('Tight', x + barWidth - 18 * unit, labelY, 13 * unit, COLORS.textLight, 600);
-  const metres = say('{metres} m to go', { metres: Math.ceil(fight.line) });
-  brush.text(metres, width / 2, labelY, 14 * unit, COLORS.textLight, 700);
+  // The marker is a bobber. The thin needle shows the exact place.
+  const marker = { x: x + barWidth * fight.tension, y: y + barHeight / 2 };
+  const size = 13 * unit;
+  brush.rounded(marker.x - 3 * unit, y - 8 * unit, 6 * unit, barHeight + 16 * unit, 3 * unit);
+  brush.rect(marker.x - 1.2 * unit, y - 6 * unit, 2.4 * unit, barHeight + 12 * unit, COLORS.text);
+  brush.circle(marker.x, marker.y, size, COLORS.text);
+  brush.circle(marker.x, marker.y, size - 2 * unit, COLORS.panel);
+  ctx.fillStyle = COLORS.bobber;
+  ctx.beginPath();
+  ctx.arc(marker.x, marker.y, size - 2 * unit, Math.PI, 0);
+  ctx.fill();
+  brush.rect(marker.x - size + 2 * unit, marker.y - 1 * unit, (size - 2 * unit) * 2, 2 * unit, COLORS.text);
+  brush.circle(marker.x - 4 * unit, marker.y - 5 * unit, 2 * unit, COLORS.noseShine);
 }
 
 /** A red "!" badge whose ring shrinks as time runs out. `remaining` goes from 1 to 0. */

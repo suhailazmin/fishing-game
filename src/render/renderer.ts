@@ -214,9 +214,9 @@ export class Renderer {
     if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, ui);
     // The monsoon comes in gusts that hide the colours of the bar.
     const downpour = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
-    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui);
+    if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
-    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui);
+    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time);
     drawSoundButton(brush, soundMode, ui);
     if (game.canOpenMenu) drawProfileButton(brush, needsLogin || !isSaved, progress.hat, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
