@@ -229,6 +229,12 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
 
 const MENU_LABELS: Record<Screen, string> = { fish: 'Journal', shop: 'Shop', map: 'Map', goals: 'Goals' };
 
+/** A red dot: there is something new here. */
+export function drawDot(brush: Brush, x: number, y: number, unit: number): void {
+  brush.circle(x, y, 7.5 * unit, COLORS.panel);
+  brush.circle(x, y, 5.5 * unit, COLORS.alert);
+}
+
 /** The buttons that open each screen. A dot means there is something new to afford. */
 export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rodId: string, layout: Layout): void {
   const { unit, menuButtons } = layout;
@@ -239,8 +245,7 @@ export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rod
     drawMenuIcon(brush, screen, rodId, x, box.y + box.height * 0.36, unit);
     brush.text(MENU_LABELS[screen], x, box.y + box.height * 0.78, 13 * unit, COLORS.text, 700);
     if (!dots[screen]) continue;
-    brush.circle(box.x + box.width - 5 * unit, box.y + 5 * unit, 7.5 * unit, COLORS.panel);
-    brush.circle(box.x + box.width - 5 * unit, box.y + 5 * unit, 5.5 * unit, COLORS.alert);
+    drawDot(brush, box.x + box.width - 5 * unit, box.y + 5 * unit, unit);
   }
 }
 

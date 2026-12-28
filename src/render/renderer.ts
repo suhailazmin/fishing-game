@@ -257,14 +257,14 @@ export class Renderer {
   }
 
   /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */
-  private menuDots({ coins, rods, reels, lines, places, daily }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+  private menuDots({ coins, rods, reels, lines, places, daily, weekly }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
     const canBuy = (goods: { id: string; price: number }[], owned: string[]) =>
       goods.some(({ id, price }) => price <= coins && !owned.includes(id));
     return {
       fish: false,
       shop: canBuy(CONFIG.rods, rods) || canBuy(CONFIG.reels, reels) || canBuy(CONFIG.lines, lines),
       map: canBuy(CONFIG.places, places),
-      goals: hasPlayed && !daily.seen,
+      goals: hasPlayed && (!daily.seen || !weekly.seen),
     };
   }
 

@@ -155,5 +155,19 @@
     "rare-rain",
     "barracuda-1",
     "wolffish-1"
+  ],
+  "weeklyChallenges": [
+    "week-any-40",
+    "week-great-25",
+    "week-rain-15",
+    "week-common-20",
+    "week-evening-10",
+    "week-rare-10",
+    "week-night-15",
+    "week-row-10",
+    "week-heavy-8",
+    "week-trophy-3",
+    "week-epic-5",
+    "week-heavy-4"
   ]
 }

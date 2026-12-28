@@ -13,7 +13,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
-- 3 new challenges every day, for bonus coins
+- 3 new challenges every day and 3 bigger ones every week, for bonus coins
 - Day, night and rain. Some fish only bite at certain times.
 - Rare events: a school of fish, a coin box or a giant shadow in the water
 
@@ -49,6 +49,15 @@ Catches earn coins for better rods, reels, lines, bait and new places. Bait come
 ### Share a catch
 
 When the card of a catch is complete, press **Share** beside it. The game makes a picture with your fish, its weight and the link to the game, and opens your device's share menu. Where there is no such menu, the picture is saved instead. The game itself does not send or keep the picture.
+
+### Challenges
+
+The Goals screen has two pages:
+
+- **Today:** 3 challenges for today, worth 30, 60 and 120 coins, and your next goals.
+- **This week:** 3 bigger challenges, worth 200, 400 and 700 coins. New ones start every Monday, and what you did not finish is gone.
+
+One catch can count for both. A red dot on the Goals button means that there are new ones to see.
 
 ### Reels and lines
 
@@ -207,7 +216,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, decorations, bait, places, goals, records, daily challenges and all balance settings |
+| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, decorations, bait, places, goals, records, challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/account/` | Logging in and saving online |

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { addCatch } from './collection';
-import { breakRow, countCatch, countGreatCast, localDate, refreshDaily } from './daily';
+import { breakRow, countCatch, countGreatCast, localDate, refreshChallenges } from './daily';
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
@@ -8,7 +8,7 @@ import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgre
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { Challenge, Collection, Goal, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
+import type { Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
 import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { World } from './world';
 
@@ -30,7 +30,7 @@ export class Game {
     private readonly random: Random = Math.random,
     private readonly today: () => string = localDate,
   ) {
-    refreshDaily(progress, today());
+    refreshChallenges(progress, today());
     this.world = new World(progress.clock, random);
     this.spot = newSpot(progress.place, random);
   }
@@ -62,8 +62,8 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods' };
-    refreshDaily(this.progress, this.today());
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today' };
+    refreshChallenges(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
     // Fish caught before goals existed may have finished some already.
     this.finishChange();
@@ -76,7 +76,7 @@ export class Game {
     this.world.clock = progress.clock;
     this.notices.length = 0;
     this.spot = newSpot(progress.place, this.random);
-    refreshDaily(progress, this.today());
+    refreshChallenges(progress, this.today());
     this.save();
   }
 
@@ -124,6 +124,14 @@ export class Game {
 
   showShopPage(page: ShopPage): void {
     if (this.current.kind === 'menu') this.current.shopPage = page;
+  }
+
+  showGoalsPage(page: GoalsPage): void {
+    if (this.current.kind !== 'menu') return;
+    this.current.goalsPage = page;
+    if (page !== 'week' || this.progress.weekly.seen) return;
+    this.progress.weekly.seen = true;
+    this.save();
   }
 
   /** Uses a bait. Buys a pack if there is none left, or if it is in use already. Returns false if nothing changed. */
@@ -474,7 +482,7 @@ export class Game {
   }
 
   private startCharging(): void {
-    refreshDaily(this.progress, this.today());
+    refreshChallenges(this.progress, this.today());
     this.current = { kind: 'charging', elapsed: 0, power: 0 };
   }
 }

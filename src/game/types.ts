@@ -150,7 +150,7 @@ export interface MedalRecord {
   medals: [bronze: number, silver: number, gold: number];
 }
 
-/** A daily challenge. A catch counts when it fits everything that is filled in. */
+/** A daily or weekly challenge. A catch counts when it fits everything that is filled in. */
 export interface Challenge {
   id: string;
   text: string;
@@ -164,6 +164,8 @@ export interface Challenge {
   rarities?: Rarity[];
   minWeight?: number;
   during?: BiteTime;
+  /** Only trophy fish count. */
+  trophy?: boolean;
 }
 
 export interface DailyTask {
@@ -173,9 +175,9 @@ export interface DailyTask {
 }
 
 export interface Daily {
-  /** The day these are for, like 2026-12-31. */
+  /** The day these are for, like 2026-12-31. For weekly ones, the Monday. */
   date: string;
-  /** The player has opened the Goals screen since they started. */
+  /** The player has seen them on the Goals screen since they started. */
   seen: boolean;
   tasks: DailyTask[];
 }
@@ -208,6 +210,8 @@ export interface Progress {
   place: PlaceId;
   goalsDone: string[];
   daily: Daily;
+  /** The same for the challenges of the week. */
+  weekly: Daily;
   /** Time of day to continue from, in seconds. */
   clock: number;
   greatCasts: number;
@@ -227,6 +231,9 @@ export interface Notice {
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
 export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style' | 'decor';
+
+/** The pages of the Goals screen. */
+export type GoalsPage = 'today' | 'week';
 
 /** The pages of the journal: the fish of each place, and the player's records. */
 export type JournalPage = PlaceId | 'records';
@@ -356,6 +363,6 @@ export type Phase =
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
-  /** `journalPage` is the page shown on the fish screen, and `shopPage` the one in the shop. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
-  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage }
+  /** `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

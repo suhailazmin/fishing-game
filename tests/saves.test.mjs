@@ -56,6 +56,7 @@ const DEFAULTS = {
   bait: () => 'worm',
   baits: () => ({}),
   daily: () => ({ date: '', seen: false, tasks: [] }),
+  weekly: () => ({ date: '', seen: false, tasks: [] }),
   clock: () => 0,
 };
 
@@ -93,6 +94,7 @@ const fullGame = () => ({
     place: 'ice',
     goalsDone: CONFIG.goals.map(({ id }) => id),
     daily: { date: '2026-12-31', seen: true, tasks: [{ id: 'any-5', count: 4 }, { id: 'rain-3', count: 1 }] },
+    weekly: { date: '2026-12-28', seen: true, tasks: [{ id: 'week-any-40', count: 31 }, { id: 'week-epic-5', count: 2 }] },
     clock: 321.5,
     greatCasts: 45,
     streak: 6,

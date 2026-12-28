@@ -369,6 +369,27 @@ export const CONFIG = {
     { id: 'wolffish-1', text: 'Catch a Gerepoh', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'wolffish' },
   ] satisfies Challenge[] as Challenge[],
 
+  /**
+   * One of each level every week, from Monday. Each takes a normal player about 40 to 65 bites. The levels have
+   * 5, 4 and 3 to choose from, so the same three only come back after 60 weeks. No id may also be a daily one.
+   */
+  weeklyChallenges: [
+    { id: 'week-any-40', text: 'Catch 40 fish', level: 'easy', measure: 'catch', target: 40, reward: 200 },
+    { id: 'week-great-25', text: 'Make 25 great casts', level: 'easy', measure: 'great-cast', target: 25, reward: 200 },
+    { id: 'week-rain-15', text: 'Catch 15 fish in the rain', level: 'easy', measure: 'catch', target: 15, reward: 200, during: 'rain' },
+    { id: 'week-common-20', text: 'Catch 20 common fish', level: 'easy', measure: 'catch', target: 20, reward: 200, rarities: ['common'] },
+    { id: 'week-evening-10', text: 'Catch 10 fish in the evening', level: 'easy', measure: 'catch', target: 10, reward: 200, during: 'evening' },
+
+    { id: 'week-rare-10', text: 'Catch 10 rare fish or better', level: 'medium', measure: 'catch', target: 10, reward: 400, rarities: ['rare', 'epic', 'legendary'] },
+    { id: 'week-night-15', text: 'Catch 15 fish at night', level: 'medium', measure: 'catch', target: 15, reward: 400, during: 'night' },
+    { id: 'week-row-10', text: 'Catch 10 fish in a row', level: 'medium', measure: 'row', target: 10, reward: 400 },
+    { id: 'week-heavy-8', text: 'Catch 8 fish of 10 kg or more', level: 'medium', measure: 'catch', target: 8, reward: 400, minWeight: 10 },
+
+    { id: 'week-trophy-3', text: 'Catch 3 trophy fish', level: 'hard', measure: 'catch', target: 3, reward: 700, trophy: true },
+    { id: 'week-epic-5', text: 'Catch 5 epic fish or better', level: 'hard', measure: 'catch', target: 5, reward: 700, rarities: ['epic', 'legendary'] },
+    { id: 'week-heavy-4', text: 'Catch 4 fish of 20 kg or more', level: 'hard', measure: 'catch', target: 4, reward: 700, minWeight: 20 },
+  ] satisfies Challenge[] as Challenge[],
+
   /** How many fish the journal shows at once. More would be too small to read on a phone. */
   journalSheet: 10,
 

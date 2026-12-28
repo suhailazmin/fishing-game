@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { newProgress } from './game/progress';
-import type { Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
+import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -71,12 +71,12 @@ function decorFrom(owned: unknown, shown: unknown): Pick<Progress, 'decor' | 'de
   return { decor: ids(decor), decorShown: ids(visible.filter((item) => !item.isBoat || item === boat)) };
 }
 
-/** Returns null if anything is damaged, and the game then starts today's challenges again. */
-function dailyFrom(saved: unknown): Daily | null {
+/** Returns null if anything is damaged, and the game then starts those challenges again. */
+function dailyFrom(saved: unknown, challenges: Challenge[]): Daily | null {
   if (!isObject(saved) || typeof saved.date !== 'string' || !Array.isArray(saved.tasks)) return null;
   const tasks = saved.tasks.flatMap((task: unknown) => {
     if (!isObject(task) || !Number.isSafeInteger(task.count) || (task.count as number) < 0) return [];
-    const challenge = CONFIG.challenges.find(({ id }) => id === task.id);
+    const challenge = challenges.find(({ id }) => id === task.id);
     return challenge ? [{ id: challenge.id, count: Math.min(challenge.target, task.count as number) }] : [];
   });
   return tasks.length === saved.tasks.length ? { date: saved.date, seen: saved.seen === true, tasks } : null;
@@ -119,7 +119,8 @@ export function progressFrom(saved: unknown): Progress {
     if (price > 0 && Number.isSafeInteger(count) && (count as number) > 0) progress.baits[id] = count as number;
   }
   if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
-  progress.daily = dailyFrom(saved.daily) ?? progress.daily;
+  progress.daily = dailyFrom(saved.daily, CONFIG.challenges) ?? progress.daily;
+  progress.weekly = dailyFrom(saved.weekly, CONFIG.weeklyChallenges) ?? progress.weekly;
   const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
   progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
   return progress;

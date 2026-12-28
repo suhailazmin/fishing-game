@@ -34,6 +34,7 @@ export const newProgress = (): Progress => ({
   place: firstPlace.id,
   goalsDone: [],
   daily: { date: '', seen: false, tasks: [] },
+  weekly: { date: '', seen: false, tasks: [] },
   clock: 0,
   greatCasts: 0,
   streak: 0,

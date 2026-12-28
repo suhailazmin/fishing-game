@@ -4,14 +4,14 @@ import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec } from '../game/types';
+import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec } from '../game/types';
 import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
 import { drawDecorPicture } from './decor';
-import { drawBait, drawCoin, drawCoins, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
-import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
+import { drawBait, drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
+import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
 import { drawBobber, drawHatPicture } from './styles';
@@ -73,7 +73,7 @@ export function drawMenu(
       break;
     }
     case 'goals':
-      drawGoalsScreen(brush, collection, progress, layout);
+      drawGoalsScreen(brush, menu, collection, progress, layout);
       break;
   }
 
@@ -423,17 +423,32 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
   drawChoice(brush, button, state, { inUse: "You're here", owned: 'Travel' }, progress.coins);
 }
 
-function drawGoalsScreen(brush: Brush, collection: Collection, progress: Progress, layout: Layout): void {
+const GOALS_TITLES: Record<GoalsPage, string> = { today: 'Today', week: 'This week' };
+
+function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection: Collection, progress: Progress, layout: Layout): void {
   const { unit } = layout;
-  const { daily, goals } = computeGoals(layout);
+  const { daily, goals, weekly } = computeGoals(layout);
+  const { tabs } = computeMenu(layout, 'goals', 1);
+  GOALS_PAGES.forEach((page, i) => {
+    const tab = tabs[i]!;
+    drawTab(brush, GOALS_TITLES[page], page === goalsPage, tab, unit);
+    if (page === 'week' && !progress.weekly.seen) drawDot(brush, tab.x + tab.width - 5 * unit, tab.y + 7 * unit, unit);
+  });
   const heading = (text: string, { x, y }: Point) => brush.text(text, x, y, 16 * unit, COLORS.textLight, 700);
 
+  const drawTasks = (tasks: DailyTask[], cards: Box[]) =>
+    tasks.forEach((task, i) => {
+      const challenge = challengeOf(task);
+      const box = cards[i];
+      if (challenge && box) drawGoalCard(brush, challenge, task.count, box);
+    });
+  if (goalsPage === 'week') {
+    heading('New ones every Monday', weekly.heading);
+    drawTasks(progress.weekly.tasks, weekly.cards);
+    return;
+  }
   heading('Today only', daily.heading);
-  progress.daily.tasks.forEach((task, i) => {
-    const challenge = challengeOf(task);
-    const box = daily.cards[i];
-    if (challenge && box) drawGoalCard(brush, challenge, task.count, box);
-  });
+  drawTasks(progress.daily.tasks, daily.cards);
 
   const open = activeGoals(progress);
   heading(open.length > 0 ? 'Next goals' : 'All goals done!', goals.heading);

@@ -145,6 +145,10 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       game.showShopPage(target.page);
       sounds.click(true);
       break;
+    case 'goals-page':
+      game.showGoalsPage(target.page);
+      sounds.click(true);
+      break;
     case 'goods':
       choose(() => buyOrUse[target.page](target.id));
       break;

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { fishOnSheet } from '../game/journal';
-import type { JournalPage, Phase, PlaceId, Screen, ShopPage } from '../game/types';
+import type { GoalsPage, JournalPage, Phase, PlaceId, Screen, ShopPage } from '../game/types';
 
 export interface Point {
   x: number;
@@ -132,6 +132,8 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
 export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id), 'records'];
 export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait', 'style', 'decor'];
 
+export const GOALS_PAGES: GoalsPage[] = ['today', 'week'];
+
 /** What each page of the shop sells. */
 const GOODS: Record<ShopPage, { id: string }[]> = {
   rods: CONFIG.rods,
@@ -144,7 +146,7 @@ const GOODS: Record<ShopPage, { id: string }[]> = {
 
 export interface MenuLayout {
   cards: Box[];
-  /** One per page of the journal or the shop. */
+  /** One per page of the journal, the shop or the goals. */
   tabs: Box[];
   close: Box;
   /** Turns to the next sheet of fish, or the next story. Only in the journal. */
@@ -155,11 +157,13 @@ export interface MenuLayout {
 export function computeMenu({ width, height, unit }: Layout, screen: Screen, count: number): MenuLayout {
   const isWide = width > height;
   const tabHeight = 40 * unit;
-  const tabCount = screen === 'fish' ? JOURNAL_PAGES.length : screen === 'shop' ? SHOP_PAGES.length : 0;
+  const pages: Record<Screen, unknown[]> = { fish: JOURNAL_PAGES, shop: SHOP_PAGES, map: [], goals: GOALS_PAGES };
+  const tabCount = pages[screen].length;
   const hasTabs = tabCount > 0;
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
-  const titleRoom = isWide ? 206 * unit : 20 * unit;
+  // The title of the goals is longer.
+  const titleRoom = isWide ? (screen === 'goals' ? 252 : 206) * unit : 20 * unit;
   const tabWidth = Math.min(116 * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
   const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
   const tabLeft = isWide ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
@@ -235,13 +239,14 @@ export interface GoalSection {
   cards: Box[];
 }
 
-/** Today's challenges and the goals: side by side on wide screens, one above the other on tall ones. */
-export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalSection } {
+/** Today's challenges and the goals: side by side on wide screens, one above the other on tall ones. The week has a page of its own. */
+export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalSection; weekly: GoalSection } {
   const { width, height, unit } = layout;
   const isWide = width > height;
   const gap = 10 * unit;
   const headingHeight = 30 * unit;
-  const top = 50 * unit;
+  // On tall screens the tabs are below the title.
+  const top = (isWide ? 50 : 98) * unit;
   const spaceHeight = computeMenu(layout, 'goals', 1).close.y - gap - top;
   const columns = isWide ? 2 : 1;
   const count = CONFIG.goalsShown;
@@ -264,6 +269,7 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
   return {
     daily: section(left, start),
     goals: isWide ? section(left + cardWidth + gap, start) : section(left, start + sectionHeight + gap),
+    weekly: section((width - cardWidth) / 2, top + (spaceHeight - sectionHeight) / 2),
   };
 }
 
@@ -274,6 +280,7 @@ export type MenuTarget =
   | { kind: 'next-sheet' }
   | { kind: 'fish'; id: string }
   | { kind: 'page'; page: ShopPage }
+  | { kind: 'goals-page'; page: GoalsPage }
   /** Something to buy or use, from this page of the shop. */
   | { kind: 'goods'; page: ShopPage; id: string }
   | { kind: 'place'; id: PlaceId };
@@ -294,6 +301,8 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
     const pressed = menu.journalFish ? undefined : fish[cards.findIndex((box) => isInside(point, box))];
     return pressed ? { kind: 'fish', id: pressed.id } : null;
   }
+  const goalsPage = GOALS_PAGES[tab];
+  if (screen === 'goals') return goalsPage ? { kind: 'goals-page', page: goalsPage } : null;
   const page = SHOP_PAGES[tab];
   if (screen === 'shop' && page) return { kind: 'page', page };
   const index = cards.findIndex((box) =>

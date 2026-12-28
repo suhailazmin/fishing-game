@@ -6,11 +6,11 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load
+- `npm test`: checks that saved games still load, and the weekly challenges
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games and weekly challenges, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
@@ -37,7 +37,7 @@ The only tests are for saved games, and there is no linter. After a change, run 
 
 Players' progress is in `localStorage` and in save codes they have copied.
 
-- Do not rename or remove the ids of fish, rods, reels, lines, hats, bobbers, decorations, baits, places, goals or challenges.
+- Do not rename or remove the ids of fish, rods, reels, lines, hats, bobbers, decorations, baits, places, goals or challenges, daily or weekly.
 - Online saves hold the same data as save codes (`packGame` in `saveCode.ts`), so the same rules count for them.
 - Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
 - A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.

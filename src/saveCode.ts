@@ -27,12 +27,12 @@ export function unpackGame(saved: unknown): SavedGame | null {
 
 /**
  * A short mark that is the same for two games with the same fish, coins and things. The time of day and
- * the day's challenges do not count, because they change without the player doing anything.
+ * the challenges of the day and week do not count, because they change without the player doing anything.
  */
 export function sameGameMark(game: SavedGame): string {
   // Reading it back puts everything in the same order.
   const tidy = unpackGame(JSON.parse(JSON.stringify(packGame(game)))) ?? game;
-  const { clock: _clock, daily: _daily, hats, hat, bobbers, bobber, decor, decorShown, ...rest } = tidy.progress;
+  const { clock: _clock, daily: _daily, weekly: _weekly, hats, hat, bobbers, bobber, decor, decorShown, ...rest } = tidy.progress;
   // Players without any keep the mark they had before these things existed. If not, the first
   // visit after that update could ask them to choose between two games.
   const style = hats.length > 1 || bobbers.length > 1 ? { hats, hat, bobbers, bobber } : {};
