@@ -3,10 +3,10 @@ import type { Random } from './fish';
 import type { Collection, EventKind, FishSpecies, PlaceId, Rarity, Spot, WaterEffect } from './types';
 import type { World } from './world';
 
-/** Picks the next spot worth aiming for. Tasik Rimba always has one, and golden water can turn up anywhere. */
-export function newSpot(place: PlaceId, random: Random): Spot | null {
+/** Picks the next spot worth aiming for. Tasik Rimba always has one, and golden water can turn up anywhere. `golden` is how many times more often. */
+export function newSpot(place: PlaceId, random: Random, golden = 1): Spot | null {
   const { goldenChance, from, to } = CONFIG.waters.spot;
-  const kind = random() < goldenChance ? 'golden' : place === 'lake' ? 'lily' : null;
+  const kind = random() < goldenChance * golden ? 'golden' : place === 'lake' ? 'lily' : null;
   return kind && { kind, at: from + (to - from) * random(), casts: 1 };
 }
 

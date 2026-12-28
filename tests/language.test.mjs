@@ -22,12 +22,13 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const missing = (texts) => [...new Set(texts)].filter((text) => text && !MALAY.has(text));
 
 test('everything in the config has a translation', () => {
-  const { rods, reels, lines, hats, bobbers, decor, tanks, tankDecor, baits, goals, records, challenges, weeklyChallenges, moveTips, fish } = CONFIG;
+  const { rods, reels, lines, hats, bobbers, decor, tanks, tankDecor, baits, goals, records, challenges, weeklyChallenges, moveTips, fish, trips } = CONFIG;
   const texts = [
     ...[rods, reels, lines, hats, bobbers, decor, tanks, tankDecor, baits, records].flat().map(({ name }) => name),
     ...[...reels, ...lines].flatMap(({ good, bad }) => [good, bad]),
     ...[baits, goals, challenges, weeklyChallenges, moveTips].flat().map(({ text }) => text),
     ...fish.map(({ story }) => story),
+    ...trips.boosts.flatMap(({ name, good, bad }) => [name, good, bad]),
   ];
   assert.deepEqual(missing(texts), []);
 });

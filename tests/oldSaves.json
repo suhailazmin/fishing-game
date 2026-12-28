@@ -1631,5 +1631,176 @@
       ]
     },
     "code": "FL1-1a8mbjc-eyJmaXNoIjp7InNhcmRpbmUiOnsiY291bnQiOjIsImhlYXZpZXN0IjoxLjI1LCJ0cm9waGllcyI6MCwiY2xlYW4iOjB9LCJwZXJjaCI6eyJjb3VudCI6MywiaGVhdmllc3QiOjIuMjUsInRyb3BoaWVzIjoxLCJjbGVhbiI6MX0sImJsdWVnaWxsIjp7ImNvdW50Ijo0LCJoZWF2aWVzdCI6My4yNSwidHJvcGhpZXMiOjAsImNsZWFuIjoyfSwiamVydW5nLXR1a3VsIjp7ImNvdW50Ijo1LCJoZWF2aWVzdCI6NC4yNSwidHJvcGhpZXMiOjEsImNsZWFuIjowfX0sInByb2dyZXNzIjp7ImNvaW5zIjozNDUsImVhcm5lZCI6NjAwMCwicm9kcyI6WyJvbGQiLCJyaXZlciIsInBybyJdLCJyb2QiOiJyaXZlciIsInJlZWxzIjpbImJhc2ljIiwiZmFzdCJdLCJyZWVsIjoiZmFzdCIsImxpbmVzIjpbImJhc2ljIiwidGhpY2siXSwibGluZSI6InRoaWNrIiwiaGF0cyI6WyJzdHJhdyIsInNvbmdrb2siXSwiaGF0Ijoic29uZ2tvayIsImJvYmJlcnMiOlsiY2xhc3NpYyIsImR1Y2siXSwiYm9iYmVyIjoiZHVjayIsImRlY29yIjpbImNhdCIsIndhdSIsInNhbXBhbiJdLCJkZWNvclNob3duIjpbImNhdCIsInNhbXBhbiJdLCJ0YW5rcyI6WyJzbWFsbCIsImhvbWUiXSwidGFuayI6ImhvbWUiLCJ0YW5rRmlzaCI6WyJqZXJ1bmctdHVrdWwiLCJwZXJjaCIsInNhcmRpbmUiXSwidGFua0RlY29yIjpbImNvcmFsIiwiY2hlc3QiXSwidGFua0RlY29yU2hvd24iOlsiY2hlc3QiXSwiYmFpdCI6InNxdWlkIiwiYmFpdHMiOnsiYmlnIjozLCJnbG93Ijo0LCJmcm9nIjoyLCJzcXVpZCI6NX0sInBsYWNlcyI6WyJsYWtlIiwicmVlZiJdLCJwbGFjZSI6InJlZWYiLCJnb2Fsc0RvbmUiOlsiY2F0Y2gtMyIsImtpbmRzLTMiLCJncmVhdC1jYXN0cy0zIiwicm93LTMiXSwiZGFpbHkiOnsiZGF0ZSI6IjIwMjYtMTItMjMiLCJzZWVuIjp0cnVlLCJ0YXNrcyI6W3siaWQiOiJhbnktNSIsImNvdW50IjoyfSx7ImlkIjoidHJvdXQtMiIsImNvdW50IjoxfV19LCJ3ZWVrbHkiOnsiZGF0ZSI6IjIwMjYtMTItMjgiLCJzZWVuIjp0cnVlLCJ0YXNrcyI6W3siaWQiOiJ3ZWVrLWFueS00MCIsImNvdW50IjoxMn0seyJpZCI6IndlZWstcm93LTEwIiwiY291bnQiOjN9LHsiaWQiOiJ3ZWVrLXRyb3BoeS0zIiwiY291bnQiOjF9XX0sIm9yZGVycyI6eyJkYXRlIjoiMjAyNi0xMi0yOCIsInNlZW4iOnRydWUsImxpc3QiOlt7InZpbGxhZ2VyIjoiZGluIiwiZmlzaCI6ImNhdGZpc2giLCJtaW5XZWlnaHQiOjEzLCJpc0RvbmUiOmZhbHNlfSx7InZpbGxhZ2VyIjoiZGV2aSIsImZpc2giOiJiaWxpcyIsIm1pbldlaWdodCI6MCwiaXNEb25lIjp0cnVlfV19LCJjbG9jayI6MTIzLjUsImdyZWF0Q2FzdHMiOjcsInN0cmVhayI6MiwiYmVzdFN0cmVhayI6NiwibW92ZXNTZWVuIjpbImRhc2giLCJwdWZmIl19fQ"
+  },
+  {
+    "from": "2026-12-28i",
+    "adds": "fishing trips",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25,
+          "trophies": 0,
+          "clean": 0
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25,
+          "trophies": 1,
+          "clean": 1
+        },
+        "bluegill": {
+          "count": 4,
+          "heaviest": 3.25,
+          "trophies": 0,
+          "clean": 2
+        },
+        "jerung-tukul": {
+          "count": 5,
+          "heaviest": 4.25,
+          "trophies": 1,
+          "clean": 0
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "earned": 6000,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "reels": [
+        "basic",
+        "fast"
+      ],
+      "reel": "fast",
+      "lines": [
+        "basic",
+        "thick"
+      ],
+      "line": "thick",
+      "hats": [
+        "straw",
+        "songkok"
+      ],
+      "hat": "songkok",
+      "bobbers": [
+        "classic",
+        "duck"
+      ],
+      "bobber": "duck",
+      "decor": [
+        "cat",
+        "wau",
+        "sampan"
+      ],
+      "decorShown": [
+        "cat",
+        "sampan"
+      ],
+      "tanks": [
+        "small",
+        "home"
+      ],
+      "tank": "home",
+      "tankFish": [
+        "jerung-tukul",
+        "perch",
+        "sardine"
+      ],
+      "tankDecor": [
+        "coral",
+        "chest"
+      ],
+      "tankDecorShown": [
+        "chest"
+      ],
+      "bait": "squid",
+      "baits": {
+        "big": 3,
+        "glow": 4,
+        "frog": 2,
+        "squid": 5
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "weekly": {
+        "date": "2026-12-28",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "week-any-40",
+            "count": 12
+          },
+          {
+            "id": "week-row-10",
+            "count": 3
+          },
+          {
+            "id": "week-trophy-3",
+            "count": 1
+          }
+        ]
+      },
+      "orders": {
+        "date": "2026-12-28",
+        "seen": true,
+        "list": [
+          {
+            "villager": "din",
+            "fish": "catfish",
+            "minWeight": 13,
+            "isDone": false
+          },
+          {
+            "villager": "devi",
+            "fish": "bilis",
+            "minWeight": 0,
+            "isDone": true
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6,
+      "movesSeen": [
+        "dash",
+        "puff"
+      ],
+      "tripBest": {
+        "lake": 3210,
+        "reef": 1450
+      }
+    },
+    "code": "FL1-1t7tacg-eyJmaXNoIjp7InNhcmRpbmUiOnsiY291bnQiOjIsImhlYXZpZXN0IjoxLjI1LCJ0cm9waGllcyI6MCwiY2xlYW4iOjB9LCJwZXJjaCI6eyJjb3VudCI6MywiaGVhdmllc3QiOjIuMjUsInRyb3BoaWVzIjoxLCJjbGVhbiI6MX0sImJsdWVnaWxsIjp7ImNvdW50Ijo0LCJoZWF2aWVzdCI6My4yNSwidHJvcGhpZXMiOjAsImNsZWFuIjoyfSwiamVydW5nLXR1a3VsIjp7ImNvdW50Ijo1LCJoZWF2aWVzdCI6NC4yNSwidHJvcGhpZXMiOjEsImNsZWFuIjowfX0sInByb2dyZXNzIjp7ImNvaW5zIjozNDUsImVhcm5lZCI6NjAwMCwicm9kcyI6WyJvbGQiLCJyaXZlciIsInBybyJdLCJyb2QiOiJyaXZlciIsInJlZWxzIjpbImJhc2ljIiwiZmFzdCJdLCJyZWVsIjoiZmFzdCIsImxpbmVzIjpbImJhc2ljIiwidGhpY2siXSwibGluZSI6InRoaWNrIiwiaGF0cyI6WyJzdHJhdyIsInNvbmdrb2siXSwiaGF0Ijoic29uZ2tvayIsImJvYmJlcnMiOlsiY2xhc3NpYyIsImR1Y2siXSwiYm9iYmVyIjoiZHVjayIsImRlY29yIjpbImNhdCIsIndhdSIsInNhbXBhbiJdLCJkZWNvclNob3duIjpbImNhdCIsInNhbXBhbiJdLCJ0YW5rcyI6WyJzbWFsbCIsImhvbWUiXSwidGFuayI6ImhvbWUiLCJ0YW5rRmlzaCI6WyJqZXJ1bmctdHVrdWwiLCJwZXJjaCIsInNhcmRpbmUiXSwidGFua0RlY29yIjpbImNvcmFsIiwiY2hlc3QiXSwidGFua0RlY29yU2hvd24iOlsiY2hlc3QiXSwiYmFpdCI6InNxdWlkIiwiYmFpdHMiOnsiYmlnIjozLCJnbG93Ijo0LCJmcm9nIjoyLCJzcXVpZCI6NX0sInBsYWNlcyI6WyJsYWtlIiwicmVlZiJdLCJwbGFjZSI6InJlZWYiLCJnb2Fsc0RvbmUiOlsiY2F0Y2gtMyIsImtpbmRzLTMiLCJncmVhdC1jYXN0cy0zIiwicm93LTMiXSwiZGFpbHkiOnsiZGF0ZSI6IjIwMjYtMTItMjMiLCJzZWVuIjp0cnVlLCJ0YXNrcyI6W3siaWQiOiJhbnktNSIsImNvdW50IjoyfSx7ImlkIjoidHJvdXQtMiIsImNvdW50IjoxfV19LCJ3ZWVrbHkiOnsiZGF0ZSI6IjIwMjYtMTItMjgiLCJzZWVuIjp0cnVlLCJ0YXNrcyI6W3siaWQiOiJ3ZWVrLWFueS00MCIsImNvdW50IjoxMn0seyJpZCI6IndlZWstcm93LTEwIiwiY291bnQiOjN9LHsiaWQiOiJ3ZWVrLXRyb3BoeS0zIiwiY291bnQiOjF9XX0sIm9yZGVycyI6eyJkYXRlIjoiMjAyNi0xMi0yOCIsInNlZW4iOnRydWUsImxpc3QiOlt7InZpbGxhZ2VyIjoiZGluIiwiZmlzaCI6ImNhdGZpc2giLCJtaW5XZWlnaHQiOjEzLCJpc0RvbmUiOmZhbHNlfSx7InZpbGxhZ2VyIjoiZGV2aSIsImZpc2giOiJiaWxpcyIsIm1pbldlaWdodCI6MCwiaXNEb25lIjp0cnVlfV19LCJjbG9jayI6MTIzLjUsImdyZWF0Q2FzdHMiOjcsInN0cmVhayI6MiwiYmVzdFN0cmVhayI6NiwibW92ZXNTZWVuIjpbImRhc2giLCJwdWZmIl0sInRyaXBCZXN0Ijp7Imxha2UiOjMyMTAsInJlZWYiOjE0NTB9fX0"
   }
 ]

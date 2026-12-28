@@ -153,6 +153,11 @@ export function progressFrom(saved: unknown): Progress {
   progress.orders = ordersFrom(saved.orders);
   const seen: unknown[] = Array.isArray(saved.movesSeen) ? saved.movesSeen : [];
   progress.movesSeen = CONFIG.moveTips.map(({ id }) => id).filter((id) => seen.includes(id));
+  const best = isObject(saved.tripBest) ? saved.tripBest : {};
+  for (const { id } of CONFIG.places) {
+    const points = best[id];
+    if (isCount(points) && points > 0) progress.tripBest[id] = points;
+  }
   const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
   progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
   return progress;

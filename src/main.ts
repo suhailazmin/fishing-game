@@ -12,7 +12,7 @@ import { setLanguage } from './language';
 import { setUpLanguage } from './languageButtons';
 import { listenForHold, listenForKeys } from './input/input';
 import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
-import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
+import { isInside, menuTargetAt, tripTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
 import type { SavedGame } from './saveCode';
@@ -199,7 +199,7 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       choose(() => buyOrUse[target.page](target.id));
       break;
     case 'place':
-      choose(() => game.choosePlace(target.id));
+      choose(() => (target.id === game.progress.place ? game.startTrip() : game.choosePlace(target.id)));
       break;
     case 'tank-page':
       game.showTankPage(target.page);
@@ -220,6 +220,29 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
   }
 }
 
+/** A press on a card or button of a fishing trip. Returns false for a press on the water. */
+function pressTrip(point: Point, layout: Layout): boolean {
+  const target = tripTargetAt(point, layout, game.phase);
+  switch (target?.kind) {
+    case 'boost':
+      sounds.click(game.chooseBoost(target.index));
+      return true;
+    case 'end':
+      sounds.click(true);
+      game.endTrip();
+      return true;
+    case 'done':
+    case 'again':
+      if (!game.isTripDone) return true;
+      sounds.click(true);
+      if (target.kind === 'done') game.finishTrip();
+      else game.startTrip();
+      return true;
+  }
+  // Nothing else can be pressed while a card is up.
+  return game.phase.kind === 'boost' || game.phase.kind === 'trip-end';
+}
+
 listenForHold(canvas, {
   onPress: (touch) => {
     synth.unlock();
@@ -234,7 +257,8 @@ listenForHold(canvas, {
       onLift = openSaveScreen;
       return sounds.click(true);
     }
-    if (phase.kind === 'caught' && game.canOpenMenu && isInside(touch, scene.shareButton)) {
+    if (game.trip && pressTrip(point, layout)) return;
+    if (phase.kind === 'caught' && game.isResting && isInside(touch, scene.shareButton)) {
       onLift = () => void share(phase);
       return sounds.click(true);
     }
@@ -260,7 +284,14 @@ const toggleMenu = (screen: Screen) => () => {
   game.openMenu(screen);
 };
 
+const pickBoost = (index: number) => () => {
+  if (game.phase.kind === 'boost') sounds.click(game.chooseBoost(index));
+};
+
 listenForKeys({
+  Digit1: pickBoost(0),
+  Digit2: pickBoost(1),
+  Digit3: pickBoost(2),
   KeyC: toggleMenu('fish'),
   KeyS: toggleMenu('shop'),
   KeyP: toggleMenu('map'),
@@ -330,7 +361,7 @@ function frame(now: number): void {
   last = now;
   game.update(dt);
   // Asked once there is a catch to keep, and after its big moment, because Firefox shows a question.
-  if (!hasAskedToKeep && game.phase.kind === 'caught' && game.canOpenMenu) {
+  if (!hasAskedToKeep && game.phase.kind === 'caught' && game.isResting) {
     hasAskedToKeep = true;
     void askToKeepSaves();
   }

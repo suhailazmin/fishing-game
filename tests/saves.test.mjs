@@ -64,6 +64,7 @@ const DEFAULTS = {
   weekly: () => ({ date: '', seen: false, tasks: [] }),
   clock: () => 0,
   movesSeen: () => [],
+  tripBest: () => ({}),
   orders: () => ({ date: '', seen: false, list: [] }),
 };
 
@@ -112,6 +113,7 @@ const fullGame = () => ({
     streak: 6,
     bestStreak: 17,
     movesSeen: ['dash', 'hide', 'roll'],
+    tripBest: { lake: 4321, ice: 987 },
     orders: { date: '2026-12-31', seen: true, list: [{ villager: 'lim', fish: 'catfish', minWeight: 13, isDone: true }, { villager: 'ros', fish: 'bilis', minWeight: 0, isDone: false }] },
   },
 });
@@ -184,7 +186,7 @@ test('things that are only for looks do not make an old online save look like an
   assert.equal(markOf('2026-12-28'), '12w4ieh.638');
   assert.equal(markOf('2026-12-28c'), '1askti5.699');
   assert.equal(markOf('807387a'), '18c6ody.550');
-  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck'], ['decorShown', ['cat']], ['tank', 'home'], ['tankFish', ['perch']], ['tankDecorShown', ['jar']]]) {
+  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck'], ['decorShown', ['cat']], ['tank', 'home'], ['tankFish', ['perch']], ['tankDecorShown', ['jar']], ['tripBest', { lake: 5000 }]]) {
     const game = fullGame();
     game.progress[name] = value;
     assert.notEqual(sameGameMark(game), sameGameMark(fullGame()), `A new ${name} must be saved online`);
@@ -197,6 +199,12 @@ test('fish without a clean fight do not make a save look like another game, but 
   const [first] = game.collection.values();
   first.clean += 1;
   assert.notEqual(sameGameMark(game), mark);
+});
+
+test('damaged trip scores are left out', () => {
+  const { tripBest } = storage.progressFrom({ tripBest: { lake: 1200, reef: -5, ice: 'many', gone: 7 } });
+  assert.deepEqual(tripBest, { lake: 1200 });
+  assert.deepEqual(storage.progressFrom({ tripBest: 'all' }).tripBest, {});
 });
 
 test('only owned decorations are shown, and never two boats', () => {

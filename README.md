@@ -12,10 +12,11 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 4 rods, 4 reels and 4 lines to use, and 23 goals to finish
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
-- A fishing journal with every fish, your records and 21 medals to win
+- A fishing journal with every fish, your records and 24 medals to win
 - 5 shells to win for every fish, 400 in all
 - 20 kinds of bait: 4 that work everywhere, and 4 more in each place for the fish that live there
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
+- Fishing trips: 10 casts, 3 boosts to pick, and a best score to beat in each place
 - Orders from villagers, who pay extra for the fish they want
 - Catch fish in a row to sell them for more
 - Day, night and rain. Some fish only bite at certain times.
@@ -93,6 +94,41 @@ Three villagers each want a fish, and some only take a heavy one. Catch it, and 
 ### Fish in a row
 
 From the second fish you catch in a row, the next one sells for 2% more, and each one after that adds another 2%, up to 20%. A sign with a flame shows the bonus for the next fish. Lose a fish, or pull before it bites, and you start again.
+
+### Fishing trips
+
+After 10 catches, open the Map and press **Start a trip** on the place where you are. You get 10 casts to score as many points as you can. Every cast counts, also when the fish gets away.
+
+At the start, after 3 casts and after 6 casts, you pick one of three boosts. Each has a good and a bad side, and they last until the end of the trip.
+
+| Fish | Points for the lightest |
+| --- | --- |
+| Common | 100 |
+| Uncommon | 150 |
+| Rare | 250 |
+| Epic | 400 |
+| Legendary | 600 |
+
+- The heaviest of a kind scores twice as much, and a trophy doubles that again.
+- A clean fight adds 25%. See [Shells](#shells).
+- Each fish you catch in a row on the trip adds 5% to the next one.
+
+| Boost | Good | Bad |
+| --- | --- | --- |
+| Sharp Eyes | More rare fish | Snaps sooner |
+| Giant Hunter | More trophies | Snaps sooner |
+| Heavy Water | Heavier fish | Less time to hook |
+| Small Fry | Common fish score x2.5 | Rare or better scores half |
+| Steady Hands | Clean fights score x1.5 | Other fights score half |
+| Last Chance | The last cast scores x3 | Other casts score 10% less |
+| Extra Bait | 2 more casts | All fish score 10% less |
+| On a Roll | Fish in a row score more | Less time to hook |
+| Big Game | Rare or better scores x1.6 | Common fish score half |
+| Golden Cup | Trophies score x3 | Other fish score 10% less |
+| Calm Water | Fish pull less hard | All fish score 5% less |
+| Golden Tide | Golden water comes often | Less time to hook |
+
+You use your own rod, reel and line, but only the Worm, and your bait is not used up. Fish, coins, challenges, orders and shells count as always. Rare events stay away until the trip is over. The Map shows your best score in each place. Closing the game ends the trip, but your best score, fish and coins are kept.
 
 ### Bait
 
@@ -216,6 +252,7 @@ The Journal has the fish of each place, also the ones you still have to find. Ea
 | Kinds found | 15 | 35 | 80 |
 | Trophies won | 5 | 25 | 80 |
 | Shells won | 80 | 200 | 400 |
+| Best trip | 3,000 | 6,000 | 10,000 |
 
 Coins you have spent still count as earned. In games from before the Journal, that number starts from your coins and what your rods and places cost.
 
@@ -268,6 +305,7 @@ You only get one try at a giant once it bites. Fish from a school and giants do 
 | Aquarium | A |
 | Profile | K |
 | Close a screen | Esc |
+| Pick a boost on a trip | 1, 2 or 3 |
 | Sound | M |
 
 Each place has its own sounds, and they change with the time of day and the weather. Listen for the burung tukang at the lake after dark.

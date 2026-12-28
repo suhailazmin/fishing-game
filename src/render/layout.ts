@@ -302,6 +302,64 @@ export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalS
   };
 }
 
+export interface TripLayout {
+  /** Middle of the heading above the boosts. */
+  title: number;
+  /** Side by side on wide screens, and one above the other on tall ones. */
+  boosts: Box[];
+  end: Box;
+  /** The score, with its two buttons. */
+  card: Box;
+  done: Box;
+  again: Box;
+}
+
+/** Works out the cards and buttons of a fishing trip. */
+export function computeTrip({ width, height, unit }: Layout): TripLayout {
+  const isWide = width > height;
+  const count = CONFIG.trips.offers;
+  const gap = 14 * unit;
+  const buttonHeight = Math.max(44, 42 * unit);
+  const end = { x: width / 2 - 85 * unit, y: height - buttonHeight - 14 * unit, width: 170 * unit, height: buttonHeight };
+  const boostWidth = Math.min((isWide ? 230 : 330) * unit, isWide ? (width - gap * (count + 1)) / count : width - gap * 2);
+  const boostHeight = (isWide ? 118 : 96) * unit;
+  const boostsWidth = isWide ? boostWidth * count + gap * (count - 1) : boostWidth;
+  const boostsHeight = isWide ? boostHeight : boostHeight * count + gap * (count - 1);
+  const top = Math.max(118 * unit, (height - boostsHeight) / 2);
+  const card = { x: width / 2 - 150 * unit, y: 0, width: 300 * unit, height: 212 * unit + buttonHeight };
+  card.y = Math.max(56 * unit, (height - card.height) / 2);
+  const button = (x: number): Box => ({ x, y: card.y + 200 * unit, width: 131 * unit, height: buttonHeight });
+  return {
+    title: top - 74 * unit,
+    boosts: Array.from({ length: count }, (_, i) => ({
+      x: (width - boostsWidth) / 2 + (isWide ? i * (boostWidth + gap) : 0),
+      y: top + (isWide ? 0 : i * (boostHeight + gap)),
+      width: boostWidth,
+      height: boostHeight,
+    })),
+    end,
+    card,
+    done: button(card.x + 14 * unit),
+    again: button(card.x + 155 * unit),
+  };
+}
+
+export type TripTarget = { kind: 'boost'; index: number } | { kind: 'end' | 'done' | 'again' };
+
+/** Finds what is under a press on a fishing trip, or null for the water. */
+export function tripTargetAt(point: Point, layout: Layout, phase: Readonly<Phase>): TripTarget | null {
+  const { boosts, end, done, again } = computeTrip(layout);
+  if (phase.kind === 'trip-end') return isInside(point, done) ? { kind: 'done' } : isInside(point, again) ? { kind: 'again' } : null;
+  if (phase.kind === 'boost') {
+    const index = boosts.findIndex((box) => isInside(point, box));
+    if (index >= 0) return { kind: 'boost', index };
+  }
+  return showsEndTrip(phase) && isInside(point, end) ? { kind: 'end' } : null;
+}
+
+/** Between casts, but not over the card of a catch. */
+export const showsEndTrip = ({ kind }: Readonly<Phase>): boolean => kind === 'idle' || kind === 'missed' || kind === 'boost';
+
 /** What the player can press on a screen. */
 export type MenuTarget =
   | { kind: 'close' }

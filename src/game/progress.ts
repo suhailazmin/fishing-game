@@ -14,6 +14,9 @@ if (!firstRod || !firstReel || !firstLine || !firstHat || !firstBobber || !first
   throw new Error('CONFIG needs at least one rod, reel, line, hat, bobber, place, bait and tank');
 }
 
+/** The Worm. It is also the only bait on fishing trips. */
+export const freeBait: Bait = firstBait;
+
 export const newProgress = (): Progress => ({
   coins: 0,
   earned: 0,
@@ -47,6 +50,7 @@ export const newProgress = (): Progress => ({
   streak: 0,
   bestStreak: 0,
   movesSeen: [],
+  tripBest: {},
 });
 
 export const currentTackle = (progress: Progress): Tackle => ({

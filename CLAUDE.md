@@ -6,11 +6,11 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the shells of each fish, the tips for special moves, the aquarium, bait, and that every text has a Malay translation
+- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the shells of each fish, fishing trips, the tips for special moves, the aquarium, bait, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, challenges, orders, fish in a row, shells, relaxed mode, move tips, the aquarium, bait and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, challenges, orders, fish in a row, shells, fishing trips, relaxed mode, move tips, the aquarium, bait and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
@@ -78,6 +78,11 @@ Players' progress is in `localStorage` and in save codes they have copied.
 
 - Add it to `CONFIG.decor`, and its id to `tests/ids.json`.
 - Draw it in `render/decor.ts`: in one of the scene functions and in `drawDecorPicture` for the shop. A new boat also goes into `isBoat` there. Look at it in all three places, by day and by night.
+
+## Adding a boost for fishing trips
+
+- Add it to `CONFIG.trips.boosts`, its texts to `malay.ts` and its row to `README.md`. Its id is not saved.
+- Waiting longer is no bad side, because only casts are counted.
 
 ## Adding a tank or a thing for it
 

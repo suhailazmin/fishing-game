@@ -4,6 +4,7 @@ import { challengeOf, challengeReward } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { orderedFish, orderReward } from '../game/orders';
 import { baitLeft, baitsAt } from '../game/progress';
+import { catchesToTrips } from '../game/trip';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { shellsOf } from '../game/mastery';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
@@ -218,6 +219,9 @@ function drawRecordPicture(
       break;
     case 'trophies':
       drawTrophy(brush, x, y, height * 0.7);
+      break;
+    case 'trip':
+      drawRod(brush, 'master', x, y, size);
       break;
     case 'shells':
       for (const dx of [-0.3, 0.3, 0]) drawShell(brush, x + dx * size, y + (dx ? 0.06 : -0.03) * size, height * (dx ? 0.42 : 0.55));
@@ -441,8 +445,17 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
   if (place.coinBonus > 1) brush.text(say('Coins x{times}', { times: place.coinBonus }), x, textTop + 52 * scale, 12 * scale, COLORS.praise, 700);
   const buttonWidth = 104 * scale;
   const button = { x: box.x + box.width - buttonWidth - 12 * scale, y: textTop + 16 * scale, width: buttonWidth, height: 32 * scale };
-  const state = isHere ? 'in-use' : isOpen ? 'owned' : place.price;
-  drawChoice(brush, button, state, { inUse: "You're here", owned: 'Travel' }, progress.coins);
+  // Where the player is, the button starts a fishing trip.
+  const missing = catchesToTrips(collection);
+  const state = isHere && missing > 0 ? 'in-use' : isOpen ? 'owned' : place.price;
+  const words = { inUse: say('Trips: {count} more fish', { count: missing }), owned: isHere ? 'Start a trip' : 'Travel' };
+  drawChoice(brush, button, state, words, progress.coins);
+  const best = progress.tripBest[place.id];
+  if (!best) return;
+  const label = say('Best trip: {points}', { points: best.toLocaleString('en') });
+  const width = brush.measure(label, 12.5 * scale, 700) + 18 * scale;
+  brush.rounded(picture.x + 6 * scale, picture.y + 6 * scale, width, 23 * scale, 11.5 * scale, COLORS.glass);
+  brush.text(label, picture.x + 6 * scale + width / 2, picture.y + 17.5 * scale, 12.5 * scale, COLORS.textLight, 700);
 }
 
 const GOALS_TITLES: Record<GoalsPage, string> = { today: 'Today', week: 'This week', orders: 'Orders' };

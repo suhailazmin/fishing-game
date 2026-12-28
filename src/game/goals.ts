@@ -20,6 +20,8 @@ export function measureOf(measure: GoalMeasure, collection: Collection, progress
       return [...collection.values()].filter((entry) => entry.trophies > 0).length;
     case 'shells':
       return totalShells(collection);
+    case 'trip':
+      return Math.max(0, ...Object.values(progress.tripBest));
     case 'heaviest':
       return Math.max(0, ...[...collection.values()].map((entry) => entry.heaviest));
     case 'great-casts':

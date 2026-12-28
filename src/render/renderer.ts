@@ -1,9 +1,9 @@
 import { CONFIG } from '../config';
-import type { CaughtFish, Collection, MissReason, Notice, Phase, PlaceId, Progress, Screen, SoundMode, Spot, Weather } from '../game/types';
+import type { CaughtFish, Collection, MissReason, Notice, Phase, PlaceId, Progress, Screen, SoundMode, Spot, Trip, Weather } from '../game/types';
 import type { World } from '../game/world';
 import { activeMove, moveProgress } from '../game/fight';
 import { landingMoment, landingOf } from '../game/landing';
-import { baitLeft } from '../game/progress';
+import { baitLeft, freeBait } from '../game/progress';
 import { isEvent } from '../game/waters';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
@@ -35,7 +35,7 @@ import {
   isTooTight,
 } from './hud';
 import { Grain, startFrame } from './layer';
-import type { Layout, Point, ScreenLayout } from './layout';
+import { showsEndTrip, type Layout, type Point, type ScreenLayout } from './layout';
 import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
@@ -43,6 +43,7 @@ import { Splashes } from './splashes';
 import { StatusBar } from './statusBar';
 import { drawBobber } from './styles';
 import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
+import { drawBoosts, drawEndTrip, drawTripEnd, drawTripPoints, drawTripSign } from './trip';
 import { drawHideout, drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
 import { drawRain, drawWorldSign } from './weather';
@@ -87,6 +88,8 @@ export interface GameView {
   readonly world: World;
   readonly spot: Spot | null;
   readonly canOpenMenu: boolean;
+  readonly isResting: boolean;
+  readonly trip: Trip | null;
 }
 
 /** Reads the game and draws it. Never changes the game. */
@@ -189,7 +192,7 @@ export class Renderer {
     this.lineColor = LINE_LOOKS[progress.line]?.color ?? COLORS.line;
     this.bobber = progress.bobber;
     this.showsBobber = false;
-    const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, progress.bait, time);
+    const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, game.trip ? freeBait.id : progress.bait, time);
     this.react(phase, progress.place, layout, bobber, time);
     this.splashes.draw(brush, dt * this.waterSpeed(phase), layout.waterY, layout.unit);
     this.tint(layout, light);
@@ -207,13 +210,17 @@ export class Renderer {
     const isPaused = tip !== null || (phase.kind === 'reeling' && phase.paused);
     if (isPaused) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
 
+    const hasCard = phase.kind === 'boost' || phase.kind === 'trip-end';
+    if (hasCard) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
+
     if (phase.kind === 'bite') {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
     if (phase.kind === 'caught') {
       this.drawCatch(phase, progress.place, layout, time);
-      if (game.canOpenMenu) drawShareButton(brush, layout);
+      if (game.isResting) drawShareButton(brush, layout);
+      drawTripPoints(brush, phase, layout);
     }
     if (phase.kind === 'box' && phase.elapsed >= CONFIG.events.boxPull) {
       if (this.lastElapsed < CONFIG.events.boxPull) {
@@ -240,9 +247,11 @@ export class Renderer {
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
     drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
-    drawBaitSign(brush, progress.bait, left, ui);
+    // The cards of a trip show the same, and would cover its sign.
+    if (game.trip && !hasCard) drawTripSign(brush, game.trip, ui);
+    if (!game.trip) drawBaitSign(brush, progress.bait, left, ui);
     // The card of a catch shows its own bonus, which is not that of the next fish.
-    if (phase.kind !== 'caught') drawStreakSign(brush, progress.streak, Number.isFinite(left), ui);
+    if (phase.kind !== 'caught' && !game.trip) drawStreakSign(brush, progress.streak, Number.isFinite(left), ui);
     // Said between casts, so it does not get in the way of a fight.
     // Another saved game was loaded, so its bait did not run out.
     if (progress !== this.lastProgress) this.lastBait = '';
@@ -261,6 +270,11 @@ export class Renderer {
     else if (!isSaved && phase.kind === 'idle') drawHint(brush, phase, Infinity, 'Not saved! Press Profile', ui, COLORS.alert);
     else if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
     else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot, world.tide), ui);
+    if (game.trip) {
+      if (phase.kind === 'boost') drawBoosts(brush, game.trip, phase, ui);
+      if (phase.kind === 'trip-end') drawTripEnd(brush, game.trip, ui, time);
+      if (showsEndTrip(phase)) drawEndTrip(brush, game.trip, ui);
+    }
     if (notice) drawNotice(brush, notice, ui);
     ctx.restore();
     if (world.weather !== this.lastWeather) {

@@ -123,6 +123,10 @@ export class Sounds {
       case 'missed':
         this.playMiss(phase.reason);
         break;
+      case 'trip-end':
+        this.coins();
+        break;
+      case 'boost':
       case 'menu':
         synth.tone({ from: 520, to: 780, length: 0.12, volume: 0.15 });
         break;

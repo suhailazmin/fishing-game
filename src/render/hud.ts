@@ -69,6 +69,8 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean)
       return { message: MISS_MESSAGES[phase.reason] };
     case 'casting':
     case 'menu':
+    case 'boost':
+    case 'trip-end':
       return { message: '' };
   }
 }

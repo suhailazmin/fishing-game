@@ -146,7 +146,7 @@ export interface Bait {
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
-export type GoalMeasure = Rarity | 'species' | 'trophies' | 'shells' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'gear' | 'places' | 'rarest' | 'earned';
+export type GoalMeasure = Rarity | 'species' | 'trophies' | 'shells' | 'trip' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'gear' | 'places' | 'rarest' | 'earned';
 
 export interface Goal {
   id: string;
@@ -265,6 +265,65 @@ export interface Progress {
   bestStreak: number;
   /** Special moves whose tip the player has read. */
   movesSeen: FightMove[];
+  /** The best score of a fishing trip in each place. */
+  tripBest: Partial<Record<PlaceId, number>>;
+}
+
+/** How many times the points a boost gives, for the fish that fit. */
+export interface BoostPoints {
+  all?: number;
+  common?: number;
+  /** Rare fish or better. */
+  rare?: number;
+  trophy?: number;
+  /** Any fish that is not a trophy. */
+  plain?: number;
+  /** Landed in a clean fight, or not. */
+  clean?: number;
+  messy?: number;
+  /** The last cast of the trip, or any before it. */
+  last?: number;
+  early?: number;
+}
+
+/** Something to pick on a fishing trip, with a good and a bad side. All numbers are "times", apart from `casts` and `row`. */
+export interface Boost {
+  id: string;
+  name: string;
+  good: string;
+  bad: string;
+  luck?: number;
+  size?: number;
+  trophy?: number;
+  /** How hard fish pull, and the time a line that is too tight lasts. */
+  pull?: number;
+  snap?: number;
+  /** Time to hook a fish. */
+  hook?: number;
+  /** The chance of golden water. */
+  golden?: number;
+  /** More casts. */
+  casts?: number;
+  /** Takes the place of `rowPoints` in the config. */
+  row?: number;
+  points?: BoostPoints;
+}
+
+/** A fishing trip: a few casts for as many points as possible. It is not saved, only its score. */
+export interface Trip {
+  place: PlaceId;
+  casts: number;
+  used: number;
+  /** Ids of the boosts picked. */
+  boosts: string[];
+  points: number;
+  /** Fish caught in a row on this trip. */
+  row: number;
+  bestFish: { id: string; points: number } | null;
+  /** The best score here before this trip. */
+  before: number;
+  /** Seconds left to press "End trip" a second time. */
+  askedToEnd: number;
 }
 
 /** A finished goal or challenge, or a new medal, shown on screen for a moment. */
@@ -423,11 +482,14 @@ export type Phase =
   | { kind: 'reeling'; reeling: boolean; paused: boolean; tip: { move: FightMove; age: number } | null; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
-  /** `bonus` is the percentage in `coins` for fish caught in a row. */
-  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; bonus: number; record: CatchRecord; ready: number }
+  /** `bonus` is the percentage in `coins` for fish caught in a row. `points` is null outside fishing trips. */
+  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; bonus: number; points: number | null; record: CatchRecord; ready: number }
   /** `tankPage` is the page of the aquarium, and `tankSheet` counts the sheets of fish there. `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
   | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage; tankPage: TankPage; tankSheet: number }
-  | { kind: 'missed'; elapsed: number; reason: MissReason };
+  | { kind: 'missed'; elapsed: number; reason: MissReason }
+  /** On a fishing trip: picking a boost, and the score at the end. */
+  | { kind: 'boost'; elapsed: number; options: Boost[] }
+  | { kind: 'trip-end'; elapsed: number };
 
 /** An aquarium, with how many fish it has room for. */
 export interface TankSpec extends StyleSpec {

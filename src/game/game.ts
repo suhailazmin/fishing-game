@@ -6,12 +6,13 @@ import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { fillOrder, orderReward, refreshOrders } from './orders';
-import { baitLeft, baitsAt, checkBait, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
+import { baitLeft, baitsAt, checkBait, freeBait, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
 import { fullTime, readyTime } from './landing';
+import { addBoost, boostTackle, boostTotal, catchesToTrips, countForTrip, isBoostDue, isOver, newTrip, offerBoosts } from './trip';
 import { isCleanFight, SHELLS, shellsOf } from './mastery';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
+import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage, Trip } from './types';
 import { castQuality, isGreatCast, isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { say } from '../language';
 import { World } from './world';
@@ -27,6 +28,12 @@ export class Game {
   isRelaxed = false;
   /** What is worth aiming for now, if there is anything. */
   spot: Spot | null;
+  /** The fishing trip going on, if any. */
+  trip: Trip | null = null;
+  /** What was in the water before the trip. It comes back after it. */
+  private spotBefore: Spot | null = null;
+  /** Seconds since the player travelled, so a double press does not also start a trip. */
+  private sinceTravel = Infinity;
 
   /** `onChange` runs when the collection or the progress changes, so the caller can save. */
   constructor(
@@ -42,15 +49,21 @@ export class Game {
   }
 
   get tackle(): Tackle {
-    return currentTackle(this.progress);
+    const tackle = currentTackle(this.progress);
+    return this.trip ? boostTackle(tackle, this.trip) : tackle;
   }
 
   get phase(): Readonly<Phase> {
     return this.current;
   }
 
-  /** Only when nothing is at stake: not while casting, waiting or fighting a fish. */
+  /** Screens stay closed on a fishing trip, so its tackle and place cannot change. */
   get canOpenMenu(): boolean {
+    return this.isResting && !this.trip;
+  }
+
+  /** Nothing is at stake: not while casting, waiting or fighting a fish. */
+  get isResting(): boolean {
     const phase = this.current;
     if (phase.kind === 'caught') return phase.elapsed >= phase.ready;
     if (phase.kind === 'missed') return phase.elapsed >= CONFIG.result.inputDelay;
@@ -81,6 +94,8 @@ export class Game {
     this.collection = collection;
     this.progress = progress;
     this.world.clock = progress.clock;
+    if (this.trip) this.current = { kind: 'idle' };
+    this.trip = null;
     this.notices.length = 0;
     this.spot = newSpot(progress.place, this.random);
     this.refresh();
@@ -277,11 +292,71 @@ export class Game {
     const place = CONFIG.places.find((option) => option.id === id);
     if (!place || !this.unlock(this.progress.places, place)) return false;
     // Travelling to where you are already must not bring a new spot.
-    if (this.progress.place !== place.id) this.spot = newSpot(place.id, this.random);
+    if (this.progress.place !== place.id) {
+      this.spot = newSpot(place.id, this.random);
+      this.sinceTravel = 0;
+    }
     this.progress.place = place.id;
     checkBait(this.progress);
     this.finishChange();
     return true;
+  }
+
+  /** Starts a fishing trip where the player is, from the map or after another trip. Returns false if it is not possible. */
+  startTrip(): boolean {
+    const { progress, random } = this;
+    const { kind } = this.current;
+    if (kind === 'trip-end') this.finishTrip();
+    else if (kind !== 'menu' || this.sinceTravel < CONFIG.tipDelay || catchesToTrips(this.collection) > 0) return false;
+    this.trip = newTrip(progress.place, progress.tripBest[progress.place] ?? 0);
+    this.spotBefore = this.spot;
+    this.spot = newSpot(progress.place, random);
+    this.current = { kind: 'idle' };
+    this.nextOnTrip();
+    return true;
+  }
+
+  /** Goes on to a new boost or to the score, if it is time for one. Returns false if the player can just cast again. */
+  private nextOnTrip(): boolean {
+    const { trip } = this;
+    if (!trip) return false;
+    if (isOver(trip)) this.current = { kind: 'trip-end', elapsed: 0 };
+    else if (isBoostDue(trip)) this.current = { kind: 'boost', elapsed: 0, options: offerBoosts(trip, this.random) };
+    else return false;
+    return true;
+  }
+
+  /** Picks one of the boosts on screen, counted from 0. */
+  chooseBoost(index: number): boolean {
+    const phase = this.current;
+    if (phase.kind !== 'boost' || !this.trip || phase.elapsed < CONFIG.trips.inputDelay) return false;
+    const boost = phase.options[index];
+    if (!boost) return false;
+    addBoost(this.trip, boost);
+    this.current = { kind: 'idle' };
+    return true;
+  }
+
+  /** Ends the trip early. It needs a second press, unless nothing has been cast yet. */
+  endTrip(): void {
+    const { trip } = this;
+    if (!trip || (!this.isResting && this.current.kind !== 'boost')) return;
+    if (trip.used === 0) this.finishTrip();
+    else if (trip.askedToEnd > 0) this.current = { kind: 'trip-end', elapsed: 0 };
+    else trip.askedToEnd = CONFIG.trips.endTime;
+  }
+
+  /** True once the score has been up for a moment, so a late press does not close it. */
+  get isTripDone(): boolean {
+    return this.current.kind === 'trip-end' && this.current.elapsed >= CONFIG.trips.inputDelay;
+  }
+
+  /** Back to normal fishing. The score is saved already. */
+  finishTrip(): void {
+    if (!this.trip) return;
+    this.trip = null;
+    this.spot = this.spotBefore;
+    this.current = { kind: 'idle' };
   }
 
   private unlock<Id extends string>(owned: Id[], { id, price }: { id: Id; price: number }): boolean {
@@ -365,11 +440,11 @@ export class Game {
 
   /** What was in the water can stay for another cast. If not, something new may turn up. */
   private changeSpot(hasCaught: boolean): void {
-    const { collection, progress, random, world } = this;
+    const { collection, progress, random, trip, world } = this;
     this.spot =
       moveSpot(this.spot, random) ??
-      (hasCaught ? newEvent(progress.place, collection, world, random) : null) ??
-      newSpot(progress.place, random);
+      (hasCaught && !trip ? newEvent(progress.place, collection, world, random) : null) ??
+      newSpot(progress.place, random, boostTotal(trip, 'golden'));
   }
 
   private isBoxDone({ elapsed }: Extract<Phase, { kind: 'box' }>): boolean {
@@ -390,6 +465,7 @@ export class Game {
   private miss(reason: MissReason): void {
     this.current = { kind: 'missed', elapsed: 0, reason };
     this.progress.streak = 0;
+    if (this.trip) this.trip.row = 0;
     breakRow(this.progress);
     this.changeSpot(false);
     this.save();
@@ -432,11 +508,13 @@ export class Game {
         phase.reeling = true;
         break;
       case 'caught':
-        if (phase.elapsed >= phase.ready) this.current = { kind: 'idle' };
-        else if (phase.elapsed >= CONFIG.result.inputDelay) this.skipLanding(phase);
+        if (phase.elapsed >= phase.ready) {
+          this.current = { kind: 'idle' };
+          this.nextOnTrip();
+        }        else if (phase.elapsed >= CONFIG.result.inputDelay) this.skipLanding(phase);
         break;
       case 'missed':
-        if (phase.elapsed >= CONFIG.result.inputDelay) this.startCharging();
+        if (phase.elapsed >= CONFIG.result.inputDelay && !this.nextOnTrip()) this.startCharging();
         break;
       case 'box':
         if (this.isBoxDone(phase)) this.current = { kind: 'idle' };
@@ -444,6 +522,10 @@ export class Game {
       case 'menu':
         this.goBack();
         break;
+      case 'trip-end':
+        if (this.isTripDone) this.finishTrip();
+        break;
+      case 'boost':
       case 'charging':
       case 'casting':
         break;
@@ -494,6 +576,8 @@ export class Game {
     if (this.current.kind === 'reeling' && this.current.tip) this.current.tip.age += dt;
     if (this.isPaused) return;
     this.world.update(dt);
+    this.sinceTravel += dt;
+    if (this.trip) this.trip.askedToEnd = Math.max(0, this.trip.askedToEnd - dt);
     const { notice } = this;
     if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();
     const phase = this.current;
@@ -518,6 +602,7 @@ export class Game {
           const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait * this.tackle.line.wait;
           if (spot?.kind === 'box') this.hookBox(distance);
           else this.current = { kind: 'waiting', timeLeft, distance, quality, spot };
+          if (this.trip) this.trip.used += 1;
           if (phase.isGreat) {
             this.progress.greatCasts += 1;
             this.payChallenges(countGreatCast(this.progress));
@@ -529,16 +614,18 @@ export class Game {
         phase.timeLeft -= dt;
         if (phase.timeLeft <= 0) {
           // The fish is chosen now, because its rarity sets how long it stays on the hook.
-          const { collection, progress, tackle, world, random } = this;
+          const { collection, progress, tackle, trip, world, random } = this;
           const place = currentPlace(progress).id;
           const water = waterEffect(place, phase.distance, phase.spot, world);
-          const fish = rollFish(phase.quality, place, tackle, currentBait(progress), water, world, collection, random, phase.spot);
+          water.trophy *= boostTotal(trip, 'trophy');
+          const bait = trip ? freeBait : currentBait(progress);
+          const fish = rollFish(phase.quality, place, tackle, bait, water, world, collection, random, phase.spot);
           // These come whatever the bait is, so it is not used up.
-          if (!phase.spot?.fish) useBait(progress);
+          if (!phase.spot?.fish && !trip) useBait(progress);
           // The giant is on the hook now.
           if (phase.spot?.kind === 'giant') this.spot = null;
           this.save();
-          const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity] * (this.isRelaxed ? CONFIG.relaxed.hookTime : 1);
+          const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity] * (this.isRelaxed ? CONFIG.relaxed.hookTime : 1) * boostTotal(trip, 'hook');
           this.current = {
             kind: 'bite',
             timeLeft: hookWindow,
@@ -556,7 +643,9 @@ export class Game {
       case 'reeling': {
         const result = updateFight(phase.fight, phase.fish, this.tackle, phase.reeling, dt, this.random);
         if (result === 'landed') {
-          const record = this.withMedals(() => this.withShells(phase.fish, () => addCatch(this.collection, phase.fish, isCleanFight(phase.fight))));
+          const isClean = isCleanFight(phase.fight);
+          const record = this.withMedals(() => this.withShells(phase.fish, () => addCatch(this.collection, phase.fish, isClean)));
+          const points = this.scoreOnTrip(phase.fish, isClean);
           if (record === 'new-species') this.welcome(phase.fish.species.id);
           const { progress } = this;
           const bonus = streakBonus(progress.streak);
@@ -565,7 +654,7 @@ export class Game {
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
           this.changeSpot(true);
-          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, bonus, record, ready: readyTime(phase.fish) };
+          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, bonus, points, record, ready: readyTime(phase.fish) };
           // The time can change during a fight, so both the bite and the landing count.
           this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));
           this.payOrder(phase.fish);
@@ -581,13 +670,26 @@ export class Game {
       }
       case 'caught':
       case 'box':
+      case 'boost':
+      case 'trip-end':
         phase.elapsed += dt;
         break;
       case 'missed':
         phase.elapsed += dt;
-        if (phase.elapsed >= CONFIG.result.missedMessageTime) this.current = { kind: 'idle' };
+        if (phase.elapsed >= CONFIG.result.missedMessageTime && !this.nextOnTrip()) this.current = { kind: 'idle' };
         break;
     }
+  }
+
+  /** Counts a catch for the trip. The best score is kept at once, so closing the game does not lose it. */
+  private scoreOnTrip(fish: CaughtFish, isClean: boolean): number | null {
+    const { trip, progress } = this;
+    if (!trip) return null;
+    return this.withMedals(() => {
+      const points = countForTrip(trip, fish, isClean);
+      progress.tripBest[trip.place] = Math.max(progress.tripBest[trip.place] ?? 0, trip.points);
+      return points;
+    });
   }
 
   private startCharging(): void {

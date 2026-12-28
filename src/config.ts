@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, MoveTip, Villager, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
+import type { WaterEffect, Bait, Boost, Challenge, DayPart, EventKind, FightMove, MoveTip, Villager, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -451,6 +451,7 @@ export const CONFIG = {
     { name: 'Kinds found', measure: 'species', medals: [15, 35, 80] },
     { name: 'Trophies won', measure: 'trophies', medals: [5, 25, 80] },
     { name: 'Shells won', measure: 'shells', medals: [80, 200, 400] },
+    { name: 'Best trip', measure: 'trip', medals: [3000, 6000, 10000] },
   ] satisfies MedalRecord[] as MedalRecord[],
 
   /**
@@ -464,6 +465,47 @@ export const CONFIG = {
     heavyFrom: 0.8,
     /** In a clean fight the line never gets further than this on its way to snapping or slipping off (1). Lower than 0.6 is too hard with some fish. */
     cleanDanger: 0.6,
+  },
+
+  /**
+   * Fishing trips: a few casts for as many points as possible, with the player's own tackle and the free bait.
+   * The points are flatter than the coins, so one lucky fish does not decide a trip.
+   */
+  trips: {
+    /** Catches before trips open. */
+    from: 10,
+    casts: 10,
+    /** The player picks a boost after this many casts, out of this many. */
+    boostAt: [0, 3, 6],
+    offers: 3,
+    /** For the lightest fish of each rarity. The heaviest score twice as much. */
+    points: { common: 100, uncommon: 150, rare: 250, epic: 400, legendary: 600 } satisfies Record<Rarity, number>,
+    /** Times the points for a trophy and for a clean fight, and the part added for each fish in a row before this one. */
+    trophyPoints: 2,
+    cleanPoints: 1.25,
+    rowPoints: 0.05,
+    /** Presses are ignored for this long when boosts or the score come up. */
+    inputDelay: 0.5,
+    /** Seconds to press "End trip" again. */
+    endTime: 3,
+    /**
+     * Waiting is never the bad side, because it costs nothing when casts are counted. Keep `pull` at 1 or less, or letting go
+     * would not always loosen the line. Ids are not saved.
+     */
+    boosts: [
+      { id: 'eyes', name: 'Sharp Eyes', good: 'More rare fish', bad: 'Snaps sooner', luck: 2, snap: 0.92 },
+      { id: 'giants', name: 'Giant Hunter', good: 'More trophies', bad: 'Snaps sooner', trophy: 3, snap: 0.88 },
+      { id: 'heavy', name: 'Heavy Water', good: 'Heavier fish', bad: 'Less time to hook', size: 2.5, hook: 0.9 },
+      { id: 'small', name: 'Small Fry', good: 'Common fish score x2.5', bad: 'Rare or better scores half', points: { common: 2.5, rare: 0.5 } },
+      { id: 'steady', name: 'Steady Hands', good: 'Clean fights score x1.5', bad: 'Other fights score half', points: { clean: 1.5, messy: 0.5 } },
+      { id: 'last', name: 'Last Chance', good: 'The last cast scores x3', bad: 'Other casts score 10% less', points: { last: 3, early: 0.9 } },
+      { id: 'extra', name: 'Extra Bait', good: '2 more casts', bad: 'All fish score 10% less', casts: 2, points: { all: 0.9 } },
+      { id: 'roll', name: 'On a Roll', good: 'Fish in a row score more', bad: 'Less time to hook', row: 0.11, hook: 0.9 },
+      { id: 'big', name: 'Big Game', good: 'Rare or better scores x1.6', bad: 'Common fish score half', points: { rare: 1.6, common: 0.5 } },
+      { id: 'cup', name: 'Golden Cup', good: 'Trophies score x3', bad: 'Other fish score 10% less', points: { trophy: 3, plain: 0.9 } },
+      { id: 'calm', name: 'Calm Water', good: 'Fish pull less hard', bad: 'All fish score 5% less', pull: 0.8, points: { all: 0.95 } },
+      { id: 'golden', name: 'Golden Tide', good: 'Golden water comes often', bad: 'Less time to hook', golden: 8, hook: 0.9 },
+    ] satisfies Boost[] as Boost[],
   },
 
   /**
