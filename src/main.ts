@@ -17,6 +17,7 @@ import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
 import type { SavedGame } from './saveCode';
 import { shareCatch } from './share';
+import { setUpVolumeSliders } from './volumeSliders';
 import { setUpSaveScreen, summary } from './saveScreen';
 import {
   askToKeepSaves,
@@ -25,11 +26,13 @@ import {
   loadProgress,
   loadRelaxed,
   loadSoundMode,
+  loadVolumes,
   PROGRESS_KEY,
   saveCollection,
   saveProgress,
   saveRelaxed,
   saveSoundMode,
+  saveVolumes,
   STORAGE_KEY,
 } from './storage';
 
@@ -64,19 +67,37 @@ const renderer = new Renderer(canvas);
 const soundModes: SoundMode[] = canVibrate() ? ['sound', 'vibrate', 'silent'] : ['sound', 'silent'];
 let soundMode = loadSoundMode();
 if (!soundModes.includes(soundMode)) soundMode = 'silent';
-const synth = new Synth(soundMode !== 'sound');
+const synth = new Synth(soundMode !== 'sound', loadVolumes());
 const sounds = new Sounds(synth);
 const ambience = new Ambience(synth);
 const vibration = new Vibration(canVibrate() && soundMode !== 'silent');
 
-/** Goes to the next choice, like the ringer on a phone. */
-function changeSoundMode(): void {
-  soundMode = soundModes[(soundModes.indexOf(soundMode) + 1) % soundModes.length] ?? 'sound';
+function setSoundMode(mode: SoundMode): void {
+  soundMode = mode;
   synth.setMuted(soundMode !== 'sound');
   vibration.isOn = canVibrate() && soundMode !== 'silent';
   if (soundMode === 'vibrate') vibration.test();
   saveSoundMode(soundMode);
 }
+
+/** Goes to the next choice, like the ringer on a phone. */
+const changeSoundMode = () => setSoundMode(soundModes[(soundModes.indexOf(soundMode) + 1) % soundModes.length] ?? 'sound');
+
+setUpVolumeSliders(
+  loadVolumes(),
+  (volumes) => {
+    // Someone who moves a slider wants to hear something, so it also switches the sound on.
+    if (soundMode !== 'sound') setSoundMode('sound');
+    synth.unlock();
+    synth.setVolumes(volumes);
+    saveVolumes(volumes);
+  },
+  (channel) => {
+    synth.unlock();
+    // An example of how loud it is now. Nature can be heard all the time already.
+    if (channel === 'effects') sounds.coins();
+  },
+);
 
 /** Runs a choice in the shop or on the map with the right sound: coins for buying, a click otherwise. */
 function choose(action: () => boolean): void {

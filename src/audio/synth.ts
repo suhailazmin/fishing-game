@@ -24,6 +24,15 @@ export interface Hiss {
   pan?: number;
 }
 
+/** Sounds are in two groups, each with a volume of its own: what happens in the game, and the place around it. */
+export const CHANNELS = ['effects', 'nature'] as const;
+export type Channel = (typeof CHANNELS)[number];
+/** From 0 to 100. */
+export type Volumes = Record<Channel, number>;
+
+/** Anything that can play sounds: the synth itself for effects, or one channel of it. */
+export type Player = Pick<Synth, 'tone' | 'hiss'>;
+
 /** A steady sound made of filtered noise. */
 interface Bed {
   filter: BiquadFilterType;
@@ -57,10 +66,14 @@ const NOISE_LENGTH = 5;
 export class Synth {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private readonly channels = new Map<Channel, GainNode>();
   private noise: AudioBuffer | null = null;
   private readonly beds = new Map<BedName, { level: GainNode; volume: number }>();
 
-  constructor(private muted: boolean) {}
+  constructor(
+    private muted: boolean,
+    private volumes: Volumes,
+  ) {}
 
   /** Browsers only allow sound after a press, so this must run from one. */
   unlock(): void {
@@ -72,6 +85,18 @@ export class Synth {
     this.muted = muted;
     if (!this.context || !this.master) return;
     this.master.gain.setTargetAtTime(this.masterVolume(), this.context.currentTime, 0.03);
+  }
+
+  setVolumes(volumes: Volumes): void {
+    this.volumes = { ...volumes };
+    for (const [name, channel] of this.channels) {
+      channel.gain.setTargetAtTime(this.channelVolume(name), this.context!.currentTime, 0.03);
+    }
+  }
+
+  /** Plays on one channel, such as the sounds of nature. */
+  on(channel: Channel): Player {
+    return { tone: (tone) => this.tone(tone, channel), hiss: (hiss) => this.hiss(hiss, channel) };
   }
 
   /** Turns a steady sound up or down, softly. */
@@ -91,22 +116,24 @@ export class Synth {
     else this.resume();
   }
 
-  tone({ from, to = from, length, volume, shape = 'sine', delay = 0, attack, pan = 0 }: Tone): void {
-    const { context, master } = this;
-    if (!context || !master || !this.canPlay()) return;
+  tone({ from, to = from, length, volume, shape = 'sine', delay = 0, attack, pan = 0 }: Tone, channel: Channel = 'effects'): void {
+    const { context } = this;
+    const output = this.channels.get(channel);
+    if (!context || !output || !this.canPlay()) return;
     const start = context.currentTime + delay;
     const oscillator = context.createOscillator();
     oscillator.type = shape;
     oscillator.frequency.setValueAtTime(from, start);
     oscillator.frequency.exponentialRampToValueAtTime(to, start + length);
-    oscillator.connect(this.envelope(start, length, volume, attack)).connect(this.side(pan, master));
+    oscillator.connect(this.envelope(start, length, volume, attack)).connect(this.side(pan, output));
     oscillator.start(start);
     oscillator.stop(start + length + 0.05);
   }
 
-  hiss({ from, to, length, volume, filter = 'lowpass', delay = 0, attack, pan = 0 }: Hiss): void {
-    const { context, master, noise } = this;
-    if (!context || !master || !noise || !this.canPlay()) return;
+  hiss({ from, to, length, volume, filter = 'lowpass', delay = 0, attack, pan = 0 }: Hiss, channel: Channel = 'effects'): void {
+    const { context, noise } = this;
+    const output = this.channels.get(channel);
+    if (!context || !output || !noise || !this.canPlay()) return;
     const start = context.currentTime + delay;
     const source = context.createBufferSource();
     source.buffer = noise;
@@ -115,7 +142,7 @@ export class Synth {
     shaper.type = filter;
     shaper.frequency.setValueAtTime(from, start);
     shaper.frequency.exponentialRampToValueAtTime(to, start + length);
-    source.connect(shaper).connect(this.envelope(start, length, volume, attack)).connect(this.side(pan, master));
+    source.connect(shaper).connect(this.envelope(start, length, volume, attack)).connect(this.side(pan, output));
     source.start(start, Math.random());
     source.stop(start + length + 0.05);
   }
@@ -126,6 +153,11 @@ export class Synth {
 
   private masterVolume(): number {
     return this.muted ? 0 : CONFIG.sound.volume;
+  }
+
+  /** Squared, because the ear hears half the power as much more than half as loud. */
+  private channelVolume(channel: Channel): number {
+    return (this.volumes[channel] / 100) ** 2;
   }
 
   private resume(): void {
@@ -143,15 +175,22 @@ export class Synth {
     this.master = context.createGain();
     this.master.gain.value = this.masterVolume();
     this.master.connect(context.destination);
+    for (const name of CHANNELS) {
+      const channel = context.createGain();
+      channel.gain.value = this.channelVolume(name);
+      channel.connect(this.master);
+      this.channels.set(name, channel);
+    }
 
     this.noise = context.createBuffer(1, context.sampleRate * NOISE_LENGTH, context.sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    for (const name of BED_NAMES) this.beds.set(name, { level: this.startBed(context, this.master, this.noise, BEDS[name]), volume: 0 });
+    const nature = this.channels.get('nature')!;
+    for (const name of BED_NAMES) this.beds.set(name, { level: this.startBed(context, nature, this.noise, BEDS[name]), volume: 0 });
   }
 
   /** Starts a steady sound and returns its volume control. */
-  private startBed(context: AudioContext, master: GainNode, noise: AudioBuffer, bed: Bed): GainNode {
+  private startBed(context: AudioContext, output: GainNode, noise: AudioBuffer, bed: Bed): GainNode {
     const source = context.createBufferSource();
     source.buffer = noise;
     source.loop = true;
@@ -172,17 +211,17 @@ export class Synth {
     }
     const level = context.createGain();
     level.gain.value = 0;
-    end.connect(level).connect(master);
+    end.connect(level).connect(output);
     source.start(0, Math.random() * noise.duration);
     return level;
   }
 
   /** Puts a sound on the left or the right. Old browsers play it in the middle. */
-  private side(pan: number, master: GainNode): AudioNode {
-    if (!pan || !this.context?.createStereoPanner) return master;
+  private side(pan: number, output: GainNode): AudioNode {
+    if (!pan || !this.context?.createStereoPanner) return output;
     const panner = this.context.createStereoPanner();
     panner.pan.value = pan;
-    panner.connect(master);
+    panner.connect(output);
     return panner;
   }
 

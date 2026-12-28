@@ -232,6 +232,17 @@ test('a wrong or cut off save code is refused', () => {
   }
 });
 
+test('the volumes are kept, and damaged ones are full', () => {
+  const full = { effects: 100, nature: 100 };
+  assert.deepEqual(storage.loadVolumes(), full);
+  storage.saveVolumes({ effects: 35, nature: 0 });
+  assert.deepEqual(storage.loadVolumes(), { effects: 35, nature: 0 });
+  for (const text of ['{', '5', '[]', '{"effects":-1,"nature":"loud"}', '{"effects":101}']) {
+    stored.set('fishing-game.volumes', text);
+    assert.deepEqual(storage.loadVolumes(), full, text);
+  }
+});
+
 test('the sound choice is kept, also from when it was only on or off', () => {
   for (const [saved, mode] of [['no', 'sound'], ['yes', 'silent'], ['vibrate', 'vibrate']]) {
     stored.set(SOUND_KEY, saved);

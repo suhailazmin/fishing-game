@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { DayPart, Phase, PlaceId } from '../game/types';
-import { BED_NAMES, type Synth } from './synth';
+import { BED_NAMES, type Player, type Synth } from './synth';
 
 /** Everything that decides what a place sounds like now. */
 export interface Surroundings {
@@ -12,7 +12,7 @@ export interface Surroundings {
 
 /** A sound that comes now and then. `pan` is where it comes from: -1 is left, 1 is right. */
 interface Call {
-  play: (synth: Synth, pan: number) => void;
+  play: (synth: Player, pan: number) => void;
   /** When it can be heard. Always, if missing. */
   parts?: DayPart[];
   /** Animals mostly hide from the rain. */
@@ -26,20 +26,20 @@ const between = (from: number, to: number): number => from + Math.random() * (to
 const { callVolume: LOUD } = CONFIG.sound;
 
 /** A small forest bird: a few quick notes that slide up. */
-function songbird(synth: Synth, pan: number): void {
+function songbird(synth: Player, pan: number): void {
   const pitch = between(2100, 3000);
   const notes = 2 + Math.floor(Math.random() * 3);
   for (let i = 0; i < notes; i++) synth.tone({ from: pitch, to: pitch * 1.35, length: 0.09, volume: 0.7 * LOUD, delay: i * 0.15, pan });
 }
 
 /** A barbet, high in a tree: the same hollow note again and again. */
-function barbet(synth: Synth, pan: number): void {
+function barbet(synth: Player, pan: number): void {
   const pitch = between(680, 800);
   for (let i = 0; i < 9; i++) synth.tone({ from: pitch, to: pitch * 0.94, length: 0.11, volume: 0.7 * LOUD, delay: i * 0.27, pan });
 }
 
 /** A gibbon far away at dawn: long whoops that climb. */
-function gibbon(synth: Synth, pan: number): void {
+function gibbon(synth: Player, pan: number): void {
   for (let i = 0; i < 6; i++) {
     const pitch = 520 + i * 55;
     synth.tone({ from: pitch, to: pitch * 1.6, length: 0.62 - i * 0.05, attack: 0.2, volume: 0.6 * LOUD, delay: i * 0.72 - i * i * 0.03, pan });
@@ -47,7 +47,7 @@ function gibbon(synth: Synth, pan: number): void {
 }
 
 /** Crickets: a fast, high trill. */
-function crickets(synth: Synth, pan: number): void {
+function crickets(synth: Player, pan: number): void {
   const pitch = between(3900, 4400);
   for (let trill = 0; trill < 3; trill++) {
     for (let i = 0; i < 6; i++) synth.tone({ from: pitch, length: 0.035, volume: 0.5 * LOUD, delay: trill * 0.75 + i * 0.065, pan });
@@ -55,7 +55,7 @@ function crickets(synth: Synth, pan: number): void {
 }
 
 /** A frog, and sometimes another one that answers from the other side. */
-function frogs(synth: Synth, pan: number): void {
+function frogs(synth: Player, pan: number): void {
   const croak = (delay: number, pitch: number, side: number) => {
     for (let i = 0; i < 7; i++) synth.tone({ from: pitch, to: pitch * 0.85, length: 0.04, volume: 1.1 * LOUD, shape: 'triangle', delay: delay + i * 0.036, pan: side });
   };
@@ -66,7 +66,7 @@ function frogs(synth: Synth, pan: number): void {
 }
 
 /** Burung tukang, the nightjar that sounds like a carpenter: tok, tok, tok. */
-function nightjar(synth: Synth, pan: number): void {
+function nightjar(synth: Player, pan: number): void {
   const knocks = 4 + Math.floor(Math.random() * 5);
   for (let i = 0; i < knocks; i++) {
     synth.tone({ from: 1150, to: 720, length: 0.07, volume: 0.85 * LOUD, delay: i * 0.55, pan });
@@ -74,7 +74,7 @@ function nightjar(synth: Synth, pan: number): void {
 }
 
 /** A tokay gecko under a roof. It says its own name: to-kay, to-kay. */
-function gecko(synth: Synth, pan: number): void {
+function gecko(synth: Player, pan: number): void {
   for (let i = 0; i < 4; i++) {
     synth.tone({ from: 620, to: 880, length: 0.12, volume: 0.6 * LOUD, shape: 'triangle', delay: i * 0.75, pan });
     synth.tone({ from: 560, to: 330, length: 0.24, volume: 0.7 * LOUD, shape: 'triangle', delay: i * 0.75 + 0.17, pan });
@@ -82,13 +82,13 @@ function gecko(synth: Synth, pan: number): void {
 }
 
 /** A wave that rolls up the beach and drains away. */
-function beachWave(synth: Synth, pan: number): void {
+function beachWave(synth: Player, pan: number): void {
   synth.hiss({ from: 500, to: 1700, length: 2.6, attack: 1.5, volume: 2.4 * LOUD, pan: pan * 0.5 });
   synth.hiss({ from: 2600, to: 900, length: 2.8, attack: 0.5, volume: 0.6 * LOUD, filter: 'bandpass', delay: 1.6, pan: pan * 0.5 });
 }
 
 /** A fishing boat that passes far away, from one side to the other. */
-function boat(synth: Synth, pan: number): void {
+function boat(synth: Player, pan: number): void {
   const beats = 58;
   for (let i = 0; i < beats; i++) {
     const along = i / (beats - 1);
@@ -98,14 +98,14 @@ function boat(synth: Synth, pan: number): void {
 }
 
 /** A sea eagle: a high whistle that falls. */
-function seaEagle(synth: Synth, pan: number): void {
+function seaEagle(synth: Player, pan: number): void {
   for (let i = 0; i < 3; i++) {
     synth.tone({ from: 2350 - i * 120, to: 1650 - i * 90, length: 0.34, attack: 0.05, volume: 0.5 * LOUD, delay: i * 0.42, pan });
   }
 }
 
 /** Terns that fish around the kelong: short, scratchy cries. */
-function terns(synth: Synth, pan: number): void {
+function terns(synth: Player, pan: number): void {
   const cries = 2 + Math.floor(Math.random() * 3);
   for (let i = 0; i < cries; i++) {
     const delay = i * between(0.26, 0.34);
@@ -115,7 +115,7 @@ function terns(synth: Synth, pan: number): void {
 }
 
 /** Old wood that bends as the sea pushes the poles: a row of tiny cracks that speeds up, then slows. */
-function creak(synth: Synth, pan: number): void {
+function creak(synth: Player, pan: number): void {
   const pitch = between(380, 500);
   let delay = 0;
   for (let i = 0; i < 22; i++) {
@@ -126,7 +126,7 @@ function creak(synth: Synth, pan: number): void {
 }
 
 /** Water that slaps the poles under the floor. */
-function slap(synth: Synth, pan: number): void {
+function slap(synth: Player, pan: number): void {
   for (let i = 0; i < 2; i++) {
     synth.hiss({ from: 1500, to: 380, length: 0.45, attack: 0.03, volume: (3.4 - i * 1.4) * LOUD, delay: i * 0.5, pan });
     synth.tone({ from: 260, to: 130, length: 0.16, volume: (1.2 - i * 0.5) * LOUD, delay: i * 0.5, pan });
@@ -134,7 +134,7 @@ function slap(synth: Synth, pan: number): void {
 }
 
 /** A ship's horn, far out at sea. */
-function shipHorn(synth: Synth, pan: number): void {
+function shipHorn(synth: Player, pan: number): void {
   for (const pitch of [185, 277]) synth.tone({ from: pitch, to: pitch * 0.985, length: 2.6, attack: 0.5, volume: 0.6 * LOUD, shape: 'triangle', pan });
 }
 
@@ -169,7 +169,11 @@ export class Ambience {
   private nextCall = 3;
   private lastCall: Call | undefined;
 
-  constructor(private readonly synth: Synth) {}
+  private readonly nature: Player;
+
+  constructor(private readonly synth: Synth) {
+    this.nature = synth.on('nature');
+  }
 
   update(now: Surroundings, phase: Phase['kind'], time: number): void {
     const { place, part, rain } = now;
@@ -189,7 +193,7 @@ export class Ambience {
       return;
     }
     const call = this.pick(now);
-    call?.play(this.synth, between(-0.8, 0.8));
+    call?.play(this.nature, between(-0.8, 0.8));
     this.lastCall = call;
     this.nextCall = time + between(...callGap);
   }

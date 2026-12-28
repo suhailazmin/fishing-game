@@ -437,6 +437,8 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Game on this device': 'Permainan pada peranti ini',
   "Keep my account's game": 'Simpan permainan akaun saya',
   "Keep this device's game": 'Simpan permainan peranti ini',
+  'Sound effects': 'Kesan bunyi',
+  'Nature sounds': 'Bunyi alam',
   'Relaxed mode': 'Mod santai',
   'More time to hook a fish, and gentler fights. You earn the same.':
     'Lebih masa untuk menyentap ikan, dan ikan melawan lebih lembut. Ganjaran tetap sama.',

@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Volumes } from './audio/synth';
 import type { Language } from './language';
 import { newProgress } from './game/progress';
 import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
@@ -160,6 +161,28 @@ export async function askToKeepSaves(): Promise<void> {
     if (!(await storage.persisted())) await storage.persist();
   } catch {
     // Older browsers do not have this. The game is saved as before.
+  }
+}
+
+const VOLUMES_KEY = 'fishing-game.volumes';
+
+/** Full volume for anything missing or damaged. */
+export function loadVolumes(): Volumes {
+  let saved: unknown = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(VOLUMES_KEY) ?? 'null');
+  } catch {
+    // Storage is blocked or damaged.
+  }
+  const volume = (value: unknown) => (isCount(value) && value <= 100 ? value : 100);
+  return isObject(saved) ? { effects: volume(saved.effects), nature: volume(saved.nature) } : { effects: 100, nature: 100 };
+}
+
+export function saveVolumes(volumes: Volumes): void {
+  try {
+    localStorage.setItem(VOLUMES_KEY, JSON.stringify(volumes));
+  } catch {
+    // Not saved, so the choice only lasts until the page is reloaded.
   }
 }
 

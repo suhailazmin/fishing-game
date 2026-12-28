@@ -160,7 +160,7 @@ You only get one try at a giant once it bites. Fish from a school and giants do 
 
 Each place has its own sounds, and they change with the time of day and the weather. Listen for the burung tukang at the lake after dark.
 
-Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. Progress is saved in your browser.
+Every screen also has a button. On phones that can vibrate, the sound button goes through sound, vibrate only and silent. iPhones do not let web games vibrate. **Profile** has a volume slider for the sound effects and one for the sounds of nature. Moving one also switches the sound on. Progress is saved in your browser.
 
 ### Guest or account
 
