@@ -15,9 +15,9 @@ import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
-import { StatusBar } from './render/statusBar';
 import type { SavedGame } from './saveCode';
 import { shareCatch } from './share';
+import { playSplash } from './splash';
 import { setUpVolumeSliders } from './volumeSliders';
 import { setUpSaveScreen, summary } from './saveScreen';
 import {
@@ -43,6 +43,8 @@ const MAX_STEP = 0.1;
 setLanguage(loadLanguage());
 setUpLanguage(() => account.reset());
 
+const endSplash = playSplash();
+
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!canvas) throw new Error('Missing #game canvas');
 
@@ -64,7 +66,6 @@ relaxedSwitch?.addEventListener('click', () => {
 });
 showRelaxed();
 const renderer = new Renderer(canvas);
-const statusBar = new StatusBar(canvas);
 // Where nothing can buzz, "vibrate only" would just be silent.
 const soundModes: SoundMode[] = canVibrate() ? ['sound', 'vibrate', 'silent'] : ['sound', 'silent'];
 let soundMode = loadSoundMode();
@@ -135,6 +136,7 @@ const account = setUpAccountScreen(sync, openSaveScreen, currentGame, summary, (
 void finishLogin().then(async (result) => {
   // Shows how the login went. Otherwise the title screen stays as it is.
   if (result !== 'none') {
+    endSplash();
     hideTitle();
     openSaveScreen();
     account.showLogin(result);
@@ -320,7 +322,6 @@ function frame(now: number): void {
   ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
-  statusBar.update(now / 1000);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

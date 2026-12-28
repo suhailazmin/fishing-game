@@ -68,6 +68,43 @@
         -webkit-user-select: none;
         transition: opacity 0.35s, transform 0.35s;
       }
+      /* The splash screen: under water, until the water sinks away and shows the game. splash.ts plays it. */
+      #splash { position: fixed; inset: 0; z-index: 2; overflow: hidden; touch-action: none; }
+      /* The top has the colour of the page, so it matches the phone's status bar. */
+      #splash .water { position: absolute; inset: 0; background: linear-gradient(#28434d 14%, #1f6f7f 52%, #17505f 78%, #123a48); }
+      /* The waves on top of the water are above the screen until it sinks. */
+      #splash .waves { position: absolute; bottom: calc(100% - 1px); left: 0; width: 200%; height: 34px; fill: #28434d; }
+      #splash .fish { position: absolute; left: 0; fill: #0f3441; opacity: 0.55; animation: swim 5s linear both; }
+      #splash .fish:nth-of-type(2) { top: 72%; width: 110px; }
+      #splash .fish:nth-of-type(3) { top: 81%; width: 64px; animation-duration: 3.6s; animation-delay: 0.3s; }
+      #splash .fish:nth-of-type(4) { top: 24%; width: 78px; animation-duration: 4.2s; animation-name: swim-back; }
+      #splash i { position: absolute; left: var(--x); bottom: -40px; width: var(--size); height: var(--size); box-sizing: border-box; border: 2px solid rgba(214, 243, 245, 0.65); border-radius: 50%; background: rgba(214, 243, 245, 0.14); animation: rise 2.4s var(--wait) ease-in infinite both; }
+      #splash.leaving { pointer-events: none; }
+      #splash.leaving .water { transform: translateY(calc(100% + 40px)); transition: transform 0.9s cubic-bezier(0.6, 0, 0.7, 1); }
+      #splash.leaving .waves { animation: drift 0.9s linear both; }
+      /* The logo waits in the middle, then goes up to its place on the title screen. */
+      #splash ~ #logo { z-index: 3; transition: opacity 0.35s, transform 0.8s cubic-bezier(0.3, 0, 0.2, 1); }
+      #splash:not(.leaving) ~ #logo { transform: translate(-50%, 13vh); }
+      #splash ~ #logo:not(.arriving) { opacity: 0; }
+      #splash:not(.leaving) ~ #logo.arriving { animation: arrive 1s both; }
+      @keyframes arrive {
+        0% { opacity: 0; transform: translate(-50%, 60vh) scale(0.4) rotate(-10deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        55% { opacity: 1; transform: translate(-50%, 10vh) scale(1.06) rotate(3deg); animation-timing-function: ease-in-out; }
+        78% { transform: translate(-50%, 14.5vh) scale(0.98) rotate(-1deg); animation-timing-function: ease-in-out; }
+        100% { transform: translate(-50%, 13vh); }
+      }
+      @keyframes rise { to { transform: translate(14px, -110vh); } }
+      @keyframes swim { from { transform: translateX(-120px); } to { transform: translateX(110vw); } }
+      @keyframes swim-back { from { transform: translateX(105vw) scaleX(-1); } to { transform: translateX(-120px) scaleX(-1); } }
+      @keyframes drift { to { transform: translateX(-25%); } }
+      /* Some people feel unwell from movement and tell their device so. It only fades for them. */
+      @media (prefers-reduced-motion: reduce) {
+        #splash i, #splash .fish { display: none; }
+        #splash ~ #logo, #splash:not(.leaving) ~ #logo { transform: translateX(-50%); }
+        #splash:not(.leaving) ~ #logo.arriving { animation: none; }
+        #splash.leaving { opacity: 0; transition: opacity 0.6s; }
+        #splash.leaving .water { transform: none; }
+      }
       /* Below the sound and profile buttons, and as large as the game's own buttons. */
       #extras {
         --unit: clamp(0.75px, 100vmin / 400, 1.7px);
@@ -259,6 +296,15 @@
   </head>
   <body>
     <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
+    <div id="splash" aria-hidden="true">
+      <div class="water">
+        <svg class="waves" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0q12.5-12 25 0t25 0V20H0z" /></svg>
+        <svg class="fish" viewBox="0 0 100 44"><path d="M98 23C86 8 62 2 42 10 34 13 27 18 21 21L3 6q6 16 0 33l18-14c8 6 17 12 29 13 20 2 38-5 48-15z" /></svg>
+        <svg class="fish" viewBox="0 0 100 44"><path d="M98 23C86 8 62 2 42 10 34 13 27 18 21 21L3 6q6 16 0 33l18-14c8 6 17 12 29 13 20 2 38-5 48-15z" /></svg>
+        <svg class="fish" viewBox="0 0 100 44"><path d="M98 23C86 8 62 2 42 10 34 13 27 18 21 21L3 6q6 16 0 33l18-14c8 6 17 12 29 13 20 2 38-5 48-15z" /></svg>
+        <i style="--x: 8%; --size: 14px; --wait: 0.2s"></i><i style="--x: 19%; --size: 24px; --wait: 0.9s"></i><i style="--x: 31%; --size: 10px; --wait: 0s"></i><i style="--x: 43%; --size: 18px; --wait: 0.5s"></i><i style="--x: 54%; --size: 12px; --wait: 1.2s"></i><i style="--x: 63%; --size: 28px; --wait: 0.3s"></i><i style="--x: 74%; --size: 14px; --wait: 0.8s"></i><i style="--x: 85%; --size: 20px; --wait: 0.1s"></i><i style="--x: 93%; --size: 10px; --wait: 0.6s"></i>
+      </div>
+    </div>
     <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
     <div id="extras">
       <button class="language" type="button"></button>

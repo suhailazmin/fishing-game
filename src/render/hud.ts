@@ -100,8 +100,8 @@ function drawBoard(brush: Brush, x: number, y: number, w: number, h: number, uni
   }
 }
 
-/** The message at the top: a wooden sign on two ropes. It is painted light for a warning. `sway` is the time, or 0 to hang still. */
-export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean, { width, unit }: Layout, sway: number): void {
+/** The message at the top: a wooden sign on two ropes. It is painted light for a warning. `sway` is the time, or 0 to hang still. Without `hasRopes` it floats, because a phone's status bar would cut them off. */
+export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean, { width, unit }: Layout, sway: number, hasRopes: boolean): void {
   const { message, urgent } = promptFor(phase, place, canOpenMenu);
   if (!message) return;
   const { ctx } = brush;
@@ -117,7 +117,7 @@ export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId,
   ctx.translate(width / 2, -120 * unit);
   ctx.rotate(Math.sin(sway * 1.3) * 0.006);
   ctx.translate(0, 120 * unit);
-  for (const side of [-1, 1]) {
+  for (const side of hasRopes ? [-1, 1] : []) {
     const ropeX = side * (w / 2 - 24 * unit);
     brush.line({ x: ropeX, y: -120 * unit }, { x: ropeX, y: y + 5 * unit }, 3.4 * unit, COLORS.woodDark);
     brush.line({ x: ropeX, y: -120 * unit }, { x: ropeX, y: y + 5 * unit }, 2 * unit, COLORS.rope);

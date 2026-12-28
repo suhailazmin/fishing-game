@@ -40,6 +40,7 @@ import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
 import { Splashes } from './splashes';
+import { StatusBar } from './statusBar';
 import { drawBobber } from './styles';
 import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
 import { drawHideout, drawSurface, drawUnderwater } from './underwater';
@@ -92,6 +93,7 @@ export class Renderer {
   private readonly splashes = new Splashes();
   private readonly effects = new Effects();
   private readonly grain = new Grain();
+  private readonly statusBar: StatusBar;
   private wasInAir = false;
   private lastBait = '';
   /** Where the spot is drawn. It drifts to its new place after each cast. */
@@ -122,6 +124,7 @@ export class Renderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser does not support canvas');
     this.brush = new Brush(ctx);
+    this.statusBar = new StatusBar(canvas);
   }
 
   /** `time` is seconds since the page opened, used for movement. */
@@ -136,12 +139,13 @@ export class Renderer {
     this.lastTime = time;
     const { scene: layout, ui, origin } = this.resize();
     startFrame();
+    const blendTop = () => this.statusBar.blend(brush, layout.width, origin.y, layout.unit);
 
     if (phase.kind === 'menu') {
       this.splashes.clear();
       effects.clear();
       this.lastKind = phase.kind;
-      drawMenu(brush, phase, collection, progress, world, layout, ui, origin, time);
+      drawMenu(brush, phase, collection, progress, world, layout, ui, origin, time, blendTop);
       if (notice) {
         ctx.save();
         ctx.translate(origin.x, origin.y);
@@ -211,6 +215,7 @@ export class Renderer {
     }
     this.lastElapsed = phase.kind === 'caught' || phase.kind === 'box' ? phase.elapsed : 0;
 
+    blendTop();
     // From here on, everything keeps clear of the notch and the home bar.
     ctx.save();
     ctx.translate(origin.x, origin.y);
@@ -219,7 +224,7 @@ export class Renderer {
     const downpour = progress.place === 'ice' && !tip ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
-    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time);
+    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time, origin.y === 0);
     drawSoundButton(brush, soundMode, ui);
     if (game.canOpenMenu) drawProfileButton(brush, needsLogin || !isSaved, progress.hat, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);

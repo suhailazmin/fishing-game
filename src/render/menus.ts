@@ -36,6 +36,8 @@ export function drawMenu(
   layout: Layout,
   origin: Point,
   time: number,
+  /** Called between the background and everything on it. */
+  blendTop: () => void,
 ): void {
   const { ctx } = brush;
   const { width, unit } = layout;
@@ -48,6 +50,7 @@ export function drawMenu(
     drawUnderwater(brush, { ...scene, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
     brush.rect(0, 0, scene.width, scene.height, 'rgba(18, 48, 66, 0.45)');
   }
+  blendTop();
   ctx.save();
   ctx.translate(origin.x, origin.y);
 
