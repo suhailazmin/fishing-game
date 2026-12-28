@@ -13,7 +13,7 @@ function pickSpecies(
   castDistance: number,
   place: PlaceId,
   luck: number,
-  anyTime: boolean,
+  { anyTime, likedBy }: Bait,
   world: World,
   random: Random,
 ): FishSpecies {
@@ -34,9 +34,11 @@ function pickSpecies(
   let roll = random() * total;
   const rarity = rarities.find((r) => (roll -= oddsOf(r)) < 0) ?? rarities[0];
 
+  /** How many times a fish is in the draw. */
+  const shares = (fish: FishSpecies) => (world.isBiting(fish) ? 1 : CONFIG.awayBonus) * (likedBy?.includes(fish.id) ? CONFIG.likedBonus : 1);
   const options = local
     .filter((fish) => fish.rarity === rarity)
-    .flatMap((fish) => Array<FishSpecies>(world.isBiting(fish) ? 1 : CONFIG.awayBonus).fill(fish));
+    .flatMap((fish) => Array<FishSpecies>(shares(fish)).fill(fish));
   const species = options[Math.floor(random() * options.length)];
   if (!species) throw new Error(`CONFIG.fish needs a fish that always bites in ${place}`);
   return species;
@@ -59,7 +61,7 @@ export function rollFish(
   spot: Spot | null = null,
 ): CaughtFish {
   const luck = rod.luck * line.luck * bait.luck * water.luck;
-  const species = spot?.fish ?? pickSpecies(castDistance, place, luck, bait.anyTime, world, random);
+  const species = spot?.fish ?? pickSpecies(castDistance, place, luck, bait, world, random);
   const entry = collection.get(species.id);
   const { firstChance, nextChance, weight: heavier } = CONFIG.trophy;
   const trophyChance = entry ? (entry.trophies > 0 ? nextChance : firstChance) * bait.trophy * water.trophy : 0;

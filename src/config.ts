@@ -343,13 +343,38 @@ export const CONFIG = {
 
   /** Bait comes in packs. One is used up each time a fish bites. */
   baitPack: 5,
-  /** The first bait is free and never runs out. */
+  /**
+   * The first bait is free and never runs out. The ones with a `place` are only sold and used there. Every fish is in
+   * the `likedBy` of exactly one of them. They change which fish bites but not how rare it is, so they do not bring more coins.
+   */
   baits: [
     { id: 'worm', name: 'Worm', text: 'Good for any fish', price: 0, luck: 1, size: 1, trophy: 1, anyTime: false },
     { id: 'big', name: 'Big Bait', text: 'Brings heavier fish', price: 20, luck: 1, size: 3, trophy: 2, anyTime: false },
     { id: 'glow', name: 'Glow Bait', text: 'Ignores bite times', price: 40, luck: 1, size: 1, trophy: 1, anyTime: true },
     { id: 'lucky', name: 'Lucky Bait', text: 'Brings rarer fish', price: 60, luck: 2.6, size: 1, trophy: 1, anyTime: false },
+
+    { id: 'cricket', name: 'Cricket', price: 15, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'lake', likedBy: ['sardine', 'bluegill', 'sepat', 'trout', 'tilapia', 'kelisa'] },
+    { id: 'palm-fruit', name: 'Palm Fruit', price: 15, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'lake', likedBy: ['perch', 'carp', 'jelawat', 'temoleh', 'golden-koi'] },
+    { id: 'frog', name: 'Frog', price: 15, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'lake', likedBy: ['largemouth-bass', 'haruan', 'pike', 'belida', 'sturgeon'] },
+    { id: 'liver', name: 'Chicken Liver', price: 15, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'lake', likedBy: ['catfish', 'keli', 'baung', 'eel'] },
+
+    { id: 'prawn', name: 'Live Prawn', price: 25, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'reef', likedBy: ['belanak', 'gelama', 'parrotfish', 'senangin', 'kurau'] },
+    { id: 'squid', name: 'Squid', price: 25, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'reef', likedBy: ['kerisi', 'bawal', 'duri', 'merah'] },
+    { id: 'live-sardine', name: 'Live Sardine', price: 25, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'reef', likedBy: ['tongkol', 'barracuda', 'talang', 'sailfish', 'setuhuk'] },
+    { id: 'feathers', name: 'Feather Lure', price: 25, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'reef', likedBy: ['clownfish', 'blue-tang', 'bilis', 'parang', 'mahi-mahi', 'belitong'] },
+
+    { id: 'tiny-shrimp', name: 'Tiny Shrimp', price: 40, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'ice', likedBy: ['kekek', 'delah', 'selangat', 'bawal-hitam', 'sebelah', 'kerapu-tikus'] },
+    { id: 'jig', name: 'Metal Jig', price: 40, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'ice', likedBy: ['herring', 'timah', 'ebek', 'haruan-tasik', 'pisang-pisang'] },
+    { id: 'crab', name: 'Small Crab', price: 40, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'ice', likedBy: ['buntal', 'kaci', 'wolffish', 'halibut'] },
+    { id: 'fish-head', name: 'Fish Head', price: 40, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'ice', likedBy: ['cod', 'arctic-char', 'kertang', 'greenland-shark', 'jerung-tukul'] },
+
+    { id: 'mud-worm', name: 'Mud Worm', price: 50, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'mangrove', likedBy: ['kapas', 'lidah', 'gerut-gerut', 'lundu', 'sembilang'] },
+    { id: 'moss', name: 'Green Moss', price: 50, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'mangrove', likedBy: ['kitang', 'jolong-jolong', 'dengkis', 'bandang'] },
+    { id: 'fiddler-crab', name: 'Fiddler Crab', price: 50, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'mangrove', likedBy: ['belacak', 'sumpit', 'daun-baru', 'ungah', 'pari-rimau', 'yu-kemejan'] },
+    { id: 'live-mullet', name: 'Live Mullet', price: 50, luck: 1, size: 1, trophy: 1, anyTime: false, place: 'mangrove', likedBy: ['kerong-kerong', 'bulan-bulan', 'malong', 'gagok', 'yu-gergaji'] },
   ] satisfies Bait[] as Bait[],
+  /** Fish that like the bait in use are this many times likelier than others as rare as them. A whole number. */
+  likedBonus: 5,
   /** With an any-time bait, fish that would not bite now are this many times likelier than others as rare as them. */
   awayBonus: 3,
 

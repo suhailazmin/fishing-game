@@ -160,6 +160,7 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Not caught yet': 'Belum ditangkap',
   'Any time': 'Bila-bila masa',
   'Bites: {times}': 'Makan umpan: {times}',
+  'Likes: {bait}': 'Suka: {bait}',
   'Catch this fish to read its story.': 'Tangkap ikan ini untuk membaca kisahnya.',
 
   // Notices
@@ -252,6 +253,23 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Ignores bite times': 'Tidak kira waktu',
   'Lucky Bait': 'Umpan Tuah',
   'Brings rarer fish': 'Ikan lebih nadir datang',
+  Cricket: 'Cengkerik',
+  'Palm Fruit': 'Buah Sawit',
+  Frog: 'Katak',
+  'Chicken Liver': 'Hati Ayam',
+  'Live Prawn': 'Udang Hidup',
+  Squid: 'Sotong',
+  'Live Sardine': 'Sardin Hidup',
+  'Feather Lure': 'Umpan Bulu',
+  'Tiny Shrimp': 'Udang Geragau',
+  'Metal Jig': 'Jig Besi',
+  'Small Crab': 'Ketam Kecil',
+  'Fish Head': 'Kepala Ikan',
+  'Mud Worm': 'Pumpun',
+  'Green Moss': 'Lumut Hijau',
+  'Fiddler Crab': 'Ketam Rebab',
+  'Live Mullet': 'Belanak Hidup',
+  'For {fish}': 'Untuk {fish}',
 
   // Goals
   'Catch 3 fish': 'Tangkap 3 ekor ikan',

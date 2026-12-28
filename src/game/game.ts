@@ -6,7 +6,7 @@ import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
 import { fillOrder, orderReward, refreshOrders } from './orders';
-import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
+import { baitLeft, baitsAt, checkBait, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
@@ -145,7 +145,7 @@ export class Game {
   /** Uses a bait. Buys a pack if there is none left, or if it is in use already. Returns false if nothing changed. */
   chooseBait(id: string): boolean {
     const { progress } = this;
-    const bait = CONFIG.baits.find((option) => option.id === id);
+    const bait = baitsAt(progress.place).find((option) => option.id === id);
     if (!bait) return false;
     const inUse = progress.bait === id;
     if (inUse || baitLeft(progress, id) === 0) {
@@ -278,6 +278,7 @@ export class Game {
     // Travelling to where you are already must not bring a new spot.
     if (this.progress.place !== place.id) this.spot = newSpot(place.id, this.random);
     this.progress.place = place.id;
+    checkBait(this.progress);
     this.finishChange();
     return true;
   }

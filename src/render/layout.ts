@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { fishOnTankSheet, tankSheetCount } from '../game/aquarium';
 import { fishOnSheet } from '../game/journal';
+import { baitsAt } from '../game/progress';
 import type { Collection, GoalsPage, JournalPage, Phase, PlaceId, Screen, ShopPage, TankPage } from '../game/types';
 
 export interface Point {
@@ -122,6 +123,7 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
     case 'shop':
       // Hats and bobbers are many small cards.
       if (count > 8) return { columns: isWide ? 5 : 3, width: 170, height: 190 };
+      if (count > 6) return { columns: isWide ? 4 : 2, width: 200, height: 200 };
       return { columns: isWide ? Math.max(4, count) : 2, width: 200, height: 235 };
     case 'map':
       return { columns: isWide ? 4 : 1, width: 280, height: 215 };
@@ -141,15 +143,15 @@ export const GOALS_PAGES: GoalsPage[] = ['today', 'week', 'orders'];
 
 export const TANK_PAGES: TankPage[] = ['view', 'fish', 'tanks', 'things'];
 
-/** What each page of the shop sells. */
-const GOODS: Record<ShopPage, { id: string }[]> = {
+/** What each page of the shop sells in a place. */
+export const goodsOn = (page: ShopPage, place: PlaceId): { id: string }[] => ({
   rods: CONFIG.rods,
   reels: CONFIG.reels,
   lines: CONFIG.lines,
-  bait: CONFIG.baits,
+  bait: baitsAt(place),
   style: [...CONFIG.hats, ...CONFIG.bobbers],
   decor: CONFIG.decor,
-};
+})[page];
 
 export interface MenuLayout {
   cards: Box[];
@@ -319,10 +321,10 @@ export type MenuTarget =
   | { kind: 'tank-decor'; id: string };
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
-export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection): MenuTarget | null {
+export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection, here: PlaceId): MenuTarget | null {
   if (menu.screen === 'tank') return tankTargetAt(point, layout, menu, collection);
   const { screen, shopPage } = menu;
-  const goods = GOODS[shopPage];
+  const goods = goodsOn(shopPage, here);
   const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
   const items = screen === 'shop' ? goods : screen === 'map' ? CONFIG.places : fish;
   const { cards, tabs, close, nextSheet } = computeMenu(layout, screen, Math.max(1, items.length));

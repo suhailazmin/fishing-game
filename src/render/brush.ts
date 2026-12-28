@@ -140,3 +140,12 @@ export class Brush {
     ctx.fillText(words, x, y);
   }
 }
+
+/** The corners of a star with five points. */
+export function starPoints(x: number, y: number, size: number): [number, number][] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const radius = i % 2 === 0 ? size : size * 0.45;
+    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
+  });
+}

@@ -58,6 +58,17 @@ export const currentTackle = (progress: Progress): Tackle => ({
 export const currentBait = (progress: Progress): Bait =>
   CONFIG.baits.find(({ id }) => id === progress.bait) ?? firstBait;
 
+/** The bait that is sold and works in a place. */
+export const baitsAt = (here: PlaceId): Bait[] => CONFIG.baits.filter(({ place }) => !place || place === here);
+
+/** The bait a fish likes best. */
+export const favouriteBait = (fish: string): Bait | undefined => CONFIG.baits.find(({ likedBy }) => likedBy?.includes(fish));
+
+/** Takes the free bait if the one in use is from another place. What is left of that one stays with the player. */
+export const checkBait = (progress: Progress): void => {
+  if (!baitsAt(progress.place).some(({ id }) => id === progress.bait)) progress.bait = firstBait.id;
+};
+
 /** How many of a bait are left. The free one never runs out. */
 export const baitLeft = ({ baits }: Progress, id: string): number => (id === firstBait.id ? Infinity : (baits[id] ?? 0));
 

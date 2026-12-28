@@ -3,7 +3,7 @@ import { currentTank, fishInTank, fishOnTankSheet, tankSheetCount } from '../gam
 import { challengeOf, challengeReward } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { orderedFish, orderReward } from '../game/orders';
-import { baitLeft } from '../game/progress';
+import { baitLeft, baitsAt } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
 import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Order, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
@@ -14,8 +14,9 @@ import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
 import { drawDecorPicture } from './decor';
-import { drawBait, drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
-import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point } from './layout';
+import { drawBait } from './baitArt';
+import { drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
+import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point, goodsOn } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
 import { drawBobber, drawHatPicture } from './styles';
@@ -236,9 +237,8 @@ function drawRecordPicture(
 const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait', style: 'Style', decor: 'Decor' };
 
 function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Progress, layout: Layout, time: number): void {
-  const { rods, reels, lines, baits, hats, bobbers, decor } = CONFIG;
-  const goods = { rods, reels, lines, bait: baits, style: [...hats, ...bobbers], decor }[shopPage];
-  const { cards, tabs } = computeMenu(layout, 'shop', goods.length);
+  const { rods, reels, lines, hats, bobbers, decor } = CONFIG;
+  const { cards, tabs } = computeMenu(layout, 'shop', goodsOn(shopPage, progress.place).length);
   SHOP_PAGES.forEach((page, i) => drawTab(brush, SHOP_TITLES[page], page === shopPage, tabs[i]!, layout.unit));
   switch (shopPage) {
     case 'rods':
@@ -251,7 +251,7 @@ function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Pr
       lines.forEach((line, i) => drawGearCard(brush, line, progress.lines, progress.line, progress.coins, cards[i]!, drawSpool));
       break;
     case 'bait':
-      baits.forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
+      baitsAt(progress.place).forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
       break;
     case 'style':
       hats.forEach((hat, i) =>
@@ -330,6 +330,15 @@ function drawStyleCard(
   drawChoice(brush, button, state, { inUse: 'In use', owned: !canHide ? 'Use' : inUse ? 'Hide' : 'Show' }, coins);
 }
 
+/** What a bait does: its own words, or the two rarest fish that like it and how many more there are. */
+function baitWords({ text = '', likedBy }: Bait): string {
+  if (!likedBy) return text;
+  const { rarityStars } = CONFIG;
+  const fans = CONFIG.fish.filter(({ id }) => likedBy.includes(id)).sort((a, b) => rarityStars[b.rarity] - rarityStars[a.rarity]);
+  const names = fans.slice(0, 2).map(({ name }) => name).join(', ');
+  return say('For {fish}', { fish: fans.length > 2 ? `${names} +${fans.length - 2}` : names });
+}
+
 /** Designed at 150 x 170 and scaled to fit. Spare height goes to the picture. */
 function drawBaitCard(brush: Brush, bait: Bait, progress: Progress, box: Box, time: number): void {
   const scale = Math.min(box.width / 150, box.height / 170);
@@ -342,7 +351,7 @@ function drawBaitCard(brush: Brush, bait: Bait, progress: Progress, box: Box, ti
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, textTop - box.y - pad, 8 * scale, COLORS.slotWater);
   drawBait(brush, bait.id, x, (box.y + pad + textTop) / 2 + Math.sin(time * 2) * scale, 40 * scale);
   brush.text(bait.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800, 142 * scale);
-  brush.text(bait.text, x, textTop + 33 * scale, 12.5 * scale, COLORS.text, 600, 142 * scale);
+  brush.text(baitWords(bait), x, textTop + 33 * scale, 12.5 * scale, COLORS.text, 600, box.width - pad * 2);
   const stock = bait.price === 0 ? 'Never runs out' : left > 0 ? say('{count} left', { count: left }) : say('Pack of {count}', { count: CONFIG.baitPack });
   brush.text(stock, x, textTop + 50 * scale, 12.5 * scale, left > 0 ? COLORS.praise : COLORS.timeOff, 700);
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };

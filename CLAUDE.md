@@ -6,11 +6,11 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the tips for special moves, the aquarium, and that every text has a Malay translation
+- `npm test`: checks that saved games still load, the challenges, relaxed mode, orders, fish in a row, the tips for special moves, the aquarium, bait, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, challenges, orders, fish in a row, relaxed mode, move tips, the aquarium and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, challenges, orders, fish in a row, relaxed mode, move tips, the aquarium, bait and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
@@ -59,8 +59,15 @@ Players' progress is in `localStorage` and in save codes they have copied.
 - Add its id to `tests/ids.json`.
 - Add it to `CONFIG.fish` in `config.ts`, with a `story` of one or two short, true sentences, and the story in Malay to `malay.ts`.
 - Add its look to the looks file of its place (`render/lakeLooks.ts`, `reefLooks.ts`, `iceLooks.ts` or `mangroveLooks.ts`), under the same id. (Eels and rays go in `EELS` or `RAYS` in `render/fishArt.ts`.) The type check will not catch a missing entry, and the fish is simply not drawn.
+- Add its id to the `likedBy` of one bait of its place, and its name to the bait table in `README.md`.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
 - Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.
+
+## Adding a bait
+
+- Add it to `CONFIG.baits`, its id to `tests/ids.json`, its name to `malay.ts` and its row to `README.md`.
+- Draw it in `render/baitArt.ts` under the same id. The type check will not catch a missing one, and the worm is drawn instead.
+- Bait with a `place` is only sold and used there. Every fish must be in the `likedBy` of exactly one bait of its own place.
 
 ## Adding a hat or bobber
 

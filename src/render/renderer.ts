@@ -13,8 +13,8 @@ import { drawDock, drawNightLights } from './dock';
 import { Effects } from './effects';
 import { drawBoxCard, drawEvent, drawPulledBox, EVENT_WORDS, eventTip } from './events';
 import { drawFish } from './fishArt';
+import { drawBait } from './baitArt';
 import {
-  drawBait,
   drawBaitSign,
   drawBiteAlert,
   drawCatchCard,

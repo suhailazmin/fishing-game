@@ -5,7 +5,8 @@ import { say } from '../language';
 import { moveProgress } from '../game/fight';
 import { streakBonus } from '../game/progress';
 import { beatTime, fullTime, landingOf } from '../game/landing';
-import type { Brush } from './brush';
+import { drawBait } from './baitArt';
+import { starPoints, type Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
 import { drawHat } from './styles';
@@ -195,34 +196,6 @@ export function drawWallet(brush: Brush, coins: number, y: number, { unit }: Lay
   drawCoins(brush, amount, 10 * unit + width / 2, y, size, COLORS.textLight);
 }
 
-/** Draws a bait about `size` wide, on the hook or on its card in the shop. */
-export function drawBait(brush: Brush, id: string, x: number, y: number, size: number): void {
-  const at = (dx: number, dy: number) => ({ x: x + dx * size, y: y + dy * size });
-  switch (id) {
-    case 'big': {
-      // A small silver fish.
-      brush.polygon([[x - 0.3 * size, y], [x - 0.58 * size, y - 0.2 * size], [x - 0.58 * size, y + 0.2 * size]], '#8fa6b5');
-      brush.ellipse(x + 0.06 * size, y, 0.42 * size, 0.19 * size, '#b9cad4');
-      brush.ellipse(x + 0.08 * size, y + 0.07 * size, 0.34 * size, 0.09 * size, '#e4edf1');
-      brush.circle(x + 0.32 * size, y - 0.04 * size, 0.045 * size, COLORS.text);
-      break;
-    }
-    case 'glow':
-      brush.glow(x, y, 0.75 * size, [120, 240, 170], 0.75);
-      brush.circle(x, y, 0.24 * size, '#5fd694');
-      brush.circle(x - 0.07 * size, y - 0.08 * size, 0.09 * size, '#d9ffe6');
-      break;
-    case 'lucky':
-      brush.polygon(starPoints(x, y, 0.4 * size), COLORS.coinShade);
-      brush.polygon(starPoints(x, y - 0.03 * size, 0.33 * size), COLORS.coin);
-      brush.circle(x - 0.07 * size, y - 0.1 * size, 0.06 * size, COLORS.coinLight);
-      break;
-    default:
-      brush.curve(at(-0.4, 0.1), at(-0.12, -0.5), at(0.04, 0.02), 0.15 * size, '#d98a86');
-      brush.curve(at(0.04, 0.02), at(0.18, 0.45), at(0.42, -0.1), 0.15 * size, '#d98a86');
-  }
-}
-
 /** The bought bait in use and how many are left, below the time of day. */
 export function drawBaitSign(brush: Brush, id: string, left: number, { unit }: Layout): void {
   if (!Number.isFinite(left)) return;
@@ -400,13 +373,6 @@ export function drawSpool(brush: Brush, lineId: string, x: number, y: number, si
   brush.curve({ x: x + 24 * s, y: y + 14 * s }, { x: x + 48 * s, y: y + 12 * s }, { x: x + 42 * s, y: y + 38 * s }, 2.4 * s, shade);
 }
 
-function starPoints(x: number, y: number, size: number): [number, number][] {
-  return Array.from({ length: 10 }, (_, i) => {
-    const radius = i % 2 === 0 ? size : size * 0.45;
-    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
-  });
-}
 
 export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: Spot | null, tide: number, { width, height, unit }: Layout): void {
   const barWidth = Math.min(width - 72 * unit, 270 * unit);

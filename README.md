@@ -13,7 +13,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
 - A fishing journal with every fish, your records and 18 medals to win
-- 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
+- 20 kinds of bait: 4 that work everywhere, and 4 more in each place for the fish that live there
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
 - Orders from villagers, who pay extra for the fish they want
 - Catch fish in a row to sell them for more
@@ -47,7 +47,7 @@ If you go to another app or window during a fight, or get a call, the fight paus
 
 The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
 
-Catches earn coins for better rods, reels, lines, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.
+Catches earn coins for better rods, reels, lines, bait and new places. The Journal shows when each fish bites, in green if it is biting now.
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.
 
@@ -92,6 +92,40 @@ Three villagers each want a fish, and some only take a heavy one. Catch it, and 
 ### Fish in a row
 
 From the second fish you catch in a row, the next one sells for 2% more, and each one after that adds another 2%, up to 20%. A sign with a flame shows the bonus for the next fish. Lose a fish, or pull before it bites, and you start again.
+
+### Bait
+
+One bait is used up each time a fish bites. The Worm is free and never runs out. The others come in packs of 5. These work everywhere:
+
+| Bait | Coins | What it does |
+| --- | --- | --- |
+| Worm | Free | Good for any fish |
+| Big Bait | 20 | Brings heavier fish |
+| Glow Bait | 40 | Ignores bite times |
+| Lucky Bait | 60 | Brings rarer fish |
+
+Each place also sells 4 baits of its own, and every fish has one that it likes. With that bait on the hook, the fish bites much more often than others as rare as it is. It must still be a time when it bites. Use them for orders, or to find the last fish for your Journal: press a fish there to see which bait it likes.
+
+| Bait | Place | Coins | Fish that like it |
+| --- | --- | --- | --- |
+| Cricket | Tasik Rimba | 15 | Seluang, Puyu, Sepat Siam, Tengas, Tilapia, Kelisa |
+| Palm Fruit | Tasik Rimba | 15 | Lampam, Kalui, Jelawat, Temoleh, Kelah |
+| Frog | Tasik Rimba | 15 | Sebarau, Haruan, Toman, Belida, Tapah |
+| Chicken Liver | Tasik Rimba | 15 | Patin, Keli, Baung, Tilan |
+| Live Prawn | Jeti Kampung | 25 | Belanak, Gelama, Jenahak, Senangin, Kurau |
+| Squid | Jeti Kampung | 25 | Kerisi, Bawal, Duri, Ikan Merah |
+| Live Sardine | Jeti Kampung | 25 | Tongkol, Alu-alu, Talang, Layaran, Setuhuk |
+| Feather Lure | Jeti Kampung | 25 | Selar Kuning, Kembung, Bilis, Parang, Tenggiri, Belitong |
+| Tiny Shrimp | Kelong Laut | 40 | Kekek, Delah, Selangat, Bawal Hitam, Sebelah, Kerapu Tikus |
+| Metal Jig | Kelong Laut | 40 | Cencaru, Timah, Ebek, Haruan Tasik, Pisang-pisang |
+| Small Crab | Kelong Laut | 40 | Buntal, Kaci, Gerepoh, Pari |
+| Fish Head | Kelong Laut | 40 | Kerapu, Siakap, Kertang, Jerung Harimau, Jerung Tukul |
+| Mud Worm | Paya Bakau | 50 | Kapas, Lidah, Gerut-gerut, Lundu, Sembilang |
+| Green Moss | Paya Bakau | 50 | Kitang, Jolong-jolong, Dengkis, Bandang |
+| Fiddler Crab | Paya Bakau | 50 | Belacak, Sumpit, Daun Baru, Ungah, Pari Rimau, Yu Kemejan |
+| Live Mullet | Paya Bakau | 50 | Kerong-kerong, Bulan-bulan, Malong, Gagok, Yu Gergaji |
+
+When you travel, bait from the old place comes off the hook and the Worm goes on. What you have left is still there when you come back.
 
 ### Reels and lines
 

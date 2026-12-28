@@ -1,4 +1,5 @@
 import type { CollectionEntry, FishSpecies } from '../game/types';
+import { favouriteBait } from '../game/progress';
 import { say } from '../language';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
@@ -41,8 +42,8 @@ export function drawStory(
   });
   if (entry) drawTrophy(brush, picture.x + picture.width - 20 * unit, picture.y + 20 * unit, 24 * unit, entry.trophies > 0);
 
-  // The words are designed for a box 206 high and shrink on small screens.
-  const scale = Math.min(unit, words.height / 206);
+  // The words are designed for a box 222 high and shrink on small screens.
+  const scale = Math.min(unit, words.height / 222);
   const x = words.x + words.width / 2;
   const line = (value: string, y: number, size: number, textColor = COLORS.text, weight = 600) =>
     brush.text(value, x, words.y + y * scale, size * scale, textColor, weight, words.width);
@@ -52,12 +53,14 @@ export function drawStory(
   line(entry ? say('Best {weight} kg   ·   Caught {count}', { weight: entry.heaviest.toFixed(2), count: entry.count }) : 'Not caught yet', 77, 14);
   const times = species.bites?.map((when) => say(TIME_NAMES[when])).join(', ') ?? say('Any time');
   line(say('Bites: {times}', { times }), 96, 13, isBiting ? COLORS.praise : COLORS.timeOff, 700);
+  const bait = favouriteBait(species.id);
+  if (bait) line(say('Likes: {bait}', { bait: say(bait.name) }), 114, 13, COLORS.text, 700);
 
   const story = entry ? species.story : 'Catch this fish to read its story.';
   const size = 15.5 * scale;
   const lines = brush.wrap(story, words.width - 8 * unit, size);
   const lineHeight = 20 * scale;
   // In the middle of the space that is left.
-  const first = words.y + 157 * scale - ((lines.length - 1) * lineHeight) / 2;
+  const first = words.y + 173 * scale - ((lines.length - 1) * lineHeight) / 2;
   lines.forEach((text, i) => brush.text(text, x, first + i * lineHeight, size, COLORS.text));
 }

@@ -171,7 +171,7 @@ const buyOrUse: Record<ShopPage, (id: string) => boolean> = {
 };
 
 function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {
-  const target = menuTargetAt(point, layout, menu, game.collection);
+  const target = menuTargetAt(point, layout, menu, game.collection, game.progress.place);
   switch (target?.kind) {
     case 'close':
       game.goBack();

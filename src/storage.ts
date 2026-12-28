@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import type { Volumes } from './audio/synth';
 import type { Language } from './language';
-import { newProgress } from './game/progress';
+import { checkBait, newProgress } from './game/progress';
 import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Order, Orders, Progress, SoundMode } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
@@ -145,6 +145,7 @@ export function progressFrom(saved: unknown): Progress {
     if (price > 0 && Number.isSafeInteger(count) && (count as number) > 0) progress.baits[id] = count as number;
   }
   if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
+  checkBait(progress);
   progress.daily = dailyFrom(saved.daily, CONFIG.challenges) ?? progress.daily;
   progress.weekly = dailyFrom(saved.weekly, CONFIG.weeklyChallenges) ?? progress.weekly;
   progress.orders = ordersFrom(saved.orders);

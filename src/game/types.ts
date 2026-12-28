@@ -127,7 +127,8 @@ export interface Tackle {
 export interface Bait {
   id: string;
   name: string;
-  text: string;
+  /** What it does. Bait with `likedBy` shows those fish instead. */
+  text?: string;
   /** Coins for one pack. */
   price: number;
   /** Works like a rod's luck, on top of it. */
@@ -138,6 +139,10 @@ export interface Bait {
   trophy: number;
   /** Fish bite at any time of day and in any weather. */
   anyTime: boolean;
+  /** The only place where it is sold and used. Without one, it is for everywhere. */
+  place?: PlaceId;
+  /** Ids of the fish that like it. They bite more often than others as rare as them. */
+  likedBy?: string[];
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
