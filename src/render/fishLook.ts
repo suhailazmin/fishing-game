@@ -54,6 +54,8 @@ export interface FishLook {
   finlets?: number;
   /** A long spike on the nose. */
   bill?: number;
+  /** The spike is a flat saw with teeth on both sides. */
+  isSaw?: boolean;
   isShark?: boolean;
   /** A wide head with an eye at each end. Only the near one shows. */
   hammer?: boolean;

@@ -93,7 +93,7 @@ test('no weekly challenge has the id of a daily one', () => {
 test('they pay more once a better place is open, wherever the player fishes', () => {
   const challenge = CONFIG.weeklyChallenges.find(({ id }) => id === 'week-any-40');
   const payFor = (...places) => challengeReward(challenge, { ...newProgress(), places });
-  assert.deepEqual([payFor('lake'), payFor('lake', 'reef'), payFor('lake', 'reef', 'ice')], [200, 400, 1000]);
+  assert.deepEqual([payFor('lake'), payFor('lake', 'reef'), payFor('lake', 'reef', 'ice'), payFor('lake', 'reef', 'ice', 'mangrove')], [200, 400, 1000, 1600]);
 });
 
 test('the game pays the reward with the bonus', () => {

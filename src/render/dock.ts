@@ -6,6 +6,7 @@ import type { Layout, Point } from './layout';
 import { drawFish } from './fishArt';
 import { WHITE_LAMP } from './jeti';
 import { paintKelongFloor, paintKelongLegs } from './kelong';
+import { drawFireflyTrees } from './mangrove';
 import { scatter } from './scene';
 import { COLORS } from './theme';
 
@@ -208,6 +209,7 @@ export function drawNightLights(brush: Brush, layout: Layout, light: Daylight, t
     brush.glow(lamp.x + 13 * unit, lamp.y + 9 * unit, 115 * unit * flicker, LAMP, 0.15 + light.night * 0.6);
   }
 
+  if (light.place === 'mangrove') drawFireflyTrees(brush, layout, light, time);
   // Fireflies stay near the jungle.
   if (light.night < 0.4 || light.place !== 'lake') return;
   for (let i = 0; i < 12; i++) {

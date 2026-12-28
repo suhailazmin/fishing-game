@@ -124,7 +124,7 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
       if (count > 8) return { columns: isWide ? 5 : 3, width: 170, height: 190 };
       return { columns: isWide ? Math.max(4, count) : 2, width: 200, height: 235 };
     case 'map':
-      return { columns: isWide ? 3 : 1, width: 280, height: 215 };
+      return { columns: isWide ? 4 : 1, width: 280, height: 215 };
     case 'tank':
       // The fish are many small cards, the tanks and things are larger.
       if (count > 8) return { columns: isWide ? 6 : 3, width: 160, height: 150 };
@@ -186,6 +186,8 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   }));
 
   const shape = gridShape(screen, count, isWide);
+  // Four places in a row would be too narrow to read in an almost square window.
+  if (screen === 'map' && isWide && width < height * 1.4) shape.columns = 2;
   const rows = Math.ceil(count / shape.columns);
   const gap = 10 * unit;
   const top = hasTabs && !tabsBeside ? 104 * unit : 58 * unit;

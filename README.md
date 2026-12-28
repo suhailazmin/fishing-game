@@ -6,10 +6,10 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 **[Play it here](https://suhailazmin.github.io/fishing-game/)**
 
-- 60 kinds of fish to find, 20 in each place, from Seluang to Jerung Harimau
-- 3 places to fish: Tasik Rimba, Jeti Kampung and Kelong Laut
-- Trophy fish: giants that fight harder and pay more. Can you get all 60?
-- 4 rods, 4 reels and 4 lines to use, and 22 goals to finish
+- 80 kinds of fish to find, 20 in each place, from Seluang to Yu Gergaji
+- 4 places to fish: Tasik Rimba, Jeti Kampung, Kelong Laut and Paya Bakau
+- Trophy fish: giants that fight harder and pay more. Can you get all 80?
+- 4 rods, 4 reels and 4 lines to use, and 23 goals to finish
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
 - A fishing journal with every fish, your records and 18 medals to win
@@ -39,7 +39,7 @@ Many fish have special moves. A message warns you just before each one. The firs
 | Puff up | Let go. The fish floats up to you by itself, and reeling only tightens the line |
 | Roll | Get the marker into the gold part before it starts, because it swings to both sides |
 
-Kerapu, Kerapu Tikus, Kertang and Jenahak hide, only Buntal puffs up, and Keli, Tilan and Jerung Harimau roll.
+Kerapu, Kerapu Tikus, Kertang, Jenahak, Ungah and Pari Rimau hide, only Buntal puffs up, and Keli, Tilan, Jerung Harimau, Lundu, Sembilang, Malong and Yu Gergaji roll.
 
 If you go to another app or window during a fight, or get a call, the fight pauses. Press to go on, and keep holding to reel.
 
@@ -68,6 +68,7 @@ Challenges pay more once you open a better place, wherever you fish:
 | Tasik Rimba | 30, 60 and 120 coins | 200, 400 and 700 coins |
 | Jeti Kampung | 60, 120 and 240 coins | 400, 800 and 1,400 coins |
 | Kelong Laut | 150, 300 and 600 coins | 1,000, 2,000 and 3,500 coins |
+| Paya Bakau | 240, 480 and 960 coins | 1,600, 3,200 and 5,600 coins |
 
 One catch can count for both. A red dot on the Goals button means that there are new ones to see.
 
@@ -84,6 +85,7 @@ Three villagers each want a fish, and some only take a heavy one. Catch it, and 
 | Tasik Rimba | 30 | 45 | 80 |
 | Jeti Kampung | 120 | 180 | 320 |
 | Kelong Laut | 360 | 540 | 960 |
+| Paya Bakau | 540 | 810 | 1,440 |
 
 ### Fish in a row
 
@@ -174,8 +176,8 @@ The Journal has the fish of each place, also the ones you still have to find. Ea
 | Rarest fish | Rare | Epic | Legendary |
 | Fish caught | 50 | 250 | 1,000 |
 | Coins earned | 2,500 | 20,000 | 75,000 |
-| Kinds found | 15 | 35 | 60 |
-| Trophies won | 5 | 25 | 60 |
+| Kinds found | 15 | 35 | 80 |
+| Trophies won | 5 | 25 | 80 |
 
 Coins you have spent still count as earned. In games from before the Journal, that number starts from your coins and what your rods and places cost.
 
@@ -186,6 +188,7 @@ Coins you have spent still count as earned. In games from before the Journal, th
 | Tasik Rimba | A jungle lake between limestone cliffs. Land on the lily pads: fish bite sooner, and rare ones more often. Dawn brings more rare fish too. |
 | Jeti Kampung | A village jetty by the open sea. Long casts reach deep water, where fish are heavier. In a fight, currents push the fish towards you or away. |
 | Kelong Laut | A fishing hut on stilts in the open sea, where you drop the line through the floor. The power bar sets how deep you go, and deeper fish are rarer and heavier. Monsoon rain brings heavier fish, but its gusts hide the colours of the bar. |
+| Paya Bakau | A mangrove swamp with trees on stilts, for 25,000 coins. The fish move with the tide: at high tide they are far, among the roots, and at low tide near, in the channel. Stop the power bar inside the green box, and rings in the water show the same spot. A cast far from it finds mostly common fish. Great casts count here when they land in the box. |
 
 Rain makes fish bite sooner, and use their special moves more often. Now and then, **golden water** shows up in any place: hit it for a much better chance of a rare or trophy fish.
 

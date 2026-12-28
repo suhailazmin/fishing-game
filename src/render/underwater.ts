@@ -6,6 +6,7 @@ import { StillLayer } from './layer';
 import type { Layout } from './layout';
 import { paintJetiBed } from './jeti';
 import { paintKelongBed } from './kelong';
+import { paintMangroveBed } from './mangrove';
 import { drawReflection, scatter } from './scene';
 
 const bed = new StillLayer();
@@ -14,6 +15,7 @@ const SWIMMERS: Record<PlaceId, string[]> = {
   lake: ['carp', 'tilapia', 'trout', 'catfish', 'belida', 'sepat', 'largemouth-bass', 'jelawat'],
   reef: ['parrotfish', 'blue-tang', 'bawal', 'clownfish', 'barracuda', 'kerisi', 'tongkol', 'belitong'],
   ice: ['delah', 'arctic-char', 'buntal', 'halibut', 'wolffish', 'delah', 'kerapu-tikus', 'ebek'],
+  mangrove: ['kitang', 'bandang', 'sumpit', 'ungah', 'daun-baru', 'kerong-kerong', 'gagok', 'lundu'],
 };
 
 /** The lake seen from the side: light, passing fish, plants and the lake bed. */
@@ -31,8 +33,9 @@ export function drawUnderwater(brush: Brush, layout: Layout, light: Daylight, ti
     [0.35, css(light.waterMiddle)],
     [1, css(light.waterDeep)],
   ]);
-  // The jungle lake is so still that it mirrors the cliffs.
-  if (light.place === 'lake') drawReflection(brush, layout, time);
+  // The lake and the swamp are so still that they mirror the shore.
+  const isStill = light.place === 'lake' || light.place === 'mangrove';
+  if (isStill) drawReflection(brush, layout, time);
   const sunX = width * (light.night > 0.6 ? 0.66 : 0.74);
   brush.glow(sunX, waterY, 170 * unit, light.light, 0.3);
   drawLightShafts(brush, layout, light, time);
@@ -50,8 +53,8 @@ function drawLightShafts(brush: Brush, { width, height, unit, waterY }: Layout, 
   const { ctx } = brush;
   const depth = (height - waterY) * 0.85;
   const gradient = ctx.createLinearGradient(0, waterY, 0, waterY + depth);
-  // Less light gets through the lake's dark water.
-  const strength = light.place === 'lake' ? 0.6 : 1;
+  // Less light gets through dark or muddy water.
+  const strength = light.place === 'lake' ? 0.6 : light.place === 'mangrove' ? 0.5 : 1;
   gradient.addColorStop(0, css(light.light, (0.2 - light.night * 0.09) * strength));
   gradient.addColorStop(1, css(light.light, 0));
   ctx.fillStyle = gradient;
@@ -136,6 +139,7 @@ function paintLakeBed(brush: Brush, layout: Layout, light: Daylight): void {
   }
   if (light.place === 'reef') paintJetiBed(brush, layout, light, (x) => bedAt(x, layout));
   else if (light.place === 'ice') paintKelongBed(brush, layout, light, (x) => bedAt(x, layout));
+  else if (light.place === 'mangrove') paintMangroveBed(brush, layout, light, (x) => bedAt(x, layout));
   else drawSunkenBoat(brush, layout, light);
 
   const sand = mix(light.sand, light.waterDeep, 0.35);
@@ -321,7 +325,7 @@ function drawBubbles(brush: Brush, { width, height, unit, waterY }: Layout, ligh
 export function drawSurface(brush: Brush, layout: Layout, light: Daylight, time: number): void {
   const { ctx } = brush;
   const { width, unit, waterY } = layout;
-  const swell = light.place === 'lake' ? 0.6 : 1.3;
+  const swell = light.place === 'lake' || light.place === 'mangrove' ? 0.6 : 1.3;
   const wave = (x: number) =>
     waterY + (Math.sin(x / (26 * unit) + time * 1.3) + Math.sin(x / (11 * unit) - time * 1.9) * 0.5) * swell * unit;
   const step = 5 * unit;

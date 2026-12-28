@@ -11,7 +11,7 @@ interface LongLook {
   belly: string;
   fin: string;
   height: number;
-  /** Colour of the row of marks along the side. */
+  /** Colour of the row of marks along the side. Empty for none. */
   patternColor: string;
 }
 
@@ -22,16 +22,21 @@ interface RayLook {
   fin: string;
   /** Colour of the spots. */
   patternColor: string;
+  /** Covered in dark spots and rings, like a big cat. */
+  isCat?: boolean;
 }
 
 /** Tilan: a spiny eel with rows of red marks. */
 const EELS: Record<string, LongLook> = {
   eel: { back: '#54432f', belly: '#a98255', fin: '#7d3a2a', height: 0.115, patternColor: '#d9583a' },
+  // Malong: a pike conger, smooth and silver grey, so it has no marks.
+  malong: { back: '#5c6a6c', belly: '#d8dcd2', fin: '#39464a', height: 0.105, patternColor: '' },
 };
 
-/** Pari: a stingray with pale blue spots. */
+/** Pari: a stingray with pale blue spots. Pari Rimau: a whipray with the coat of a leopard. */
 const RAYS: Record<string, RayLook> = {
   halibut: { back: '#8c7350', belly: '#efe5cf', fin: '#705a3e', patternColor: '#8fc4d8' },
+  'pari-rimau': { back: '#c79f5c', belly: '#f3e6c4', fin: '#97713c', patternColor: '#3c2a18', isCat: true },
 };
 
 /** Where the tail joins the body. */
@@ -617,7 +622,17 @@ function drawFinlets(brush: Brush, look: FishLook, color: string): void {
   }
 }
 
-function billPath({ bill = 0, nose = 0 }: FishLook): Path2D {
+function billPath({ bill = 0, nose = 0, isSaw }: FishLook): Path2D {
+  if (isSaw) {
+    const [from, to] = [0.46, 0.5 + bill];
+    const teeth = 11;
+    // Along the top with its teeth, round the blunt end, and back along the bottom.
+    const edge = (side: 1 | -1) =>
+      Array.from({ length: teeth }, (_, i) => from + ((to - from) * (i + 0.5)) / teeth).flatMap((x): [number, number][] => [
+        [x - 0.005, nose + side * 0.014], [x + 0.003, nose + side * 0.034], [x + 0.005, nose + side * 0.014],
+      ]);
+    return closed([[0.42, nose - 0.024], ...edge(-1), [to, nose - 0.008], [to, nose + 0.008], ...edge(1).reverse(), [0.42, nose + 0.024]]);
+  }
   return closed([[0.43, nose - 0.022], [0.5, nose - 0.012], [0.5 + bill, nose - 0.004], [0.5, nose + 0.005], [0.43, nose + 0.012]]);
 }
 
@@ -767,6 +782,15 @@ function paintRay(brush: Brush, art: RayLook, swish: number): void {
   brush.ellipse(0.1, -0.015, 0.27, 0.05, 'rgba(255, 255, 255, 0.14)');
   for (const [x, y] of [[0.05, -0.17], [0.13, -0.12], [0.0, -0.1], [0.2, -0.08], [-0.08, -0.05], [0.06, 0.08], [0.15, 0.11], [-0.04, 0.08], [0.03, 0.15], [0.24, 0.08], [0.1, -0.05], [-0.13, 0.03]] as const) {
     brush.circle(x, y - swish * 0.03 * Math.min(1, Math.abs(y) * 5), 0.012, art.patternColor ?? art.belly);
+  }
+  if (art.isCat) {
+    for (let i = 0; i < 74; i++) {
+      const x = -0.2 + ((i * 0.5698) % 1) * 0.6;
+      const y = -0.24 + ((i * 0.7549 + 0.17) % 1) * 0.44;
+      const size = 0.0125 + 0.004 * (i % 3);
+      brush.ellipse(x, y - swish * 0.03 * Math.min(1, Math.abs(y) * 5), size * 1.25, size, art.patternColor);
+      if (i % 2) brush.ellipse(x, y - swish * 0.03 * Math.min(1, Math.abs(y) * 5), size * 0.6, size * 0.45, art.back);
+    }
   }
   // Soft folds where the wings bend.
   for (const side of [-1, 1]) {

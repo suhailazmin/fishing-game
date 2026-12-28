@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { PlaceId } from '../game/types';
+import { tideAt } from '../game/world';
 
 export type Rgb = [r: number, g: number, b: number];
 
@@ -83,6 +84,13 @@ const PLACE_COLORS: Record<PlaceId, Partial<Record<ColorName, [color: Rgb, amoun
     sand: [hex('#a49b7f'), 0.6], rock: [hex('#6c7874'), 0.5], weed: [hex('#4d8a66'), 0.5],
     hillFar: [hex('#6f9f86'), 0.6], hillNear: [hex('#5a8a4a'), 0.6], tree: [hex('#3b7350'), 0.7], treeDark: [hex('#1d4438'), 0.7],
   },
+  mangrove: {
+    skyTop: [hex('#83b0c4'), 0.35], skyMiddle: [hex('#c4d6cc'), 0.35], skyLow: [hex('#efe6c4'), 0.4],
+    mountain: [hex('#a3b0a2'), 0.6], mountainShade: [hex('#84947f'), 0.6],
+    hillFar: [hex('#7fa27c'), 0.75], hillNear: [hex('#6b9440'), 0.75], tree: [hex('#3f7638'), 0.8], treeDark: [hex('#1b3a24'), 0.8],
+    waterTop: [hex('#a39d72'), 0.8], waterMiddle: [hex('#6b6b46'), 0.85], waterDeep: [hex('#2e3222'), 0.85],
+    sand: [hex('#7b6a52'), 0.8], rock: [hex('#6d675a'), 0.6], weed: [hex('#667f42'), 0.6],
+  },
 };
 
 /** Points in the day, from 0 to 1. Colours blend from one point to the next. */
@@ -127,6 +135,8 @@ export interface Daylight extends Colors {
   night: number;
   /** How thick the haze is, from 0 to 1. */
   mist: number;
+  /** How high the water stands at Paya Bakau, from 0 to 1. */
+  tide: number;
   /** Changes whenever the colours have changed enough to notice. */
   step: string;
 }
@@ -166,6 +176,7 @@ export function getDaylight(clock: number, place: PlaceId, rain = 0): Daylight {
     moonHeight: blend(MOON_STEPS, at, blendNumber),
     night,
     mist: blend(MIST_STEPS, at, blendNumber),
+    tide: tideAt(clock),
     step: `${place}:${lightStepAt(at)}`,
   };
 }

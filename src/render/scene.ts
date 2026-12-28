@@ -6,6 +6,7 @@ import { drawSprite, StillLayer, type Paint } from './layer';
 import { computeLayout, type Box, type Layout } from './layout';
 import { drawBigClouds, drawJetiLife, jetiShoreParts } from './jeti';
 import { drawKelongLife, drawSeaClouds, kelongShoreParts } from './kelong';
+import { drawMangroveLife, mangroveShoreParts } from './mangrove';
 import { drawTasikLife, tasikShoreParts } from './tasik';
 
 const STAR: Rgb = [255, 250, 230];
@@ -26,6 +27,7 @@ const CLOUDS: Record<PlaceId, (brush: Brush, layout: Layout, light: Daylight, ti
   lake: drawClouds,
   reef: drawBigClouds,
   ice: drawSeaClouds,
+  mangrove: drawClouds,
 };
 
 /** Everything above the water: the sky and the shore of each place. */
@@ -40,6 +42,7 @@ export function drawBackground(brush: Brush, layout: Layout, light: Daylight, ti
   shore.draw(brush, layout, area, light.step, () => shoreParts(layout, light));
   if (light.place === 'reef') drawJetiLife(brush, layout, light, time, !hasOwnBoat);
   else if (light.place === 'ice') drawKelongLife(brush, layout, light, time);
+  else if (light.place === 'mangrove') drawMangroveLife(brush, layout, light, time);
   else drawTasikLife(brush, layout, light, time);
 }
 
@@ -51,6 +54,7 @@ export function drawReflection(brush: Brush, layout: Layout, time: number): void
 function shoreParts(layout: Layout, light: Daylight): Paint[] {
   if (light.place === 'reef') return jetiShoreParts(layout, light);
   if (light.place === 'ice') return kelongShoreParts(layout, light);
+  if (light.place === 'mangrove') return mangroveShoreParts(layout, light);
   return tasikShoreParts(layout, light);
 }
 

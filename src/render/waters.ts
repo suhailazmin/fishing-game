@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { Fight, Phase, PlaceId, Spot } from '../game/types';
-import { isEvent } from '../game/waters';
+import { isEvent, tideSpot } from '../game/waters';
 import type { Brush } from './brush';
 import { css, mix, type Daylight, type Rgb } from './daylight';
 import type { Layout, Point } from './layout';
@@ -36,6 +36,7 @@ export function drawWaters(brush: Brush, place: PlaceId, spot: Spot | null, at: 
     ctx.fillStyle = shade;
     ctx.fillRect(left - 30 * unit, waterY + 4 * unit, width, height - waterY);
   }
+  if (place === 'mangrove') drawFeeding(brush, landingX(layout, place, tideSpot(light.tide)), layout, light, time);
   if (!spot || isEvent(spot)) return;
 
   const x = landingX(layout, place, at);
@@ -64,6 +65,25 @@ export function drawWaters(brush: Brush, place: PlaceId, spot: Spot | null, at: 
       brush.ellipse(leafX + dx * unit, y - tilt * unit, 2.4 * unit, 4 * unit, dx ? '#f2a9bf' : '#fbd9e2');
     }
   }
+}
+
+/** Rings and bubbles where the fish of the swamp feed at this tide. */
+function drawFeeding(brush: Brush, x: number, { castNearX, castFarX, unit, waterY }: Layout, light: Daylight, time: number): void {
+  const { ctx } = brush;
+  const reach = (castFarX - castNearX) * CONFIG.waters.tide.reach;
+  ctx.strokeStyle = css(light.light);
+  ctx.lineWidth = 1.2 * unit;
+  for (let i = 0; i < 4; i++) {
+    const age = (time * 0.45 + i / 4) % 1;
+    const turn = Math.floor(time * 0.45 + i / 4);
+    const at = x + (scatter(turn * 4 + i + 340) - 0.5) * 2 * reach;
+    ctx.globalAlpha = (1 - age) * 0.75;
+    ctx.beginPath();
+    ctx.ellipse(at, waterY + 2 * unit, (3 + age * 15) * unit, (1 + age * 2.6) * unit, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    brush.circle(at, waterY + (26 - age * 22) * unit, 1.8 * unit, css(light.light, 0.6));
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** Streaks in the water that show which way the current runs. */
@@ -111,10 +131,14 @@ export function drawMonsoon(brush: Brush, { width, height, unit, waterY }: Layou
 }
 
 /** What makes this place different, said while the player aims. */
-export function aimTip(phase: Readonly<Phase>, place: PlaceId, spot: Spot | null): string | null {
+export function aimTip(phase: Readonly<Phase>, place: PlaceId, spot: Spot | null, tide: number): string | null {
   if (phase.kind !== 'charging') return null;
   if (spot?.kind === 'golden') return 'Aim for the golden water!';
   if (place === 'lake') return 'Aim for the lily pads';
+  if (place === 'mangrove') {
+    if (tide > 0.7) return 'High tide! Fish are far, in the roots';
+    return tide < 0.3 ? 'Low tide! Fish are near, in the channel' : 'Stop inside the green box';
+  }
   return place === 'reef' ? 'Heavy fish live in the deep, far out' : 'Hold longer to go deeper';
 }
 

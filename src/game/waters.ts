@@ -54,6 +54,26 @@ export const isEvent = (spot: Spot | null): spot is Spot & { kind: EventKind } =
 export const isOnSpot = (spot: Spot | null, distance: number): spot is Spot =>
   spot !== null && Math.abs(distance - spot.at) <= CONFIG.waters.spot.reach;
 
+/** Paya Bakau: the part of the power bar where the fish are at this tide. */
+export function tideSpot(tide: number): number {
+  const { high, low } = CONFIG.waters.tide;
+  return low + (high - low) * tide;
+}
+
+/**
+ * How good a cast is, from 0 to 1. Longer is better, but at Paya Bakau it must land where the tide has taken the fish.
+ * Anything else worth aiming for is good wherever it is.
+ */
+export function castQuality(place: PlaceId, distance: number, spot: Spot | null, tide: number): number {
+  if (place !== 'mangrove') return distance;
+  const quality = Math.max(0, 1 - Math.abs(distance - tideSpot(tide)) / CONFIG.waters.tide.falloff);
+  return isOnSpot(spot, distance) ? Math.max(quality, distance) : quality;
+}
+
+/** Whether to praise and count the cast. At Paya Bakau it has to land where the fish are. */
+export const isGreatCast = (place: PlaceId, distance: number, tide: number): boolean =>
+  place === 'mangrove' ? Math.abs(distance - tideSpot(tide)) <= CONFIG.waters.tide.reach : distance >= CONFIG.cast.greatPower;
+
 /** How the place, the weather and the spot change what bites. */
 export function waterEffect(place: PlaceId, distance: number, spot: Spot | null, world: World): WaterEffect {
   const { waters } = CONFIG;

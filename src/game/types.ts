@@ -27,7 +27,7 @@ export interface MoveTip {
   text: string;
 }
 
-export type PlaceId = 'lake' | 'reef' | 'ice';
+export type PlaceId = 'lake' | 'reef' | 'ice' | 'mangrove';
 
 export interface Place {
   id: PlaceId;
@@ -405,9 +405,10 @@ export interface Fight {
 export type Phase =
   | { kind: 'idle' }
   | { kind: 'charging'; elapsed: number; power: number }
-  | { kind: 'casting'; elapsed: number; duration: number; distance: number }
+  /** `quality` is how good the cast is, from 0 to 1. The place decides what that means. */
+  | { kind: 'casting'; elapsed: number; duration: number; distance: number; quality: number; isGreat: boolean }
   /** `spot` is the one the cast landed on, if any. */
-  | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
+  | { kind: 'waiting'; timeLeft: number; distance: number; quality: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
   /** `paused` is true after the player left the game, until the next press. `tip` is the special move being explained, and how long already. The fight waits for both. */
   | { kind: 'reeling'; reeling: boolean; paused: boolean; tip: { move: FightMove; age: number } | null; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }

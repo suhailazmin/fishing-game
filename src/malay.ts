@@ -52,6 +52,9 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Aim for the golden water!': 'Sasarkan air emas!',
   'Aim for the lily pads': 'Sasarkan daun teratai',
   'Heavy fish live in the deep, far out': 'Ikan berat ada di air dalam, jauh di sana',
+  'High tide! Fish are far, in the roots': 'Air pasang! Ikan jauh, di celah akar',
+  'Low tide! Fish are near, in the channel': 'Air surut! Ikan dekat, di alur sungai',
+  'Stop inside the green box': 'Berhenti di dalam kotak hijau',
   'Hold longer to go deeper': 'Tahan lebih lama untuk lebih dalam',
   '← Current helps! Reel in': '← Arus membantu! Karau',
   'Strong current! Go easy →': 'Arus kuat! Perlahan →',
@@ -266,13 +269,14 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Catch a trophy fish': 'Tangkap seekor ikan trofi',
   'Catch 6 fish in a row': 'Tangkap 6 ekor ikan berturut-turut',
   'Catch an epic fish or better': 'Tangkap ikan epik atau lebih baik',
+  'Open 3 places': 'Buka 3 tempat',
   'Open every place': 'Buka semua tempat',
   'Catch a fish of 60 kg or more': 'Tangkap ikan 60 kg atau lebih',
   'Catch 75 fish': 'Tangkap 75 ekor ikan',
   'Catch a legendary fish': 'Tangkap seekor ikan legenda',
   'Get trophies of 5 kinds of fish': 'Dapatkan trofi 5 jenis ikan',
-  'Find all 60 kinds of fish': 'Cari semua 60 jenis ikan',
-  'Get trophies of all 60 kinds': 'Dapatkan trofi semua 60 jenis',
+  'Find all 80 kinds of fish': 'Cari semua 80 jenis ikan',
+  'Get trophies of all 80 kinds': 'Dapatkan trofi semua 80 jenis',
 
   // Records
   'Biggest fish': 'Ikan terberat',
@@ -304,6 +308,8 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Catch 2 Patin': 'Tangkap 2 ekor Patin',
   'Catch 2 Jenahak': 'Tangkap 2 ekor Jenahak',
   'Catch 2 Siakap': 'Tangkap 2 ekor Siakap',
+  'Catch 2 Kitang': 'Tangkap 2 ekor Kitang',
+  'Catch an Ungah': 'Tangkap seekor Ungah',
   'Catch a Toman': 'Tangkap seekor Toman',
   'Catch a fish of 10 kg or more': 'Tangkap ikan 10 kg atau lebih',
   'Catch 2 rare fish or better': 'Tangkap 2 ikan nadir atau lebih baik',
@@ -323,6 +329,48 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Catch 3 trophy fish': 'Tangkap 3 ekor ikan trofi',
   'Catch 5 epic fish or better': 'Tangkap 5 ikan epik atau lebih baik',
   'Catch 4 fish of 20 kg or more': 'Tangkap 4 ikan 20 kg atau lebih',
+
+  // Stories: Paya Bakau
+  'A mudskipper. It walks over the mud on its front fins, and can breathe through its wet skin.':
+    'Ikan yang berjalan di atas lumpur dengan sirip depannya. Ia boleh bernafas melalui kulitnya yang basah.',
+  'A silver biddy. Its mouth stretches out like a tube to pick food from the sand.':
+    'Ikan kecil berwarna perak. Mulutnya memanjang seperti tiub untuk mengutip makanan dari pasir.',
+  'The spotted scat. It eats almost anything, and the spines in its fins can sting.':
+    'Ikan bulat yang berbintik. Ia makan hampir semua benda, dan duri pada siripnya boleh menyengat.',
+  'A halfbeak. Its lower jaw is as long as a needle, but the upper one is short.':
+    'Rahang bawahnya panjang seperti jarum, tetapi rahang atasnya pendek.',
+  'A tongue sole. It lies flat on the mud, with both eyes on the same side of its body.':
+    'Ikan pipih seperti lidah. Ia berbaring di atas lumpur, dengan kedua-dua mata di sebelah badan yang sama.',
+  'Curved black stripes run along its body. It can grunt when somebody catches it.':
+    'Belang hitam yang melengkung ada di sepanjang badannya. Ia boleh berbunyi apabila ditangkap.',
+  'The archerfish. It spits a jet of water to knock insects off the leaves above.':
+    'Ikan ini memancutkan air dari mulutnya untuk menjatuhkan serangga dari daun di atas.',
+  'A small cousin of the giant tarpon. It can gulp air when there is little oxygen in the water.':
+    'Saudara kecil ikan tarpon gergasi. Ia boleh menelan udara apabila oksigen dalam air berkurangan.',
+  'A rabbitfish. It nibbles on sea plants all day, and the spines in its fins can sting.':
+    'Ikan ini meragut tumbuhan laut sepanjang hari. Duri pada siripnya boleh menyengat.',
+  'A grunter. It grinds the teeth in its throat, and that makes the sound it is named after.':
+    'Ia mengisar gigi di dalam tekaknya. Bunyi itulah yang memberinya nama.',
+  'The sicklefish. Its side fins are long and curved, like the blade of a sickle.':
+    'Sirip sisinya panjang dan melengkung, seperti mata sabit.',
+  'A small catfish with very long whiskers. It is at home in fresh water and in salty water.':
+    'Ikan bermisai yang sangat panjang misainya. Ia boleh hidup dalam air tawar dan air masin.',
+  'The mangrove jack. Young ones hide among the roots, and move out to the reef when they grow up.':
+    'Raja paya bakau. Anaknya bersembunyi di celah akar, lalu berpindah ke terumbu apabila besar.',
+  'A catfish with a tail like an eel. The sharp spines near its head can sting very badly.':
+    'Ikan bermisai dengan ekor seperti belut. Duri tajam berhampiran kepalanya sangat bisa.',
+  'A pike conger. It hunts at night, with a long mouth full of sharp teeth.':
+    'Ikan panjang seperti belut. Ia memburu pada waktu malam, dengan mulut panjang yang penuh gigi tajam.',
+  'The milkfish. It has no teeth and eats tiny plants. People have farmed it for hundreds of years.':
+    'Ikan susu. Ia tidak bergigi dan makan tumbuhan halus. Manusia telah menternaknya selama ratusan tahun.',
+  'The giant sea catfish. Like the Duri, the father keeps the eggs in his mouth until they hatch.':
+    'Ikan duri gergasi. Seperti Duri, bapanya menyimpan telur di dalam mulut sehingga menetas.',
+  'A stingray with a pattern like a big cat. Its thin tail can be twice as long as its body.':
+    'Ikan pari dengan corak seperti kucing besar. Ekornya yang halus boleh mencapai dua kali panjang badannya.',
+  'A wedgefish. It looks like a shark, but it is a kind of ray. It is in great danger, so real ones should be let go.':
+    'Rupanya seperti jerung, tetapi ia sejenis pari. Ia sangat terancam, jadi ikan sebenar patut dilepaskan.',
+  'The sawfish, a giant ray. It finds and stuns fish with its saw. It is almost gone from the wild, and protected.':
+    'Pari gergasi dengan muncung seperti gergaji untuk mengesan dan memukul ikan. Ia hampir pupus dan dilindungi.',
 
   // Stories: Tasik Rimba
   'Small river fish that swim in big, shining groups. Many people love them fried until crispy.':

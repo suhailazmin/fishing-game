@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
+import { tideSpot } from '../game/waters';
 import { say } from '../language';
 import { moveProgress } from '../game/fight';
 import { streakBonus } from '../game/progress';
@@ -407,7 +408,7 @@ function starPoints(x: number, y: number, size: number): [number, number][] {
   });
 }
 
-export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: Spot | null, { width, height, unit }: Layout): void {
+export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: Spot | null, tide: number, { width, height, unit }: Layout): void {
   const barWidth = Math.min(width - 72 * unit, 270 * unit);
   const barHeight = 16 * unit;
   const x = (width - barWidth) / 2;
@@ -418,14 +419,16 @@ export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: 
   const filled = Math.max(barHeight, barWidth * power);
   brush.rounded(x, y, filled, barHeight, 8 * unit, COLORS.barFull);
   brush.rounded(x + 5 * unit, y + 3 * unit, filled - 10 * unit, 4 * unit, 2 * unit, COLORS.barFullLight);
-  if (!spot) return;
-  // The part to stop in to hit the spot.
-  const { reach } = CONFIG.waters.spot;
+  // The part to stop in to hit the spot. At Paya Bakau, the tide sets it when there is none.
+  const byTide = place === 'mangrove' ? { at: tideSpot(tide), reach: CONFIG.waters.tide.reach } : null;
+  const target = spot ? { at: spot.at, reach: CONFIG.waters.spot.reach } : byTide;
+  if (!target) return;
+  const { at, reach } = target;
   const { ctx } = brush;
-  ctx.strokeStyle = spot.kind !== 'lily' ? COLORS.coinLight : COLORS.tensionSafe;
+  ctx.strokeStyle = spot && spot.kind !== 'lily' ? COLORS.coinLight : COLORS.tensionSafe;
   ctx.lineWidth = 3 * unit;
   ctx.beginPath();
-  ctx.roundRect(x + barWidth * (spot.at - reach), y - 3 * unit, barWidth * reach * 2, barHeight + 6 * unit, 5 * unit);
+  ctx.roundRect(x + barWidth * (at - reach), y - 3 * unit, barWidth * reach * 2, barHeight + 6 * unit, 5 * unit);
   ctx.stroke();
 }
 

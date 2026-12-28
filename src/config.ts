@@ -194,6 +194,12 @@ export const CONFIG = {
     /** Kelong Laut: the deepest drop brings heavier fish, and so does monsoon rain. */
     iceDepthSize: 1.6,
     stormSize: 1.4,
+    /**
+     * Paya Bakau: the best cast moves with the tide, between these two parts of the power bar. High water lets the fish in
+     * among the roots on the far side, and low water sends them back to the channel, nearer to the dock. A cast this far from the best one finds only what
+     * the shortest cast would in the other places. `length` is the seconds from one high tide to the next.
+     */
+    tide: { length: 200, high: 0.85, low: 0.3, falloff: 0.5, reach: 0.08 },
     /** Jeti Kampung's current. It adds this much tension and takes this many metres of line per second. */
     current: { tension: 0.1, line: 0.9, calm: [1.5, 3] as Range, run: [2.2, 3.8] as Range, turnSpeed: 1.5 },
   },
@@ -227,6 +233,7 @@ export const CONFIG = {
       lake: { lapping: 0.045, insects: 0.1, rain: 0.07 },
       reef: { waves: 0.05, wind: 0.012, rain: 0.07 },
       ice: { deep: 0.075, wind: 0.03, rain: 0.07 },
+      mangrove: { lapping: 0.035, insects: 0.075, rain: 0.07 },
     } as Record<PlaceId, Partial<Record<'rain' | 'lapping' | 'waves' | 'deep' | 'wind' | 'insects', number>>>,
     /** How loud the jungle insects are at each time. Rain quietens them. */
     insects: { evening: 1, night: 0.45, dawn: 0.35, day: 0.7 } satisfies Record<DayPart, number>,
@@ -373,6 +380,7 @@ export const CONFIG = {
     { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1, challengeBonus: 1, orderBonus: 1 },
     { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5, challengeBonus: 2, orderBonus: 4 },
     { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2, challengeBonus: 5, orderBonus: 12 },
+    { id: 'mangrove', name: 'Paya Bakau', price: 25000, coinBonus: 3, challengeBonus: 8, orderBonus: 18 },
   ] satisfies Place[] as Place[],
 
   /** How many goals are open at once. */
@@ -396,13 +404,14 @@ export const CONFIG = {
     { id: 'trophy-1', text: 'Catch a trophy fish', measure: 'trophies', target: 1, reward: 100 },
     { id: 'row-6', text: 'Catch 6 fish in a row', measure: 'streak', target: 6, reward: 100 },
     { id: 'epic-1', text: 'Catch an epic fish or better', measure: 'epic', target: 1, reward: 120 },
-    { id: 'place-3', text: 'Open every place', measure: 'places', target: 3, reward: 150 },
+    { id: 'place-3', text: 'Open 3 places', measure: 'places', target: 3, reward: 150 },
     { id: 'heavy-60', text: 'Catch a fish of 60 kg or more', measure: 'heaviest', target: 60, reward: 150 },
     { id: 'catch-75', text: 'Catch 75 fish', measure: 'common', target: 75, reward: 200 },
     { id: 'legendary-1', text: 'Catch a legendary fish', measure: 'legendary', target: 1, reward: 300 },
     { id: 'trophy-5', text: 'Get trophies of 5 kinds of fish', measure: 'trophies', target: 5, reward: 300 },
-    { id: 'kinds-20', text: 'Find all 60 kinds of fish', measure: 'species', target: 60, reward: 1000 },
-    { id: 'trophy-20', text: 'Get trophies of all 60 kinds', measure: 'trophies', target: 60, reward: 3000 },
+    { id: 'place-4', text: 'Open every place', measure: 'places', target: 4, reward: 500 },
+    { id: 'kinds-20', text: 'Find all 80 kinds of fish', measure: 'species', target: 80, reward: 1000 },
+    { id: 'trophy-20', text: 'Get trophies of all 80 kinds', measure: 'trophies', target: 80, reward: 3000 },
   ] satisfies Goal[] as Goal[],
 
   /**
@@ -414,8 +423,8 @@ export const CONFIG = {
     { name: 'Rarest fish', measure: 'rarest', medals: [3, 4, 5] },
     { name: 'Fish caught', measure: 'common', medals: [50, 250, 1000] },
     { name: 'Coins earned', measure: 'earned', medals: [2500, 20000, 75000] },
-    { name: 'Kinds found', measure: 'species', medals: [15, 35, 60] },
-    { name: 'Trophies won', measure: 'trophies', medals: [5, 25, 60] },
+    { name: 'Kinds found', measure: 'species', medals: [15, 35, 80] },
+    { name: 'Trophies won', measure: 'trophies', medals: [5, 25, 80] },
   ] satisfies MedalRecord[] as MedalRecord[],
 
   /**
@@ -438,12 +447,14 @@ export const CONFIG = {
     { id: 'parrotfish-2', text: 'Catch 2 Jenahak', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'parrotfish' },
     { id: 'char-2', text: 'Catch 2 Siakap', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'arctic-char' },
 
+    { id: 'kitang-2', text: 'Catch 2 Kitang', level: 'medium', measure: 'catch', target: 2, reward: 60, fish: 'kitang' },
     { id: 'pike-1', text: 'Catch a Toman', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'pike' },
     { id: 'heavy-10', text: 'Catch a fish of 10 kg or more', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 10 },
     { id: 'rare-2', text: 'Catch 2 rare fish or better', level: 'hard', measure: 'catch', target: 2, reward: 120, rarities: ['rare', 'epic', 'legendary'] },
     { id: 'heavy-night', text: 'Catch a fish of 5 kg or more at night', level: 'hard', measure: 'catch', target: 1, reward: 120, minWeight: 5, during: 'night' },
     { id: 'rare-rain', text: 'Catch a rare fish in the rain', level: 'hard', measure: 'catch', target: 1, reward: 120, rarities: ['rare', 'epic', 'legendary'], during: 'rain' },
     { id: 'barracuda-1', text: 'Catch an Alu-alu', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'barracuda' },
+    { id: 'ungah-1', text: 'Catch an Ungah', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'ungah' },
     { id: 'wolffish-1', text: 'Catch a Gerepoh', level: 'hard', measure: 'catch', target: 1, reward: 120, fish: 'wolffish' },
   ] satisfies Challenge[] as Challenge[],
 
@@ -930,6 +941,152 @@ export const CONFIG = {
       moves: ['dash', 'dive'],
       // Swings its head and runs.
       fight: { steadyPull: 0.2, burstPull: [0.32, 0.48], burstTime: [1, 2.2], calmTime: [0.5, 1.3], tireTime: 46 },
+    },
+    {
+      id: 'belacak', name: 'Belacak', place: 'mangrove', rarity: 'common', weightMin: 0.02, weightMax: 0.15,
+      story: 'A mudskipper. It walks over the mud on its front fins, and can breathe through its wet skin.',
+      // Skips and stops.
+      fight: { steadyPull: 0, burstPull: [0.1, 0.22], burstTime: [0.2, 0.4], calmTime: [0.7, 1.4], tireTime: 7 },
+    },
+    {
+      id: 'kapas', name: 'Kapas', place: 'mangrove', rarity: 'common', weightMin: 0.05, weightMax: 0.4,
+      story: 'A silver biddy. Its mouth stretches out like a tube to pick food from the sand.',
+      // Light, quick pecks.
+      fight: { steadyPull: 0, burstPull: [0.14, 0.26], burstTime: [0.2, 0.5], calmTime: [0.7, 1.4], tireTime: 8 },
+    },
+    {
+      id: 'kitang', name: 'Kitang', place: 'mangrove', rarity: 'common', weightMin: 0.1, weightMax: 1.2,
+      story: 'The spotted scat. It eats almost anything, and the spines in its fins can sting.',
+      // Turns in small circles.
+      fight: { steadyPull: 0.06, burstPull: [0.18, 0.3], burstTime: [0.4, 0.8], calmTime: [0.7, 1.4], tireTime: 11 },
+    },
+    {
+      id: 'jolong-jolong', name: 'Jolong-jolong', place: 'mangrove', rarity: 'common', weightMin: 0.02, weightMax: 0.2,
+      story: 'A halfbeak. Its lower jaw is as long as a needle, but the upper one is short.',
+      // Skims along the top.
+      fight: { steadyPull: 0, burstPull: [0.16, 0.28], burstTime: [0.2, 0.4], calmTime: [0.6, 1.2], tireTime: 7 },
+    },
+    {
+      id: 'lidah', name: 'Lidah', place: 'mangrove', rarity: 'common', weightMin: 0.05, weightMax: 0.5,
+      story: 'A tongue sole. It lies flat on the mud, with both eyes on the same side of its body.',
+      // Holds on to the mud.
+      fight: { steadyPull: 0.12, burstPull: [0.05, 0.14], burstTime: [0.8, 1.5], calmTime: [1, 1.9], tireTime: 10 },
+    },
+    {
+      id: 'kerong-kerong', name: 'Kerong-kerong', place: 'mangrove', rarity: 'common', weightMin: 0.05, weightMax: 0.6,
+      story: 'Curved black stripes run along its body. It can grunt when somebody catches it.',
+      // Bold for its size.
+      fight: { steadyPull: 0.03, burstPull: [0.2, 0.34], burstTime: [0.3, 0.6], calmTime: [0.6, 1.2], tireTime: 10 },
+    },
+    {
+      id: 'sumpit', name: 'Sumpit', place: 'mangrove', rarity: 'uncommon', weightMin: 0.1, weightMax: 0.8,
+      story: 'The archerfish. It spits a jet of water to knock insects off the leaves above.',
+      bites: ['dawn', 'day'],
+      moves: ['jump'],
+      // Sharp little leaps.
+      fight: { steadyPull: 0.03, burstPull: [0.34, 0.46], burstTime: [0.3, 0.6], calmTime: [0.6, 1.3], tireTime: 14 },
+    },
+    {
+      id: 'bulan-bulan', name: 'Bulan-bulan', place: 'mangrove', rarity: 'uncommon', weightMin: 0.3, weightMax: 3,
+      story: 'A small cousin of the giant tarpon. It can gulp air when there is little oxygen in the water.',
+      bites: ['dawn', 'evening', 'night'],
+      moves: ['jump'],
+      // Always in the air.
+      fight: { steadyPull: 0.04, burstPull: [0.36, 0.5], burstTime: [0.3, 0.7], calmTime: [0.6, 1.3], tireTime: 16 },
+    },
+    {
+      id: 'dengkis', name: 'Dengkis', place: 'mangrove', rarity: 'uncommon', weightMin: 0.2, weightMax: 1.5,
+      story: 'A rabbitfish. It nibbles on sea plants all day, and the spines in its fins can sting.',
+      bites: ['day', 'rain'],
+      moves: ['dash'],
+      // Darts for the weeds.
+      fight: { steadyPull: 0.06, burstPull: [0.32, 0.46], burstTime: [0.4, 0.8], calmTime: [0.7, 1.4], tireTime: 15 },
+    },
+    {
+      id: 'gerut-gerut', name: 'Gerut-gerut', place: 'mangrove', rarity: 'uncommon', weightMin: 0.5, weightMax: 5,
+      story: 'A grunter. It grinds the teeth in its throat, and that makes the sound it is named after.',
+      moves: ['dive'],
+      // Deep, grumbling pulls.
+      fight: { steadyPull: 0.14, burstPull: [0.2, 0.32], burstTime: [0.8, 1.6], calmTime: [0.8, 1.6], tireTime: 17 },
+    },
+    {
+      id: 'daun-baru', name: 'Daun Baru', place: 'mangrove', rarity: 'uncommon', weightMin: 0.3, weightMax: 3,
+      story: 'The sicklefish. Its side fins are long and curved, like the blade of a sickle.',
+      bites: ['day', 'evening'],
+      // Flat and heavy in the water.
+      fight: { steadyPull: 0.17, burstPull: [0.16, 0.28], burstTime: [0.8, 1.5], calmTime: [0.8, 1.5], tireTime: 16 },
+    },
+    {
+      id: 'lundu', name: 'Lundu', place: 'mangrove', rarity: 'uncommon', weightMin: 0.1, weightMax: 1,
+      story: 'A small catfish with very long whiskers. It is at home in fresh water and in salty water.',
+      bites: ['evening', 'night', 'rain'],
+      moves: ['roll'],
+      // Twists around the line.
+      fight: { steadyPull: 0.09, burstPull: [0.22, 0.34], burstTime: [0.6, 1.2], calmTime: [0.6, 1.2], tireTime: 15 },
+    },
+    {
+      id: 'ungah', name: 'Ungah', place: 'mangrove', rarity: 'rare', weightMin: 1, weightMax: 10,
+      story: 'The mangrove jack. Young ones hide among the roots, and move out to the reef when they grow up.',
+      bites: ['dawn', 'evening'],
+      moves: ['hide', 'dash'],
+      // Straight back to the roots.
+      fight: { steadyPull: 0.12, burstPull: [0.4, 0.54], burstTime: [0.6, 1.2], calmTime: [0.7, 1.5], tireTime: 25 },
+    },
+    {
+      id: 'sembilang', name: 'Sembilang', place: 'mangrove', rarity: 'rare', weightMin: 0.5, weightMax: 8,
+      story: 'A catfish with a tail like an eel. The sharp spines near its head can sting very badly.',
+      bites: ['evening', 'night'],
+      moves: ['roll', 'dive'],
+      // Never stops turning.
+      fight: { steadyPull: 0.14, burstPull: [0.3, 0.44], burstTime: [0.7, 1.4], calmTime: [0.6, 1.4], tireTime: 25 },
+    },
+    {
+      id: 'malong', name: 'Malong', place: 'mangrove', rarity: 'rare', weightMin: 1, weightMax: 10,
+      story: 'A pike conger. It hunts at night, with a long mouth full of sharp teeth.',
+      bites: ['evening', 'night'],
+      moves: ['rally', 'roll'],
+      // Backs into its hole.
+      fight: { steadyPull: 0.16, burstPull: [0.28, 0.42], burstTime: [0.7, 1.4], calmTime: [0.5, 1.2], tireTime: 26 },
+    },
+    {
+      id: 'bandang', name: 'Bandang', place: 'mangrove', rarity: 'rare', weightMin: 1.5, weightMax: 14,
+      story: 'The milkfish. It has no teeth and eats tiny plants. People have farmed it for hundreds of years.',
+      bites: ['dawn', 'evening'],
+      moves: ['dash', 'jump'],
+      // A silver rocket.
+      fight: { steadyPull: 0.06, burstPull: [0.44, 0.58], burstTime: [0.6, 1.3], calmTime: [0.6, 1.5], tireTime: 25 },
+    },
+    {
+      id: 'gagok', name: 'Gagok', place: 'mangrove', rarity: 'epic', weightMin: 8, weightMax: 45,
+      story: 'The giant sea catfish. Like the Duri, the father keeps the eggs in his mouth until they hatch.',
+      bites: ['night', 'rain'],
+      moves: ['dive', 'rally'],
+      // Like a bag of wet sand that swims.
+      fight: { steadyPull: 0.2, burstPull: [0.24, 0.38], burstTime: [1.2, 2.4], calmTime: [0.8, 1.6], tireTime: 40 },
+    },
+    {
+      id: 'pari-rimau', name: 'Pari Rimau', place: 'mangrove', rarity: 'epic', weightMin: 15, weightMax: 120,
+      story: 'A stingray with a pattern like a big cat. Its thin tail can be twice as long as its body.',
+      bites: ['night', 'rain'],
+      moves: ['dive', 'hide'],
+      // Stuck to the bottom.
+      fight: { steadyPull: 0.24, burstPull: [0.2, 0.34], burstTime: [1.4, 2.6], calmTime: [0.8, 1.6], tireTime: 42 },
+    },
+    {
+      id: 'yu-kemejan', name: 'Yu Kemejan', place: 'mangrove', rarity: 'legendary', weightMin: 30, weightMax: 220,
+      story: 'A wedgefish. It looks like a shark, but it is a kind of ray. It is in great danger, so real ones should be let go.',
+      bites: ['dawn', 'evening'],
+      moves: ['rally', 'dash'],
+      // One long run after another.
+      fight: { steadyPull: 0.2, burstPull: [0.34, 0.5], burstTime: [1.1, 2.4], calmTime: [0.5, 1.3], tireTime: 46 },
+    },
+    {
+      id: 'yu-gergaji', name: 'Yu Gergaji', place: 'mangrove', rarity: 'legendary', weightMin: 60, weightMax: 450,
+      story: 'The sawfish, a giant ray. It finds and stuns fish with its saw. It is almost gone from the wild, and protected.',
+      bites: ['dawn', 'evening'],
+      moves: ['dash', 'roll'],
+      // Swings its saw from side to side.
+      fight: { steadyPull: 0.22, burstPull: [0.32, 0.48], burstTime: [1.2, 2.6], calmTime: [0.5, 1.3], tireTime: 48 },
     },
   ] satisfies FishSpecies[] as FishSpecies[],
 };

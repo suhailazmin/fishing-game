@@ -138,6 +138,31 @@ function shipHorn(synth: Player, pan: number): void {
   for (const pitch of [185, 277]) synth.tone({ from: pitch, to: pitch * 0.985, length: 2.6, attack: 0.5, volume: 0.6 * LOUD, shape: 'triangle', pan });
 }
 
+/** A snapping shrimp in the roots: tiny, dry pops. */
+function shrimps(synth: Player, pan: number): void {
+  let delay = 0;
+  for (let i = 0; i < 9; i++) {
+    synth.hiss({ from: 4200, to: 2200, length: 0.025, volume: between(0.6, 1.5) * LOUD, filter: 'bandpass', delay, pan });
+    delay += between(0.05, 0.32);
+  }
+}
+
+/** A collared kingfisher: a loud, harsh laugh. */
+function kingfisher(synth: Player, pan: number): void {
+  for (let i = 0; i < 6; i++) {
+    synth.tone({ from: 1750, to: 1300, length: 0.09, volume: 0.42 * LOUD, shape: 'sawtooth', delay: i * 0.17, pan });
+  }
+}
+
+/** Mud that bubbles as the water comes and goes. */
+function mudBubbles(synth: Player, pan: number): void {
+  const pops = 4 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < pops; i++) {
+    const pitch = between(240, 420);
+    synth.tone({ from: pitch, to: pitch * 1.9, length: 0.07, volume: 0.9 * LOUD, delay: i * between(0.12, 0.24), pan });
+  }
+}
+
 const CALLS: Record<PlaceId, Call[]> = {
   lake: [
     { play: songbird, parts: ['dawn', 'day', 'evening'], inRain: false, often: 4 },
@@ -161,6 +186,15 @@ const CALLS: Record<PlaceId, Call[]> = {
     { play: slap, inRain: true, often: 4 },
     { play: terns, parts: ['dawn', 'day', 'evening'], inRain: false, often: 2.5 },
     { play: shipHorn, parts: ['dawn', 'evening', 'night'], inRain: true, often: 0.7 },
+  ],
+  mangrove: [
+    { play: shrimps, inRain: true, often: 3 },
+    { play: mudBubbles, inRain: true, often: 3 },
+    { play: kingfisher, parts: ['dawn', 'day', 'evening'], inRain: false, often: 2.5 },
+    { play: songbird, parts: ['dawn', 'day'], inRain: false, often: 1.5 },
+    { play: boat, parts: ['dawn', 'day', 'evening'], inRain: false, often: 0.8 },
+    { play: crickets, parts: ['evening', 'night'], inRain: false, often: 3 },
+    { play: frogs, parts: ['evening', 'night'], inRain: true, often: 2 },
   ],
 };
 

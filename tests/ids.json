@@ -59,7 +59,27 @@
     "pisang-pisang",
     "kerapu-tikus",
     "kertang",
-    "jerung-tukul"
+    "jerung-tukul",
+    "belacak",
+    "kapas",
+    "kitang",
+    "jolong-jolong",
+    "lidah",
+    "kerong-kerong",
+    "sumpit",
+    "bulan-bulan",
+    "dengkis",
+    "gerut-gerut",
+    "daun-baru",
+    "lundu",
+    "ungah",
+    "sembilang",
+    "malong",
+    "bandang",
+    "gagok",
+    "pari-rimau",
+    "yu-kemejan",
+    "yu-gergaji"
   ],
   "rods": [
     "old",
@@ -108,7 +128,8 @@
   "places": [
     "lake",
     "reef",
-    "ice"
+    "ice",
+    "mangrove"
   ],
   "goals": [
     "catch-3",
@@ -132,7 +153,8 @@
     "trophy-5",
     "kinds-20",
     "trophy-20",
-    "gear-1"
+    "gear-1",
+    "place-4"
   ],
   "challenges": [
     "any-5",
@@ -154,7 +176,9 @@
     "heavy-night",
     "rare-rain",
     "barracuda-1",
-    "wolffish-1"
+    "wolffish-1",
+    "kitang-2",
+    "ungah-1"
   ],
   "weeklyChallenges": [
     "week-any-40",

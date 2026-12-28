@@ -214,7 +214,7 @@ export class Renderer {
     // From here on, everything keeps clear of the notch and the home bar.
     ctx.save();
     ctx.translate(origin.x, origin.y);
-    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, ui);
+    if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, world.tide, ui);
     // The monsoon comes in gusts that hide the colours of the bar.
     const downpour = progress.place === 'ice' && !tip ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
@@ -245,7 +245,7 @@ export class Renderer {
     // More important than any tip, also for beginners.
     else if (!isSaved && phase.kind === 'idle') drawHint(brush, phase, Infinity, 'Not saved! Press Profile', ui, COLORS.alert);
     else if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
-    else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot), ui);
+    else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot, world.tide), ui);
     if (notice) drawNotice(brush, notice, ui);
     ctx.restore();
     if (world.weather !== this.lastWeather) {
@@ -587,7 +587,7 @@ export class Renderer {
     const above = (point: Point) => ({ x: point.x, y: waterY - 95 * unit });
 
     if (phase.kind !== this.lastKind) {
-      if (phase.kind === 'casting' && phase.distance >= CONFIG.cast.greatPower) {
+      if (phase.kind === 'casting' && phase.isGreat) {
         effects.popup(place === 'ice' ? 'Deep drop!' : 'Great cast!', { x: layout.width / 2, y: waterY - 130 * unit }, COLORS.praise);
       }
       if (phase.kind === 'bite') effects.shake(0.3);

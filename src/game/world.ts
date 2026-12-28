@@ -2,6 +2,9 @@ import { CONFIG } from '../config';
 import type { Random } from './fish';
 import type { BiteTime, DayPart, FishSpecies, Range, Weather } from './types';
 
+/** The tide at a time of day in seconds. It is only felt at Paya Bakau. */
+export const tideAt = (clock: number): number => 0.5 + 0.5 * Math.cos((clock / CONFIG.waters.tide.length) * Math.PI * 2);
+
 /** The time of day and the weather. Both decide which fish bite. */
 export class World {
   weather: Weather = 'clear';
@@ -23,6 +26,11 @@ export class World {
     if (at < night || at >= evening) return 'evening';
     if (at < dawn) return 'night';
     return at < day ? 'dawn' : 'day';
+  }
+
+  /** How high the water stands, from 0 at low tide to 1 at high tide. */
+  get tide(): number {
+    return tideAt(this.clock);
   }
 
   /** Everything that is true now, such as night and rain. */

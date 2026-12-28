@@ -39,8 +39,8 @@ function land(progress, id, weight) {
   return { game, caught };
 }
 
-test('orders ask for different fish that can be caught, from every open place', () => {
-  for (const places of [['lake'], ['lake', 'reef'], ['lake', 'reef', 'ice']]) {
+test('orders ask for different fish that can be caught, from as many open places as there are orders', () => {
+  for (const places of [['lake'], ['lake', 'reef'], ['lake', 'reef', 'ice'], ['lake', 'reef', 'ice', 'mangrove']]) {
     for (let i = 0; i < 300; i++) {
       const progress = { ...newProgress(), places };
       refreshOrders(progress, TODAY, Math.random);
@@ -48,7 +48,9 @@ test('orders ask for different fish that can be caught, from every open place', 
       assert.equal(list.length, CONFIG.orders.count);
       assert.equal(new Set(list.map(({ fish }) => fish)).size, list.length);
       assert.equal(new Set(list.map(({ villager }) => villager)).size, list.length);
-      assert.deepEqual(new Set(list.map((one) => orderedFish(one).place)), new Set(places));
+      const from = new Set(list.map((one) => orderedFish(one).place));
+      assert.equal(from.size, Math.min(places.length, CONFIG.orders.count));
+      assert.ok([...from].every((place) => places.includes(place)));
       for (const one of list) {
         const { weightMin, weightMax, rarity } = orderedFish(one);
         assert.ok(['common', 'uncommon', 'rare'].includes(rarity));
@@ -89,6 +91,7 @@ test('they pay more in better places and for heavy fish', () => {
   assert.equal(pay(order('perch'), 'lake'), 30);
   assert.equal(pay(order('perch'), 'lake', 'reef'), 120);
   assert.equal(pay(order('pike', 7), 'lake', 'reef', 'ice'), 1440);
+  assert.equal(pay(order('pike', 7), 'lake', 'reef', 'ice', 'mangrove'), 2160);
 });
 
 test('the game pays an order on top of the fish, once', () => {

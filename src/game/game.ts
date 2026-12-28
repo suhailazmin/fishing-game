@@ -11,7 +11,7 @@ import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
 import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
-import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
+import { castQuality, isGreatCast, isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { say } from '../language';
 import { World } from './world';
 
@@ -452,7 +452,11 @@ export class Game {
     const distance = this.current.power;
     const { flightTimeMin, flightTimeMax } = CONFIG.cast;
     const duration = flightTimeMin + (flightTimeMax - flightTimeMin) * distance;
-    this.current = { kind: 'casting', elapsed: 0, duration, distance };
+    // Judged now, because the tide may turn before a fish bites.
+    const { place } = this.progress;
+    const { tide } = this.world;
+    const quality = castQuality(place, distance, this.spot, tide);
+    this.current = { kind: 'casting', elapsed: 0, duration, distance, quality, isGreat: isGreatCast(place, distance, tide) };
   }
 
   /** The hold was interrupted (for example the window lost focus), so do not throw. */
@@ -495,13 +499,13 @@ export class Game {
         phase.elapsed += dt;
         if (phase.elapsed >= phase.duration) {
           const { waitMin, waitMax } = CONFIG.bite;
-          const { distance } = phase;
+          const { distance, quality } = phase;
           const spot = isOnSpot(this.spot, distance) ? this.spot : null;
           const { wait } = waterEffect(this.progress.place, distance, spot, this.world);
           const timeLeft = (waitMin + (waitMax - waitMin) * this.random()) * wait * this.tackle.line.wait;
           if (spot?.kind === 'box') this.hookBox(distance);
-          else this.current = { kind: 'waiting', timeLeft, distance, spot };
-          if (phase.distance >= CONFIG.cast.greatPower) {
+          else this.current = { kind: 'waiting', timeLeft, distance, quality, spot };
+          if (phase.isGreat) {
             this.progress.greatCasts += 1;
             this.payChallenges(countGreatCast(this.progress));
             this.finishChange();
@@ -515,7 +519,7 @@ export class Game {
           const { collection, progress, tackle, world, random } = this;
           const place = currentPlace(progress).id;
           const water = waterEffect(place, phase.distance, phase.spot, world);
-          const fish = rollFish(phase.distance, place, tackle, currentBait(progress), water, world, collection, random, phase.spot);
+          const fish = rollFish(phase.quality, place, tackle, currentBait(progress), water, world, collection, random, phase.spot);
           // These come whatever the bait is, so it is not used up.
           if (!phase.spot?.fish) useBait(progress);
           // The giant is on the hook now.
