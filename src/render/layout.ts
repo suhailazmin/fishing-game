@@ -40,6 +40,8 @@ export interface Layout {
   soundButton: Box;
   /** Opens the profile window. Only there between casts, like the menu buttons. */
   profileButton: Box;
+  /** Beside the card of a catch. Used from the scene, because the card is in the middle of the whole screen. */
+  shareButton: Box;
 }
 
 /** Space at each edge that the phone uses itself, such as the camera notch and the home bar. */
@@ -106,6 +108,8 @@ export function computeLayout(width: number, height: number): Layout {
     // Below the message at the top, so the two never overlap on narrow screens.
     soundButton: { x: width - 52, y: 60 * unit, width: 44, height: 44 },
     profileButton: { x: width - 8 - 54 * large, y: 60 * unit + 50, width: 54 * large, height: 58 * large },
+    // The card is 258 units wide, and a screen at least 400, so this always fits.
+    shareButton: { x: width / 2 + 134 * unit, y: height / 2 - 30 * unit, width: 60 * unit, height: 60 * unit },
   };
 }
 

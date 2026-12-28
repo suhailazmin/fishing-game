@@ -19,6 +19,7 @@ The only tests are for saved games, and there is no linter. After a change, run 
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
 - `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
+- `src/share.ts`, `src/render/sharePicture.ts`: the picture of a catch for the device's share menu
 - `src/account/`: login with Google and online saves (Supabase, by plain web requests). `.env` holds the address, public key and Google client ID, `supabase/setup.sql` the database, and `docs/accounts.md` the setup steps
 - `src/main.ts`: connects everything and runs the frame loop
 - `public/sw.js`: offline copy

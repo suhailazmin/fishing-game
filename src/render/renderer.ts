@@ -26,6 +26,7 @@ import {
   drawPowerBar,
   drawProfileButton,
   drawPrompt,
+  drawShareButton,
   drawSoundButton,
   drawTensionBar,
   drawWallet,
@@ -195,7 +196,10 @@ export class Renderer {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
     }
-    if (phase.kind === 'caught') this.drawCatch(phase, progress.place, layout, time);
+    if (phase.kind === 'caught') {
+      this.drawCatch(phase, progress.place, layout, time);
+      if (game.canOpenMenu) drawShareButton(brush, layout);
+    }
     if (phase.kind === 'box' && phase.elapsed >= CONFIG.events.boxPull) {
       if (this.lastElapsed < CONFIG.events.boxPull) {
         effects.burst({ x: layout.width / 2, y: layout.height / 2 }, 46, layout.unit, [COLORS.coin, COLORS.coinLight, COLORS.star]);
@@ -244,6 +248,12 @@ export class Renderer {
     }
     // Floating words would cover the pause sign. They go on after it.
     if (!isPaused) effects.draw(brush, layout, dt);
+  }
+
+  /** Shows a few words that float up and fade. */
+  say(words: string): void {
+    const { clientWidth, clientHeight } = this.canvas;
+    this.effects.popup(words, { x: clientWidth / 2, y: clientHeight / 2 - 120 * this.unit }, COLORS.praise);
   }
 
   /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */

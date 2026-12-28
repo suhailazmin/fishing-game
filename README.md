@@ -46,6 +46,10 @@ Catches earn coins for better rods, reels, lines, bait and new places. Bait come
 
 **Trophy fish** are giants of a kind you have already caught. They bite now and then, and Big Bait brings them twice as often. Land one to turn its cup gold in the Journal.
 
+### Share a catch
+
+When the card of a catch is complete, press **Share** beside it. The game makes a picture with your fish, its weight and the link to the game, and opens your device's share menu. Where there is no such menu, the picture is saved instead. The game itself does not send or keep the picture.
+
 ### Reels and lines
 
 A better rod is better at everything. Reels and lines are a choice: apart from the free ones, each is better at one thing and worse at another. Buy one once and it is yours to swap at any time.
@@ -211,6 +215,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the profile window |
+| `src/share.ts` | Sharing a picture of a catch |
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
 | `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |

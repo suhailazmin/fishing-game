@@ -14,6 +14,7 @@ import { isInside, menuTargetAt, type Layout, type Point } from './render/layout
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
 import type { SavedGame } from './saveCode';
+import { shareCatch } from './share';
 import { setUpSaveScreen, summary } from './saveScreen';
 import {
   loadCollection,
@@ -97,12 +98,20 @@ void finishLogin().then(async (result) => {
   await sync.check();
 });
 
-/** The press now going on began on the profile button. */
-let pressedProfile = false;
-// Opens once the finger lifts. Any sooner, and the same tap could press something in the window.
+/** Sends a picture of the catch on screen. */
+async function share({ caught, coins }: Extract<Phase, { kind: 'caught' }>): Promise<void> {
+  const result = await shareCatch(caught, coins);
+  if (result === 'saved') renderer.say('Picture saved!');
+  if (result === 'failed') renderer.say('Could not share it');
+}
+
+/** What the button under the press now going on does. */
+let onLift: (() => void) | null = null;
+// Runs once the finger lifts. Any sooner, and the same tap could press something in the window that
+// opens. Browsers also only open their share menu then.
 canvas.addEventListener('click', () => {
-  if (pressedProfile) openSaveScreen();
-  pressedProfile = false;
+  onLift?.();
+  onLift = null;
 });
 
 /** What pressing a card does on each page of the shop. */
@@ -148,15 +157,19 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
 listenForHold(canvas, {
   onPress: (touch) => {
     synth.unlock();
-    pressedProfile = false;
+    onLift = null;
     if (!touch) return game.press();
-    const { ui: layout, origin } = readScreen(canvas);
+    const { ui: layout, scene, origin } = readScreen(canvas);
     const point = { x: touch.x - origin.x, y: touch.y - origin.y };
     const { phase } = game;
     if (phase.kind === 'menu') return pressMenu(point, phase, layout);
     if (isInside(point, layout.soundButton)) return changeSoundMode();
     if (game.canOpenMenu && isInside(point, layout.profileButton)) {
-      pressedProfile = true;
+      onLift = openSaveScreen;
+      return sounds.click(true);
+    }
+    if (phase.kind === 'caught' && game.canOpenMenu && isInside(touch, scene.shareButton)) {
+      onLift = () => void share(phase);
       return sounds.click(true);
     }
     const screens = Object.keys(layout.menuButtons) as Screen[];

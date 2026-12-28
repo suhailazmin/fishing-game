@@ -633,6 +633,23 @@ export function drawProfileButton(brush: Brush, needsLogin: boolean, hat: string
   brush.circle(box.x + 5 * s, box.y + 5 * s, 5.5 * s, COLORS.alert);
 }
 
+/** Makes a picture of the catch to send to friends. */
+export function drawShareButton(brush: Brush, { shareButton: box, unit }: Layout): void {
+  brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, 14 * unit, COLORS.glass);
+  brush.rounded(box.x, box.y, box.width, box.height, 14 * unit, COLORS.button);
+  const x = box.x + box.width / 2;
+  const y = box.y + 23 * unit;
+  // Three dots joined by lines.
+  const from = { x: x - 9 * unit, y };
+  for (const side of [-1, 1]) {
+    const to = { x: x + 8 * unit, y: y + side * 9 * unit };
+    brush.line(from, to, 2.6 * unit, COLORS.textLight);
+    brush.circle(to.x, to.y, 4.6 * unit, COLORS.textLight);
+  }
+  brush.circle(from.x, from.y, 4.6 * unit, COLORS.textLight);
+  brush.text('Share', x, box.y + 48 * unit, 13 * unit, COLORS.textLight, 700);
+}
+
 /** A speaker with waves, a buzzing phone, or a speaker with a cross. */
 export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: box }: Layout): void {
   const x = box.x + box.width / 2;
