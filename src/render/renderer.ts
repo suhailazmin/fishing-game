@@ -61,6 +61,8 @@ const DIM_COLOR: Rgb = [10, 24, 38];
 const HIDDEN_GLOW: Rgb = [255, 205, 96];
 const FLASH_COLOR: Rgb = [255, 242, 200];
 const FLASH_TIME = 0.4;
+/** How dark the scene behind the logo on the title screen is. */
+const TITLE_DARKNESS = 0.62;
 /** Seconds for a rare event to come in. */
 const ARRIVAL = 1.4;
 
@@ -94,6 +96,10 @@ export class Renderer {
   private readonly effects = new Effects();
   private readonly grain = new Grain();
   private readonly statusBar: StatusBar;
+  /** On the title screen the scene is dark, without signs and buttons. */
+  isTitle = true;
+  /** How dark the title screen is now, from 0 to 1. */
+  private titleShade = 1;
   private wasInAir = false;
   private lastBait = '';
   /** Where the spot is drawn. It drifts to its new place after each cast. */
@@ -139,7 +145,9 @@ export class Renderer {
     this.lastTime = time;
     const { scene: layout, ui, origin } = this.resize();
     startFrame();
-    const blendTop = () => this.statusBar.blend(brush, layout.width, origin.y, layout.unit);
+    const plainTop = this.statusBar.plainHeight(origin.y, layout);
+    const blendTop = () => this.statusBar.blend(brush, layout.width, plainTop, layout.unit);
+    this.titleShade = towards(this.titleShade, this.isTitle ? 1 : 0, dt * 3);
 
     if (phase.kind === 'menu') {
       this.splashes.clear();
@@ -215,7 +223,9 @@ export class Renderer {
     }
     this.lastElapsed = phase.kind === 'caught' || phase.kind === 'box' ? phase.elapsed : 0;
 
+    if (this.titleShade > 0) brush.rect(0, 0, layout.width, layout.height, `rgba(0, 0, 0, ${TITLE_DARKNESS * this.titleShade})`);
     blendTop();
+    if (this.isTitle) return;
     // From here on, everything keeps clear of the notch and the home bar.
     ctx.save();
     ctx.translate(origin.x, origin.y);
@@ -224,7 +234,7 @@ export class Renderer {
     const downpour = progress.place === 'ice' && !tip ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
-    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time, origin.y === 0);
+    drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time, plainTop === 0);
     drawSoundButton(brush, soundMode, ui);
     if (game.canOpenMenu) drawProfileButton(brush, needsLogin || !isSaved, progress.hat, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);

@@ -9,6 +9,8 @@ const SPOTS = 16;
 const SMALLEST_CHANGE = 2;
 /** How far below the status bar the plain colour takes to turn into the picture. */
 const LENGTH = 130;
+/** How far an iPhone's fade reaches into a game that starts below the status bar. */
+const FADE_REACH = 24;
 
 /**
  * Makes the phone's status bar and the picture look like one. iPhones lay a fading colour over the top
@@ -19,6 +21,8 @@ export class StatusBar {
   private readonly small: CanvasRenderingContext2D | null;
   /** Installed iPhone games take the colour from the page. In a browser, the page also colours the bar at the bottom. */
   private readonly isInstalled = window.matchMedia('(display-mode: standalone)').matches;
+  /** Only Apple devices have this value. */
+  private readonly isAppleApp = (navigator as { standalone?: boolean }).standalone === true;
   private color: Rgb | null = null;
   private published = '';
   private next = 0;
@@ -30,7 +34,15 @@ export class StatusBar {
     this.small = small.getContext('2d', { willReadFrequently: true });
   }
 
-  /** Call after drawing the scene and before the signs and buttons. `top` is the space the phone keeps for its status bar. */
+  /**
+   * How much of the top must be one plain colour. `inset` is the space the phone says it keeps for its status bar.
+   * Some iPhones say 0 and put the game below the bar, but still fade its top.
+   */
+  plainHeight(inset: number, { width, height }: { width: number; height: number }): number {
+    return inset || (this.isAppleApp && height > width ? FADE_REACH : 0);
+  }
+
+  /** Call after drawing the scene and before the signs and buttons. `top` is the plain height. */
   blend(brush: Brush, width: number, top: number, unit: number): void {
     const now = performance.now();
     if (now >= this.next) {

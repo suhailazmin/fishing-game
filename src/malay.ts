@@ -502,6 +502,7 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast.':
     'Fishing Life, permainan memancing. Tahan tetikus, jari atau bar ruang untuk melontar.',
   'Install app': 'Pasang aplikasi',
+  'Tap to play': 'Ketik untuk main',
   'Play as guest': 'Main sebagai tetamu',
   'Continue with Google': 'Teruskan dengan Google',
   Guest: 'Tetamu',

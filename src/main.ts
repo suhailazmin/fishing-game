@@ -288,6 +288,8 @@ keepOffline();
 
 // The logo is a title screen: the first press starts the game and hides it.
 function hideTitle(): void {
+  renderer.isTitle = false;
+  document.querySelector('#tap')?.remove();
   document.querySelector('#start')?.remove();
   document.querySelector('#extras')?.remove();
   const logo = document.querySelector('#logo');
@@ -296,11 +298,27 @@ function hideTitle(): void {
   else logo?.classList.add('gone');
 }
 setUpStart(hideTitle);
-window.addEventListener('pointerdown', hideTitle, { once: true });
-window.addEventListener('keydown', ({ code }) => {
-  // Tab moves between the buttons, so it does not count.
-  if (code !== 'Tab') hideTitle();
+// This button covers the whole screen, so the press that starts the game does not also cast the line.
+document.querySelector('#tap')?.addEventListener('click', () => {
+  synth.unlock();
+  hideTitle();
 });
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (!renderer.isTitle) return;
+    // Tab moves between the buttons, and the other buttons have their own use for a key.
+    const button = event.target instanceof Element ? event.target.closest('button') : null;
+    if (event.code === 'Tab' || (button && button.id !== 'tap')) return;
+    // Nor does the key do anything else.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.repeat) return;
+    synth.unlock();
+    hideTitle();
+  },
+  true,
+);
 
 let hasAskedToKeep = false;
 let last = performance.now();

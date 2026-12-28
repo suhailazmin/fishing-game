@@ -22,7 +22,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 
 ## How to play
 
-The game opens with a short splash screen. Press anywhere or any key to skip it.
+The game opens with a short splash screen. Press anywhere or any key to skip it. On the title screen, tap anywhere or press any key to play.
 
 1. **Cast:** hold to fill the power bar, then let go. Longer casts find rarer fish.
 2. **Wait:** don't press until you see the red **!**
