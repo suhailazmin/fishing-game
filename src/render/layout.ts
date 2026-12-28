@@ -137,7 +137,7 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
 export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id), 'records'];
 export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait', 'style', 'decor'];
 
-export const GOALS_PAGES: GoalsPage[] = ['today', 'week'];
+export const GOALS_PAGES: GoalsPage[] = ['today', 'week', 'orders'];
 
 export const TANK_PAGES: TankPage[] = ['view', 'fish', 'tanks', 'things'];
 
@@ -172,7 +172,7 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
   // The titles of the goals and the aquarium are longer, so in an almost square window their tabs go below.
-  const roomNeeded = screen === 'goals' ? 540 : screen === 'tank' ? 720 : 0;
+  const roomNeeded = screen === 'goals' ? 680 : screen === 'tank' ? 720 : 0;
   const tabsBeside = isWide && width >= roomNeeded * unit;
   const titleRoom = (tabsBeside ? 206 : 20) * unit;
   const tabWidth = Math.min((screen === 'tank' ? 104 : 116) * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
@@ -264,7 +264,7 @@ export interface GoalSection {
   cards: Box[];
 }
 
-/** Today's challenges and the goals: side by side on wide screens, one above the other on tall ones. The week has a page of its own. */
+/** Today's challenges and the goals: side by side on wide screens, one above the other on tall ones. The week has a page of its own, and so do the orders, which use the same cards. */
 export function computeGoals(layout: Layout): { daily: GoalSection; goals: GoalSection; weekly: GoalSection } {
   const { width, height, unit } = layout;
   const isWide = width > height;

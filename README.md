@@ -15,6 +15,8 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
+- Orders from villagers, who pay extra for the fish they want
+- Catch fish in a row to sell them for more
 - Day, night and rain. Some fish only bite at certain times.
 - Rare events: a school of fish, a coin box or a giant shadow in the water
 
@@ -53,10 +55,11 @@ When the card of a catch is complete, press **Share** beside it. The game makes 
 
 ### Challenges
 
-The Goals screen has two pages:
+The Goals screen has three pages:
 
 - **Today:** 3 challenges for today, and your next goals.
 - **This week:** 3 bigger challenges. New ones start every Monday, and what you did not finish is gone.
+- **Orders:** 3 fish that villagers want. See below.
 
 Challenges pay more once you open a better place, wherever you fish:
 
@@ -67,6 +70,24 @@ Challenges pay more once you open a better place, wherever you fish:
 | Kelong Laut | 150, 300 and 600 coins | 1,000, 2,000 and 3,500 coins |
 
 One catch can count for both. A red dot on the Goals button means that there are new ones to see.
+
+### Orders
+
+Three villagers each want a fish, and some only take a heavy one. Catch it, and you get their coins on top of its normal price. The card shows where the fish lives and when it bites, in green if it is biting now.
+
+- The orders are spread over the places you have opened, so you may have to travel.
+- Once all 3 are done, new ones come at once. New ones also come each day.
+- They pay more once you open a better place, and half as much again for a heavy fish:
+
+| Best place you have opened | Common | Uncommon | Rare |
+| --- | --- | --- | --- |
+| Tasik Rimba | 30 | 45 | 80 |
+| Jeti Kampung | 120 | 180 | 320 |
+| Kelong Laut | 360 | 540 | 960 |
+
+### Fish in a row
+
+From the second fish you catch in a row, the next one sells for 2% more, and each one after that adds another 2%, up to 20%. A sign with a flame shows the bonus for the next fish. Lose a fish, or pull before it bites, and you start again.
 
 ### Reels and lines
 
@@ -252,7 +273,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, the tips for special moves, the aquarium, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, orders, fish in a row, the tips for special moves, the aquarium, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 

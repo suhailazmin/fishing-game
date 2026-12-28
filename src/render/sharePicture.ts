@@ -24,7 +24,7 @@ export function paintSharePicture(caught: CaughtFish, coins: number, logo: HTMLI
   brush.rect(0, 0, WIDTH, HEIGHT, 'rgba(10, 24, 38, 0.22)');
 
   const layout = { ...computeLayout(WIDTH, HEIGHT), unit: CARD_UNIT };
-  drawCatchCard(brush, caught, coins, SETTLED, SETTLED, layout, true);
+  drawCatchCard(brush, caught, coins, 0, SETTLED, SETTLED, layout, true);
 
   // The logo above the card, if it has loaded.
   if (logo.complete && logo.naturalWidth > 0) {

@@ -194,5 +194,13 @@
     "hide",
     "puff",
     "roll"
+  ],
+  "villagers": [
+    "ros",
+    "din",
+    "wan",
+    "lim",
+    "devi",
+    "lina"
   ]
 }

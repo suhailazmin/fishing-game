@@ -5,11 +5,12 @@ import { breakRow, challengeReward, countCatch, countGreatCast, localDate, refre
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
-import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgress, useBait } from './progress';
+import { fillOrder, orderReward, refreshOrders } from './orders';
+import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
+import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
 import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { say } from '../language';
 import { World } from './world';
@@ -34,7 +35,7 @@ export class Game {
     private readonly random: Random = Math.random,
     private readonly today: () => string = localDate,
   ) {
-    refreshChallenges(progress, today());
+    this.refresh();
     this.world = new World(progress.clock, random);
     this.spot = newSpot(progress.place, random);
   }
@@ -67,7 +68,7 @@ export class Game {
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
     this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today', tankPage: 'view', tankSheet: 0 };
-    refreshChallenges(this.progress, this.today());
+    this.refresh();
     if (screen === 'goals') this.progress.daily.seen = true;
     if (screen === 'tank' && fishInTank(this.progress, this.collection).length === 0) fillTank(this.progress, this.collection);
     // Fish caught before goals existed may have finished some already.
@@ -81,7 +82,7 @@ export class Game {
     this.world.clock = progress.clock;
     this.notices.length = 0;
     this.spot = newSpot(progress.place, this.random);
-    refreshChallenges(progress, this.today());
+    this.refresh();
     this.save();
   }
 
@@ -134,8 +135,10 @@ export class Game {
   showGoalsPage(page: GoalsPage): void {
     if (this.current.kind !== 'menu') return;
     this.current.goalsPage = page;
-    if (page !== 'week' || this.progress.weekly.seen) return;
-    this.progress.weekly.seen = true;
+    if (page === 'today') return;
+    const shown = page === 'week' ? this.progress.weekly : this.progress.orders;
+    if (shown.seen) return;
+    shown.seen = true;
     this.save();
   }
 
@@ -325,6 +328,21 @@ export class Game {
 
   private payChallenges(done: Challenge[]): void {
     for (const challenge of done) this.pay(say('Challenge done: {challenge}', { challenge: say(challenge.text) }), challengeReward(challenge, this.progress));
+  }
+
+  /** Brings new challenges and orders when it is time for them. */
+  private refresh(): void {
+    refreshChallenges(this.progress, this.today());
+    refreshOrders(this.progress, this.today(), this.random);
+  }
+
+  /** Pays the villager's order that this fish was for, if there is one. */
+  private payOrder(caught: CaughtFish): void {
+    const order = fillOrder(this.progress, caught);
+    if (!order) return;
+    const name = CONFIG.villagers.find(({ id }) => id === order.villager)?.name ?? '';
+    this.pay(say('Order done: {fish} for {name}', { fish: caught.species.name, name }), orderReward(order, this.progress));
+    this.refresh();
   }
 
   private save(): void {
@@ -523,15 +541,17 @@ export class Game {
         if (result === 'landed') {
           const record = this.withMedals(() => addCatch(this.collection, phase.fish));
           if (record === 'new-species') this.welcome(phase.fish.species.id);
-          const coins = coinsFor(phase.fish);
           const { progress } = this;
+          const bonus = streakBonus(progress.streak);
+          const coins = withBonus(coinsFor(phase.fish), bonus);
           this.earn(coins);
           progress.streak += 1;
           progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
           this.changeSpot(true);
-          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, record, ready: readyTime(phase.fish) };
+          this.current = { kind: 'caught', elapsed: 0, caught: phase.fish, coins, bonus, record, ready: readyTime(phase.fish) };
           // The time can change during a fight, so both the bite and the landing count.
           this.payChallenges(countCatch(progress, phase.fish, [...phase.times, ...this.world.times]));
+          this.payOrder(phase.fish);
           this.finishChange();
         } else if (result !== 'ongoing') {
           this.miss(result);
@@ -554,7 +574,7 @@ export class Game {
   }
 
   private startCharging(): void {
-    refreshChallenges(this.progress, this.today());
+    this.refresh();
     this.current = { kind: 'charging', elapsed: 0, power: 0 };
   }
 }

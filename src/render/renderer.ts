@@ -23,6 +23,7 @@ import {
   drawMenuButtons,
   drawNotice,
   drawMoveTip,
+  drawStreakSign,
   drawPaused,
   drawPowerBar,
   drawProfileButton,
@@ -225,6 +226,8 @@ export class Renderer {
     drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
     drawBaitSign(brush, progress.bait, left, ui);
+    // The card of a catch shows its own bonus, which is not that of the next fish.
+    if (phase.kind !== 'caught') drawStreakSign(brush, progress.streak, Number.isFinite(left), ui);
     // Said between casts, so it does not get in the way of a fight.
     // Another saved game was loaded, so its bait did not run out.
     if (progress !== this.lastProgress) this.lastBait = '';
@@ -261,15 +264,15 @@ export class Renderer {
     this.effects.popup(words, { x: clientWidth / 2, y: clientHeight / 2 - 120 * this.unit }, COLORS.praise);
   }
 
-  /** Marks the shop or map when there is something new to buy, goals when there are new challenges, and the aquarium when it is new. */
-  private menuDots({ coins, rods, reels, lines, places, daily, weekly, tankFish }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+  /** Marks the shop or map when there is something new to buy, goals when there are new challenges or orders, and the aquarium when it is new. */
+  private menuDots({ coins, rods, reels, lines, places, daily, weekly, orders, tankFish }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
     const canBuy = (goods: { id: string; price: number }[], owned: string[]) =>
       goods.some(({ id, price }) => price <= coins && !owned.includes(id));
     return {
       fish: false,
       shop: canBuy(CONFIG.rods, rods) || canBuy(CONFIG.reels, reels) || canBuy(CONFIG.lines, lines),
       map: canBuy(CONFIG.places, places),
-      goals: hasPlayed && (!daily.seen || !weekly.seen),
+      goals: hasPlayed && (!daily.seen || !weekly.seen || !orders.seen),
       // Until the player has looked at it once.
       tank: hasPlayed && tankFish.length === 0,
     };
@@ -279,7 +282,7 @@ export class Renderer {
   private drawCatch(phase: CaughtPhase, place: PlaceId, layout: Layout, time: number): void {
     const { brush, effects } = this;
     const { width, height, unit } = layout;
-    const { caught, elapsed, coins } = phase;
+    const { caught, elapsed, coins, bonus } = phase;
     const { species } = caught;
     const landing = landingOf(caught);
     const middle = { x: width / 2, y: height / 2 };
@@ -315,7 +318,7 @@ export class Renderer {
     brush.ctx.save();
     // The scene has moved on already this frame, so no time passes here.
     if (landing.slams) effects.applyShake(brush, layout, time, 0);
-    drawCatchCard(brush, caught, coins, elapsed, time, layout, effects.isCalm);
+    drawCatchCard(brush, caught, coins, bonus, elapsed, time, layout, effects.isCalm);
     brush.ctx.restore();
 
     const flash = 1 - (elapsed - landing.card) / FLASH_TIME;

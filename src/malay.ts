@@ -282,6 +282,14 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Kinds found': 'Jenis ditemui',
   'Trophies won': 'Trofi dimenangi',
 
+  // Orders from villagers, and fish in a row
+  Orders: 'Pesanan',
+  'Finish all 3 for new ones': 'Siapkan ketiga-tiga untuk pesanan baharu',
+  '{weight} kg or more': '{weight} kg atau lebih',
+  'Any size': 'Semua saiz',
+  'Order done: {fish} for {name}': 'Pesanan siap: {fish} untuk {name}',
+  '{count} in a row: +{bonus}%': '{count} berturut-turut: +{bonus}%',
+
   // Challenges
   'Catch 5 fish': 'Tangkap 5 ekor ikan',
   'Make 4 great casts': 'Buat 4 lontaran hebat',

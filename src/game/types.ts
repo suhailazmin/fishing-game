@@ -38,6 +38,8 @@ export interface Place {
   coinBonus: number;
   /** Challenges pay this many times more once it is open. */
   challengeBonus: number;
+  /** The same for orders. */
+  orderBonus: number;
 }
 
 /** The rare events: a school of one kind of fish, a box of coins, and a trophy fish. */
@@ -190,6 +192,29 @@ export interface Daily {
   tasks: DailyTask[];
 }
 
+/** Someone who orders fish. */
+export interface Villager {
+  id: string;
+  name: string;
+}
+
+export interface Order {
+  /** Ids of who asks, and of the fish. */
+  villager: string;
+  fish: string;
+  /** In kilograms. 0 if any size will do. */
+  minWeight: number;
+  isDone: boolean;
+}
+
+export interface Orders {
+  /** The day they came, like 2026-12-31. */
+  date: string;
+  /** The player has seen them on the Goals screen. */
+  seen: boolean;
+  list: Order[];
+}
+
 /** Everything the player has earned, apart from the fish collection. */
 export interface Progress {
   coins: number;
@@ -226,6 +251,7 @@ export interface Progress {
   daily: Daily;
   /** The same for the challenges of the week. */
   weekly: Daily;
+  orders: Orders;
   /** Time of day to continue from, in seconds. */
   clock: number;
   greatCasts: number;
@@ -252,7 +278,7 @@ export type TankPage = 'view' | 'fish' | 'tanks' | 'things';
 export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style' | 'decor';
 
 /** The pages of the Goals screen. */
-export type GoalsPage = 'today' | 'week';
+export type GoalsPage = 'today' | 'week' | 'orders';
 
 /** The pages of the journal: the fish of each place, and the player's records. */
 export type JournalPage = PlaceId | 'records';
@@ -387,7 +413,8 @@ export type Phase =
   | { kind: 'reeling'; reeling: boolean; paused: boolean; tip: { move: FightMove; age: number } | null; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
-  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
+  /** `bonus` is the percentage in `coins` for fish caught in a row. */
+  | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; bonus: number; record: CatchRecord; ready: number }
   /** `tankPage` is the page of the aquarium, and `tankSheet` counts the sheets of fish there. `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
   | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage; tankPage: TankPage; tankSheet: number }
   | { kind: 'missed'; elapsed: number; reason: MissReason };

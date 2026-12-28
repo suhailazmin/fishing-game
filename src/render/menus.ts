@@ -2,10 +2,11 @@ import { CONFIG } from '../config';
 import { currentTank, fishInTank, fishOnTankSheet, tankSheetCount } from '../game/aquarium';
 import { challengeOf, challengeReward } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
+import { orderedFish, orderReward } from '../game/orders';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
+import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Order, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
 import type { World } from '../game/world';
 import { say } from '../language';
 import { drawAquarium, drawRoom, drawTankPicture, drawThingPicture } from './aquarium';
@@ -82,7 +83,7 @@ export function drawMenu(
       break;
     }
     case 'goals':
-      drawGoalsScreen(brush, menu, collection, progress, layout);
+      drawGoalsScreen(brush, menu, collection, progress, world, layout, time);
       break;
     case 'tank':
       drawTankScreen(brush, menu, collection, progress, layout, time);
@@ -428,16 +429,16 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
   drawChoice(brush, button, state, { inUse: "You're here", owned: 'Travel' }, progress.coins);
 }
 
-const GOALS_TITLES: Record<GoalsPage, string> = { today: 'Today', week: 'This week' };
+const GOALS_TITLES: Record<GoalsPage, string> = { today: 'Today', week: 'This week', orders: 'Orders' };
 
-function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection: Collection, progress: Progress, layout: Layout): void {
+function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection: Collection, progress: Progress, world: World, layout: Layout, time: number): void {
   const { unit } = layout;
   const { daily, goals, weekly } = computeGoals(layout);
   const { tabs } = computeMenu(layout, 'goals', 1);
   GOALS_PAGES.forEach((page, i) => {
     const tab = tabs[i]!;
     drawTab(brush, GOALS_TITLES[page], page === goalsPage, tab, unit);
-    if (page === 'week' && !progress.weekly.seen) drawDot(brush, tab.x + tab.width - 5 * unit, tab.y + 7 * unit, unit);
+    if ((page === 'week' && !progress.weekly.seen) || (page === 'orders' && !progress.orders.seen)) drawDot(brush, tab.x + tab.width - 5 * unit, tab.y + 7 * unit, unit);
   });
   const heading = (text: string, { x, y }: Point) => brush.text(text, x, y, 16 * unit, COLORS.textLight, 700);
 
@@ -450,6 +451,15 @@ function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection
   if (goalsPage === 'week') {
     heading('New ones every Monday', weekly.heading);
     drawTasks(progress.weekly.tasks, weekly.cards);
+    return;
+  }
+  if (goalsPage === 'orders') {
+    heading('Finish all 3 for new ones', weekly.heading);
+    progress.orders.list.forEach((order, i) => {
+      const species = orderedFish(order);
+      const box = weekly.cards[i];
+      if (species && box) drawOrderCard(brush, order, species, orderReward(order, progress), collection.has(species.id), world.isBiting(species), box, time + i);
+    });
     return;
   }
   heading('Today only', daily.heading);
@@ -537,6 +547,32 @@ function drawGoalCard(brush: Brush, goal: Pick<Goal, 'text' | 'target' | 'reward
   brush.text(`${shown} / ${goal.target}`, bar.x + bar.width / 2, rowY, 12 * scale, COLORS.text, 700);
   if (isDone) brush.text('Done!', x + 112 * scale, rowY, 16 * scale, COLORS.praise, 800, 90 * scale);
   else drawCoins(brush, `+${goal.reward}`, x + 112 * scale, rowY, 16 * scale, COLORS.text);
+}
+
+/** A villager's order: the fish, how heavy, where and when it bites, and the coins. Designed at 340 x 78 and scaled to fit. */
+function drawOrderCard(brush: Brush, order: Order, species: FishSpecies, reward: number, isKnown: boolean, isBiting: boolean, box: Box, time: number): void {
+  const scale = Math.min(box.width / 340, box.height / 78);
+  const at = (x: number, y: number): Point => ({ x: box.x + box.width / 2 + x * scale, y: box.y + box.height / 2 + y * scale });
+  const line = (text: string, x: number, y: number, size: number, room: number, color = COLORS.text, weight = 600) =>
+    brush.text(text, at(x, y).x, at(x, y).y, size * scale, color, weight, room * scale);
+  drawCard(brush, box, scale, order.isDone);
+  const water = at(-164, -33);
+  brush.rounded(water.x, water.y, 84 * scale, 66 * scale, 8 * scale, isKnown ? COLORS.slotWater : COLORS.slotWaterEmpty);
+  drawFish(brush, species.id, { ...at(-120, 0), length: 62 * scale, swish: isKnown ? Math.sin(time * 4) : 0, silhouette: isKnown ? undefined : COLORS.silhouette });
+
+  const place = CONFIG.places.find(({ id }) => id === species.place)?.name ?? '';
+  const times = species.bites?.map((when) => say(TIME_NAMES[when])).join(', ') ?? 'Any time';
+  line(species.name, -5, -24, 16, 136, COLORS.text, 800);
+  line(order.minWeight > 0 ? say('{weight} kg or more', { weight: order.minWeight }) : 'Any size', -5, -6, 12.5, 136, COLORS.text, 700);
+  line(place, -5, 11, 12, 136);
+  // Green means that it bites now, like in the Journal.
+  line(times, -5, 27, 11.5, 136, isBiting ? COLORS.praise : COLORS.timeOff, 700);
+
+  const name = CONFIG.villagers.find(({ id }) => id === order.villager)?.name ?? '';
+  line(name, 116, -14, 13, 92, COLORS.text, 700);
+  const coins = at(116, 11);
+  if (order.isDone) line('Done!', 116, 11, 16, 90, COLORS.praise, 800);
+  else drawCoins(brush, `+${reward}`, coins.x, coins.y, 16 * scale, COLORS.text);
 }
 
 /** A small "i": press the card to read more. */

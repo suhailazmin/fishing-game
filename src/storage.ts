@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 import type { Volumes } from './audio/synth';
 import type { Language } from './language';
 import { newProgress } from './game/progress';
-import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
+import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Order, Orders, Progress, SoundMode } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -87,6 +87,19 @@ function dailyFrom(saved: unknown, challenges: Challenge[]): Daily | null {
   return tasks.length === saved.tasks.length ? { date: saved.date, seen: saved.seen === true, tasks } : null;
 }
 
+/** Leaves out orders that are damaged. If none are left, new ones come. */
+function ordersFrom(saved: unknown): Orders {
+  if (!isObject(saved) || typeof saved.date !== 'string' || !Array.isArray(saved.list)) return newProgress().orders;
+  const list = saved.list.flatMap((order: unknown): Order[] => {
+    if (!isObject(order) || !isCount(order.minWeight)) return [];
+    const villager = CONFIG.villagers.find(({ id }) => id === order.villager);
+    const fish = CONFIG.fish.find(({ id }) => id === order.fish);
+    if (!villager || !fish || order.minWeight > fish.weightMax) return [];
+    return [{ villager: villager.id, fish: fish.id, minWeight: order.minWeight, isDone: order.isDone === true }];
+  });
+  return { date: saved.date, seen: saved.seen === true, list: list.slice(0, CONFIG.orders.count) };
+}
+
 /** Builds coins, rods, places and goals from saved data. Anything damaged falls back to a fresh start. */
 export function progressFrom(saved: unknown): Progress {
   const progress = newProgress();
@@ -134,6 +147,7 @@ export function progressFrom(saved: unknown): Progress {
   if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
   progress.daily = dailyFrom(saved.daily, CONFIG.challenges) ?? progress.daily;
   progress.weekly = dailyFrom(saved.weekly, CONFIG.weeklyChallenges) ?? progress.weekly;
+  progress.orders = ordersFrom(saved.orders);
   const seen: unknown[] = Array.isArray(saved.movesSeen) ? saved.movesSeen : [];
   progress.movesSeen = CONFIG.moveTips.map(({ id }) => id).filter((id) => seen.includes(id));
   const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];

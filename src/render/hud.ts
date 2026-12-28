@@ -2,6 +2,7 @@ import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
 import { say } from '../language';
 import { moveProgress } from '../game/fight';
+import { streakBonus } from '../game/progress';
 import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
@@ -231,6 +232,35 @@ export function drawBaitSign(brush: Brush, id: string, left: number, { unit }: L
   brush.rounded(10 * unit, y - 14 * unit, textWidth + 46 * unit, 28 * unit, 14 * unit, COLORS.glass);
   drawBait(brush, id, 28 * unit, y, 24 * unit);
   brush.text(label, 44 * unit + textWidth / 2, y, size, COLORS.textLight, 700);
+}
+
+/** A small flame, for fish caught in a row. */
+function drawFlame(brush: Brush, x: number, y: number, size: number): void {
+  const { ctx } = brush;
+  for (const [scale, color] of [[1, COLORS.bobber], [0.55, COLORS.coinLight]] as const) {
+    const s = size * scale;
+    const bottom = y + size * 0.5;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.05, bottom - s);
+    ctx.bezierCurveTo(x + s * 0.1, bottom - s * 0.68, x + s * 0.42, bottom - s * 0.58, x + s * 0.36, bottom - s * 0.25);
+    ctx.bezierCurveTo(x + s * 0.32, bottom, x - s * 0.32, bottom, x - s * 0.36, bottom - s * 0.25);
+    ctx.bezierCurveTo(x - s * 0.4, bottom - s * 0.55, x - s * 0.08, bottom - s * 0.62, x + s * 0.05, bottom - s);
+    ctx.fill();
+  }
+}
+
+/** Fish caught in a row and what that adds to the next one, below the other signs on the left. */
+export function drawStreakSign(brush: Brush, streak: number, hasBaitSign: boolean, { unit }: Layout): void {
+  const bonus = streakBonus(streak);
+  if (bonus === 0) return;
+  const label = say('{count} in a row: +{bonus}%', { count: streak, bonus });
+  const size = 13 * unit;
+  const textWidth = brush.measure(label, size, 700);
+  const y = (hasBaitSign ? 182 : 150) * unit;
+  brush.rounded(10 * unit, y - 14 * unit, textWidth + 42 * unit, 28 * unit, 14 * unit, COLORS.glass);
+  drawFlame(brush, 27 * unit, y, 19 * unit);
+  brush.text(label, 40 * unit + textWidth / 2, y, size, COLORS.textLight, 700);
 }
 
 /** A finished goal or a new medal, sliding in below the message at the top. */
@@ -642,6 +672,7 @@ export function drawCatchCard(
   brush: Brush,
   caught: CaughtFish,
   coins: number,
+  bonus: number,
   elapsed: number,
   time: number,
   { width, height, unit }: Layout,
@@ -687,6 +718,13 @@ export function drawCatchCard(
     length: Math.min(158, 44 / fishReach(species.id)) * unit,
     swish: Math.sin(time * 5),
   });
+
+  // Part of the coins, for fish caught in a row.
+  if (bonus > 0) {
+    brush.rounded(-w / 2 + 14 * unit, top + 14 * unit, 58 * unit, 20 * unit, 10 * unit, COLORS.glass);
+    drawFlame(brush, -w / 2 + 25 * unit, top + 24 * unit, 14 * unit);
+    brush.text(`+${bonus}%`, -w / 2 + 49 * unit, top + 24.5 * unit, 12 * unit, COLORS.textLight, 700);
+  }
 
   brush.text(species.name, 0, top + 123 * unit, 24 * unit, COLORS.text, 800);
   brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);

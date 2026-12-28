@@ -64,6 +64,7 @@ const DEFAULTS = {
   weekly: () => ({ date: '', seen: false, tasks: [] }),
   clock: () => 0,
   movesSeen: () => [],
+  orders: () => ({ date: '', seen: false, list: [] }),
 };
 
 /** The game that an old save must turn into: everything in it, and defaults for the rest. */
@@ -111,6 +112,7 @@ const fullGame = () => ({
     streak: 6,
     bestStreak: 17,
     movesSeen: ['dash', 'hide', 'roll'],
+    orders: { date: '2026-12-31', seen: true, list: [{ villager: 'lim', fish: 'catfish', minWeight: 13, isDone: true }, { villager: 'ros', fish: 'bilis', minWeight: 0, isDone: false }] },
   },
 });
 

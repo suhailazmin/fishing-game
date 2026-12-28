@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, MoveTip, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, MoveTip, Villager, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -253,6 +253,11 @@ export const CONFIG = {
     rarityValue: { common: 5, uncommon: 11, rare: 26, epic: 60, legendary: 140 } satisfies Record<Rarity, number>,
     /** The heaviest fish of a species sells for this much more (1 = double). */
     heavyBonus: 1,
+    /**
+     * Fish caught in a row sell for more: this many percent for each one after the first, up to `most`.
+     * For a player who lands 9 of 10 fish, that is about 11% more coins.
+     */
+    streak: { percent: 2, most: 20 },
   },
 
   /** The first rod is free. Better rods help, but no rod can win a fight by itself. */
@@ -341,11 +346,33 @@ export const CONFIG = {
   /** With an any-time bait, fish that would not bite now are this many times likelier than others as rare as them. */
   awayBonus: 3,
 
+  /**
+   * Villagers who each ask for a fish. New ones come once all are done, or on a new day. They ask in different
+   * places, so a player who stays in the best place earns little from them, and one who travels earns about 10% more.
+   */
+  orders: {
+    count: 3,
+    /** Coins on top of the price of the fish, times the `orderBonus` of the best open place. Other fish are never asked for. */
+    rewards: { common: 30, uncommon: 45, rare: 80 } as Partial<Record<Rarity, number>>,
+    /** How often a heavy one is asked for, how heavy (0 is the lightest of its kind and 1 the heaviest), and how many times more it pays. */
+    heavyChance: 0.5,
+    heavyFrom: 0.4,
+    heavyReward: 1.5,
+  },
+  villagers: [
+    { id: 'ros', name: 'Mak Cik Ros' },
+    { id: 'din', name: 'Pak Din' },
+    { id: 'wan', name: 'Tok Wan' },
+    { id: 'lim', name: 'Uncle Lim' },
+    { id: 'devi', name: 'Auntie Devi' },
+    { id: 'lina', name: 'Kak Lina' },
+  ] satisfies Villager[] as Villager[],
+
   /** Daily and weekly challenges pay `challengeBonus` times their reward, for the best place the player has opened. It grows faster than `coinBonus`, because better rods and bait bring more coins too. */
   places: [
-    { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1, challengeBonus: 1 },
-    { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5, challengeBonus: 2 },
-    { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2, challengeBonus: 5 },
+    { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1, challengeBonus: 1, orderBonus: 1 },
+    { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5, challengeBonus: 2, orderBonus: 4 },
+    { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2, challengeBonus: 5, orderBonus: 12 },
   ] satisfies Place[] as Place[],
 
   /** How many goals are open at once. */

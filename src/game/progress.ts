@@ -41,6 +41,7 @@ export const newProgress = (): Progress => ({
   goalsDone: [],
   daily: { date: '', seen: false, tasks: [] },
   weekly: { date: '', seen: false, tasks: [] },
+  orders: { date: '', seen: false, list: [] },
   clock: 0,
   greatCasts: 0,
   streak: 0,
@@ -71,6 +72,15 @@ export const useBait = (progress: Progress): void => {
 const findPlace = (id: PlaceId): Place => CONFIG.places.find((place) => place.id === id) ?? firstPlace;
 
 export const currentPlace = (progress: Progress): Place => findPlace(progress.place);
+
+/** How many percent more the next fish sells for, after this many in a row. */
+export function streakBonus(streak: number): number {
+  const { percent, most } = CONFIG.coins.streak;
+  return Math.min(most, Math.max(0, streak - 1) * percent);
+}
+
+/** The price with the bonus. Rounded up, so that it is always at least a coin. */
+export const withBonus = (coins: number, percent: number): number => coins + Math.ceil((coins * percent) / 100);
 
 /** What a fish sells for. Rare and heavy fish are worth more, and so are far-away places. */
 export function coinsFor(fish: CaughtFish): number {
