@@ -1,3 +1,4 @@
+import { say } from '../language';
 import type { World } from '../game/world';
 import type { BiteTime } from '../game/types';
 import type { Brush } from './brush';
@@ -57,7 +58,7 @@ export function drawRain(brush: Brush, layout: Layout, light: Daylight, time: nu
 /** A small sign with the time of day and the weather, below the coins. */
 export function drawWorldSign(brush: Brush, world: World, { unit }: Layout): void {
   const { part, weather } = world;
-  const label = weather === 'rain' ? `${TIME_NAMES[part]}, ${TIME_NAMES.rain.toLowerCase()}` : TIME_NAMES[part];
+  const label = weather === 'rain' ? `${say(TIME_NAMES[part])}, ${say(TIME_NAMES.rain).toLowerCase()}` : TIME_NAMES[part];
   const size = 13 * unit;
   const textWidth = brush.measure(label, size, 600);
   const x = 10 * unit;

@@ -6,11 +6,11 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, and the weekly challenges
+- `npm test`: checks that saved games still load, the weekly challenges, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games and weekly challenges, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, weekly challenges and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
@@ -19,6 +19,7 @@ The only tests are for saved games and weekly challenges, and there is no linter
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
 - `src/storage.ts`, `src/saveCode.ts`, `src/saveScreen.ts`: saving and save codes
+- `src/language.ts`, `src/malay.ts`, `src/languageButtons.ts`: English and Bahasa Melayu
 - `src/share.ts`, `src/render/sharePicture.ts`: the picture of a catch for the device's share menu
 - `src/account/`: login with Google and online saves (Supabase, by plain web requests). `.env` holds the address, public key and Google client ID, `supabase/setup.sql` the database, and `docs/accounts.md` the setup steps
 - `src/main.ts`: connects everything and runs the frame loop
@@ -32,6 +33,13 @@ The only tests are for saved games and weekly challenges, and there is no linter
 - `tsconfig.json` is strict, including `noUncheckedIndexedAccess`.
 - Comments and in-game text use short, plain English.
 - Menu positions come from `render/layout.ts`, which serves both drawing and press detection. Change them there so the two stay matched.
+
+## Two languages
+
+- The English text is the key. Add its translation to `src/malay.ts` whenever you add or change a text, also in `index.html`.
+- `Brush` translates what it draws. Texts with values in them, and texts set in the page, need `say()` from `language.ts`: `say('{count} left', { count })`.
+- Malay is often longer. Give `brush.text` a `room` where space is tight, and look at both languages.
+- `public/privacy.html` has both languages in one page.
 
 ## Do not break saved games
 
@@ -49,7 +57,7 @@ Players' progress is in `localStorage` and in save codes they have copied.
 ## Adding a fish
 
 - Add its id to `tests/ids.json`.
-- Add it to `CONFIG.fish` in `config.ts`, with a `story` of one or two short, true sentences.
+- Add it to `CONFIG.fish` in `config.ts`, with a `story` of one or two short, true sentences, and the story in Malay to `malay.ts`.
 - Add its look to the looks file of its place (`render/lakeLooks.ts`, `reefLooks.ts` or `iceLooks.ts`), under the same id. (Eels and rays go in `EELS` or `RAYS` in `render/fishArt.ts`.) The type check will not catch a missing entry, and the fish is simply not drawn.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
 - Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.

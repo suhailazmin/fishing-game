@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import type { EventKind, Phase, PlaceId, Spot } from '../game/types';
 import { isEvent } from '../game/waters';
+import { say } from '../language';
 import type { Brush } from './brush';
 import { css, mix, type Daylight, type Rgb } from './daylight';
 import { drawFish, fishReach } from './fishArt';
@@ -23,8 +24,8 @@ export const EVENT_WORDS: Record<EventKind, { start: string; hit: string }> = {
 /** What is in the water now and how long it stays, said between casts. */
 export function eventTip(phase: Readonly<Phase>, spot: Spot | null): string | null {
   if ((phase.kind !== 'idle' && phase.kind !== 'charging') || !isEvent(spot)) return null;
-  const name = { school: `School of ${spot.fish?.name}`, box: 'Coin box', giant: 'Giant shadow' }[spot.kind];
-  return `${name}: ${spot.casts === 1 ? 'last cast' : `${spot.casts} casts left`}`;
+  const name = { school: say('School of {fish}', { fish: spot.fish?.name ?? '' }), box: say('Coin box'), giant: say('Giant shadow') }[spot.kind];
+  return `${name}: ${spot.casts === 1 ? say('last cast') : say('{count} casts left', { count: spot.casts })}`;
 }
 
 /** Draws the event at the cast distance `at`. `arrived` goes from 0 to 1 as it comes in. */

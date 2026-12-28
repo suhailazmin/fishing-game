@@ -69,11 +69,17 @@
         transition: opacity 0.35s, transform 0.35s;
       }
       /* Below the sound and profile buttons, and as large as the game's own buttons. */
-      #install {
+      #extras {
         --unit: clamp(0.75px, 100vmin / 400, 1.7px);
         position: fixed;
         top: calc(60 * var(--unit) + 56px + max(58px, 58 * var(--unit)) + var(--safe-top));
         right: calc(12px + var(--safe-right));
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      #extras button {
         min-height: 44px;
         padding: 0 calc(14 * var(--unit));
         border: 0;
@@ -83,6 +89,8 @@
         font: 700 calc(14 * var(--unit)) system-ui, -apple-system, "Segoe UI", sans-serif;
         cursor: pointer;
       }
+      #extras .language { background: #fbf8f0; color: #28434d; }
+      #extras :focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
       /* The two ways to start, on the water below the title. */
       #start {
         position: fixed;
@@ -199,7 +207,7 @@
       /* Must win over the display of the buttons. */
       #save [hidden] { display: none !important; }
       #save a { color: #1f6f8f; }
-      #account button, #account-leave .quiet { width: 100%; margin: 0 0 8px; }
+      #account button, #account-leave .quiet, #save .language { width: 100%; margin: 0 0 8px; }
       #account .small { margin-bottom: 14px; color: #55707a; font-size: 13px; }
       #save button.plain { display: block; width: auto; margin: 6px auto 0; background: none; color: #a63a27; font-size: 14px; }
       /* Folded away, because most players never need it. */
@@ -216,6 +224,16 @@
         #profile-stats { grid-template-columns: repeat(4, auto); }
         #save #profile-stats dd { font-size: 16px; }
       }
+      /* On tall screens the logo is beside the other buttons, so this one goes above it, between the coins and the sound button. */
+      @media (orientation: portrait) {
+        #extras .language {
+          --unit: clamp(0.75px, 100vmin / 400, 1.7px);
+          position: fixed;
+          top: calc(60 * var(--unit) + var(--safe-top));
+          left: 50%;
+          transform: translateX(-50%);
+        }
+      }
       @media (orientation: landscape) {
         #logo { top: 14.5vh; }
         #start { top: 55.5vh; flex-direction: row; width: min(470px, 100vw - 48px); }
@@ -225,7 +243,10 @@
   <body>
     <canvas id="game" role="img" aria-label="Fishing Life, a fishing game. Hold the mouse, a finger or the spacebar to cast."></canvas>
     <img id="logo" src="/logo.webp" width="904" height="637" alt="Fishing Life" draggable="false" />
-    <button id="install" type="button" hidden>Install app</button>
+    <div id="extras">
+      <button class="language" type="button"></button>
+      <button id="install" type="button" hidden>Install app</button>
+    </div>
     <div id="start" hidden>
       <button id="start-guest" type="button">Play as guest</button>
       <button id="start-login" type="button" class="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
@@ -253,7 +274,7 @@
           <div id="account-guest">
             <p>Your game is only on this device. Log in to save it online and play on any device.</p>
             <button id="account-login" type="button" class="google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
-            <p class="small">We keep your game, and the name, email and picture link from Google. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+            <p class="small">We keep your game, and the name, email and picture link from Google. <a id="privacy" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
           </div>
           <div id="account-player" hidden>
             <p id="account-status" role="status"></p>
@@ -272,6 +293,7 @@
             <button id="account-keep-ours" type="button" class="quiet">Keep this device's game</button>
           </div>
         </section>
+        <button class="language quiet" type="button"></button>
         <details id="save-codes">
           <summary>Save code</summary>
           <div>

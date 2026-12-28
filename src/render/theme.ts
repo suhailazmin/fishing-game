@@ -111,3 +111,11 @@ export const LINE_LOOKS: Record<string, { color: string; shade: string }> = {
 };
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+
+export const RARITY_NAMES: Record<Rarity, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
+};

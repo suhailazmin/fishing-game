@@ -1,4 +1,5 @@
 import type { CaughtFish } from './game/types';
+import { say } from './language';
 import { paintSharePicture } from './render/sharePicture';
 
 const logo = new Image();
@@ -21,9 +22,13 @@ export async function shareCatch(caught: CaughtFish, coins: number): Promise<'sh
     const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!picture) return 'failed';
     const file = new File([picture], `fishing-life-${caught.species.id}.png`, { type: 'image/png' });
-    const kind = caught.isTrophy ? 'trophy ' : '';
     // The link is part of the text, because some apps drop a separate link when there is a picture.
-    const text = `I caught this ${kind}${caught.species.name} in Fishing Life: ${caught.weight.toFixed(2)} kg! Can you beat it? ${LINK}`;
+    const text = say(
+      caught.isTrophy
+        ? 'I caught this trophy {fish} in Fishing Life: {weight} kg! Can you beat it? {link}'
+        : 'I caught this {fish} in Fishing Life: {weight} kg! Can you beat it? {link}',
+      { fish: caught.species.name, weight: caught.weight.toFixed(2), link: LINK },
+    );
     const message = { files: [file], text };
     if (navigator.canShare?.(message)) {
       try {

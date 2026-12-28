@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Language } from './language';
 import { newProgress } from './game/progress';
 import type { Challenge, Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
 
@@ -159,6 +160,27 @@ export async function askToKeepSaves(): Promise<void> {
     if (!(await storage.persisted())) await storage.persist();
   } catch {
     // Older browsers do not have this. The game is saved as before.
+  }
+}
+
+const LANGUAGE_KEY = 'fishing-game.language';
+
+/** The language the player picked. Until then, the one their device uses, if the game has it. */
+export function loadLanguage(): Language {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (saved === 'en' || saved === 'ms') return saved;
+  } catch {
+    // Storage is blocked, so go by the device.
+  }
+  return /^ms\b/i.test(navigator.language) ? 'ms' : 'en';
+}
+
+export function saveLanguage(language: Language): void {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    // Not saved, so the choice only lasts until the page is reloaded.
   }
 }
 

@@ -6,6 +6,7 @@ import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
 import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec } from '../game/types';
 import type { World } from '../game/world';
+import { say } from '../language';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
@@ -15,7 +16,7 @@ import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, type
 import { drawStory } from './story';
 import { drawPreview } from './scene';
 import { drawBobber, drawHatPicture } from './styles';
-import { COLORS, RARITY_COLORS } from './theme';
+import { COLORS, RARITY_COLORS, RARITY_NAMES } from './theme';
 import { drawUnderwater } from './underwater';
 import { TIME_NAMES } from './weather';
 
@@ -47,16 +48,18 @@ export function drawMenu(
   const titles: Record<Screen, string> = {
     fish:
       journalPage === 'records'
-        ? `Medals ${totalMedals(collection, progress)}/${CONFIG.records.length * MEDALS.length}`
-        : `Journal ${collection.size}/${CONFIG.fish.length}`,
+        ? say('Medals {won}/{all}', { won: totalMedals(collection, progress), all: CONFIG.records.length * MEDALS.length })
+        : say('Journal {found}/{all}', { found: collection.size, all: CONFIG.fish.length }),
     shop: 'Shop',
     map: 'Places',
-    goals: `Goals ${progress.goalsDone.length}/${CONFIG.goals.length}`,
+    goals: say('Goals {done}/{all}', { done: progress.goalsDone.length, all: CONFIG.goals.length }),
   };
   // When the tabs are on the title's row, the title moves out of their way.
   const { tabs: [firstTab], tabsBeside } = computeMenu(layout, screen, 1);
   const titleX = !firstTab || !tabsBeside ? width / 2 : screen === 'fish' ? 95 * unit : (110 * unit + firstTab.x) / 2;
-  brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800);
+  // The coins are to the left of the title, except in the journal.
+  const titleLeft = (screen === 'fish' ? 5 : 110) * unit;
+  brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800, (titleX - titleLeft) * 2);
   if (screen !== 'fish') drawWallet(brush, progress.coins, 30 * unit, layout);
 
   switch (screen) {
@@ -84,7 +87,7 @@ export function drawMenu(
   if (nextSheet && sheets > 1) {
     const { x, y, width: w, height: h } = nextSheet;
     brush.rounded(x, y, w, h, h / 2, COLORS.button);
-    brush.text(isStory ? 'Next fish' : `Page ${menu.journalSheet + 1}/${sheets}`, x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700);
+    brush.text(isStory ? 'Next fish' : say('Page {page}/{pages}', { page: menu.journalSheet + 1, pages: sheets }), x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700, w - 34 * unit);
     const tip = { x: x + w - 14 * unit, y: y + h / 2 };
     brush.polygon([[tip.x - 7 * unit, tip.y - 6 * unit], [tip.x, tip.y], [tip.x - 7 * unit, tip.y + 6 * unit]], COLORS.textLight);
   }
@@ -127,14 +130,6 @@ function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: nu
   brush.text(name, box.x + box.width / 2, box.y + box.height / 2, size * fit, color, 700);
 }
 
-const RARITY_NAMES: Record<Rarity, string> = {
-  common: 'Common',
-  uncommon: 'Uncommon',
-  rare: 'Rare',
-  epic: 'Epic',
-  legendary: 'Legendary',
-};
-
 /** A record's number in words, such as 12.50 kg, 1,250 or Epic. */
 function recordText(measure: MedalRecord['measure'], value: number): string {
   if (measure === 'rarest') {
@@ -162,7 +157,7 @@ function drawRecordCard(
   const value = measureOf(measure, collection, progress);
   const won = medalsWon(record, collection, progress);
   const line = (text: string, y: number, size: number, color = COLORS.text, weight = 600) =>
-    brush.text(text, x, textTop + y * scale, size * scale, color, weight);
+    brush.text(text, x, textTop + y * scale, size * scale, color, weight, 142 * scale);
 
   const isComplete = won === medals.length;
   if (isComplete) brush.rounded(box.x - 2 * scale, box.y - 2 * scale, box.width + 4 * scale, box.height + 4 * scale, 13 * scale, COLORS.gold);
@@ -179,12 +174,12 @@ function drawRecordCard(
   if (measure === 'heaviest' && best) line(best.name, 45, 12);
   else if (isRarest && best) drawStars(brush, best.rarity, x, textTop + 45 * scale, 4.2 * scale);
   else if (next === undefined) line('All medals won!', 45, 12, COLORS.praise, 700);
-  else if (measure !== 'heaviest' && !isRarest) line(`${(next - value).toLocaleString('en')} to next medal`, 45, 12);
+  else if (measure !== 'heaviest' && !isRarest) line(say('{count} to next medal', { count: (next - value).toLocaleString('en') }), 45, 12);
 
   medals.forEach((target, i) => {
     const medalX = x + (i - 1) * 46 * scale;
     drawMedal(brush, MEDALS[i]!, medalX, textTop + 66 * scale, 22 * scale, i < won);
-    brush.text(recordText(measure, target), medalX, textTop + 84 * scale, 10 * scale, COLORS.text, 600);
+    brush.text(recordText(measure, target), medalX, textTop + 84 * scale, 10 * scale, COLORS.text, 600, 50 * scale);
   });
 }
 
@@ -282,12 +277,12 @@ function drawGearCard(
   drawCard(brush, box, scale, inUse);
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
   drawPicture(brush, gear.id, x, box.y + pad + windowHeight / 2, Math.min(74 * scale, windowHeight * 0.86));
-  brush.text(gear.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800);
+  brush.text(gear.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800, 142 * scale);
   // The free ones have no bad side, so their words go in the middle.
-  if (!gear.bad) brush.text(gear.good, x, textTop + 41 * scale, 12.5 * scale, COLORS.text, 600);
+  if (!gear.bad) brush.text(gear.good, x, textTop + 41 * scale, 12.5 * scale, COLORS.text, 600, 142 * scale);
   else {
-    brush.text(`+ ${gear.good}`, x, textTop + 33 * scale, 12.5 * scale, COLORS.praise, 700);
-    brush.text(`− ${gear.bad}`, x, textTop + 50 * scale, 12.5 * scale, COLORS.alert, 700);
+    brush.text(`+ ${say(gear.good)}`, x, textTop + 33 * scale, 12.5 * scale, COLORS.praise, 700, 142 * scale);
+    brush.text(`− ${say(gear.bad)}`, x, textTop + 50 * scale, 12.5 * scale, COLORS.alert, 700, 142 * scale);
   }
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
   const state = inUse ? 'in-use' : owned.includes(gear.id) ? 'owned' : gear.price;
@@ -314,7 +309,7 @@ function drawStyleCard(
   drawCard(brush, box, scale, inUse);
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
   drawPicture(x, box.y + pad + windowHeight / 2, Math.min(84 * scale, windowHeight * 1.5));
-  brush.text(name, x, textTop + 13 * scale, 14.5 * scale, COLORS.text, 800);
+  brush.text(name, x, textTop + 13 * scale, 14.5 * scale, COLORS.text, 800, 112 * scale);
   const button = { x: x - 50 * scale, y: textTop + 25 * scale, width: 100 * scale, height: 26 * scale };
   const state = inUse && !canHide ? 'in-use' : owned.includes(id) ? 'owned' : price;
   drawChoice(brush, button, state, { inUse: 'In use', owned: !canHide ? 'Use' : inUse ? 'Hide' : 'Show' }, coins);
@@ -331,9 +326,9 @@ function drawBaitCard(brush: Brush, bait: Bait, progress: Progress, box: Box, ti
   drawCard(brush, box, scale, inUse);
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, textTop - box.y - pad, 8 * scale, COLORS.slotWater);
   drawBait(brush, bait.id, x, (box.y + pad + textTop) / 2 + Math.sin(time * 2) * scale, 40 * scale);
-  brush.text(bait.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800);
-  brush.text(bait.text, x, textTop + 33 * scale, 12.5 * scale, COLORS.text, 600);
-  const stock = bait.price === 0 ? 'Never runs out' : left > 0 ? `${left} left` : `Pack of ${CONFIG.baitPack}`;
+  brush.text(bait.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800, 142 * scale);
+  brush.text(bait.text, x, textTop + 33 * scale, 12.5 * scale, COLORS.text, 600, 142 * scale);
+  const stock = bait.price === 0 ? 'Never runs out' : left > 0 ? say('{count} left', { count: left }) : say('Pack of {count}', { count: CONFIG.baitPack });
   brush.text(stock, x, textTop + 50 * scale, 12.5 * scale, left > 0 ? COLORS.praise : COLORS.timeOff, 700);
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
   // A bait in use can be topped up, so its button shows the price again.
@@ -352,13 +347,13 @@ function drawChoice(
   const middle = { x: x + width / 2, y: y + height / 2 };
   const size = height * 0.5;
   if (state === 'in-use') {
-    brush.text(words.inUse, middle.x, middle.y, size, COLORS.praise, 800);
+    brush.text(words.inUse, middle.x, middle.y, size, COLORS.praise, 800, width);
     return;
   }
   const canAfford = state === 'owned' || coins >= state;
   brush.rounded(x, y, width, height, height * 0.36, canAfford ? COLORS.button : COLORS.buttonOff);
   const color = canAfford ? COLORS.textLight : COLORS.buttonOffText;
-  if (state === 'owned') brush.text(words.owned, middle.x, middle.y, size, color, 700);
+  if (state === 'owned') brush.text(words.owned, middle.x, middle.y, size, color, 700, width * 0.92);
   else drawCoins(brush, state.toLocaleString('en'), middle.x, middle.y, size, color);
 }
 
@@ -378,7 +373,7 @@ function drawRodCard(brush: Brush, rod: RodSpec, progress: Progress, box: Box): 
   drawCard(brush, box, scale, inUse);
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, textTop - box.y - pad, 8 * scale, COLORS.slotWater);
   drawRod(brush, rod.id, x, (box.y + pad + textTop) / 2, 92 * scale);
-  brush.text(rod.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800);
+  brush.text(rod.name, x, textTop + 14 * scale, 16 * scale, COLORS.text, 800, 142 * scale);
 
   const stats: [string, number][] = [
     ['Strength', (1 - rod.pull) / 0.08],
@@ -387,7 +382,7 @@ function drawRodCard(brush: Brush, rod: RodSpec, progress: Progress, box: Box): 
   ];
   stats.forEach(([label, level], row) => {
     const y = textTop + (34 + row * 16) * scale;
-    brush.text(label, x - 34 * scale, y, 12 * scale, COLORS.text, 600);
+    brush.text(label, x - 34 * scale, y, 12 * scale, COLORS.text, 600, 70 * scale);
     for (let i = 0; i < 4; i++) {
       const color = i <= Math.round(level) ? COLORS.star : COLORS.starEmpty;
       brush.rounded(x + (4 + i * 15) * scale, y - 4 * scale, 12 * scale, 8 * scale, 3 * scale, color);
@@ -414,8 +409,8 @@ function drawPlaceCard(brush: Brush, place: Place, collection: Collection, progr
   const found = fish.filter(({ id }) => collection.has(id)).length;
   const x = box.x + 64 * scale;
   brush.text(place.name, x, textTop + 20 * scale, 17 * scale, COLORS.text, 800);
-  brush.text(`Fish ${found}/${fish.length}`, x, textTop + 38 * scale, 12 * scale, COLORS.text, 600);
-  if (place.coinBonus > 1) brush.text(`Coins x${place.coinBonus}`, x, textTop + 52 * scale, 12 * scale, COLORS.praise, 700);
+  brush.text(say('Fish {found}/{all}', { found, all: fish.length }), x, textTop + 38 * scale, 12 * scale, COLORS.text, 600);
+  if (place.coinBonus > 1) brush.text(say('Coins x{times}', { times: place.coinBonus }), x, textTop + 52 * scale, 12 * scale, COLORS.praise, 700);
   const buttonWidth = 104 * scale;
   const button = { x: box.x + box.width - buttonWidth - 12 * scale, y: textTop + 16 * scale, width: buttonWidth, height: 32 * scale };
   const state = isHere ? 'in-use' : isOpen ? 'owned' : place.price;
@@ -467,7 +462,7 @@ function drawGoalCard(brush: Brush, goal: Pick<Goal, 'text' | 'target' | 'reward
   const part = value / goal.target;
   const isDone = part >= 1;
   drawCard(brush, box, scale, isDone);
-  brush.text(goal.text, x, middle - 19 * scale, 16 * scale, COLORS.text, 700);
+  brush.text(goal.text, x, middle - 19 * scale, 16 * scale, COLORS.text, 700, 320 * scale);
   const bar = { x: x - 150 * scale, y: middle + 6 * scale, width: 216 * scale, height: 18 * scale };
   brush.rounded(bar.x, bar.y, bar.width, bar.height, bar.height / 2, COLORS.starEmpty);
   const fill = isDone ? COLORS.tensionSafe : COLORS.barFull;
@@ -475,7 +470,7 @@ function drawGoalCard(brush: Brush, goal: Pick<Goal, 'text' | 'target' | 'reward
   const shown = Number.isInteger(value) ? value : value.toFixed(1);
   const rowY = bar.y + bar.height / 2;
   brush.text(`${shown} / ${goal.target}`, bar.x + bar.width / 2, rowY, 12 * scale, COLORS.text, 700);
-  if (isDone) brush.text('Done!', x + 112 * scale, rowY, 16 * scale, COLORS.praise, 800);
+  if (isDone) brush.text('Done!', x + 112 * scale, rowY, 16 * scale, COLORS.praise, 800, 90 * scale);
   else drawCoins(brush, `+${goal.reward}`, x + 112 * scale, rowY, 16 * scale, COLORS.text);
 }
 
@@ -501,7 +496,7 @@ function drawSlot(
   const color = RARITY_COLORS[species.rarity];
   const textTop = box.y + box.height - 86 * scale;
   const line = (value: string, y: number, size: number, textColor = COLORS.text, weight = 500) =>
-    brush.text(value, x, textTop + y * scale, size * scale, textColor, weight);
+    brush.text(value, x, textTop + y * scale, size * scale, textColor, weight, 142 * scale);
 
   const border = 2 * scale;
   if (entry) {
@@ -531,13 +526,13 @@ function drawSlot(
   line(species.name, 13, 16, COLORS.text, 800);
   drawStars(brush, species.rarity, x, textTop + 29 * scale, 4.2 * scale);
   if (entry) {
-    line(`Best ${entry.heaviest.toFixed(2)} kg`, 45, 12.5, COLORS.text, 600);
-    line(`Caught ${entry.count}`, 60, 12.5);
+    line(say('Best {weight} kg', { weight: entry.heaviest.toFixed(2) }), 45, 12.5, COLORS.text, 600);
+    line(say('Caught {count}', { count: entry.count }), 60, 12.5);
   } else {
-    line(species.rarity.toUpperCase(), 45, 10, color, 800);
+    line(say(RARITY_NAMES[species.rarity]).toUpperCase(), 45, 10, color, 800);
     line('Not caught yet', 60, 12);
   }
   // When it bites. Green means now.
-  const times = species.bites?.map((when) => TIME_NAMES[when]).join(', ') ?? 'Any time';
+  const times = species.bites?.map((when) => say(TIME_NAMES[when])).join(', ') ?? 'Any time';
   line(times, 75, 11.5, isBiting ? COLORS.praise : COLORS.timeOff, 700);
 }

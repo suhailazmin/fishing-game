@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { measureOf } from '../game/goals';
+import { say } from '../language';
 import { Brush } from '../render/brush';
 import { drawFace } from '../render/hud';
 import type { SavedGame } from '../saveCode';
@@ -66,9 +67,9 @@ export function setUpAccountScreen(
     find('account-choose').hidden = !isChoosing;
     // One question at a time.
     find('save-codes').hidden = isChoosing;
-    find('profile-name').textContent = account ? account.name || 'My profile' : 'Guest';
+    find('profile-name').textContent = account ? account.name || say('My profile') : say('Guest');
     find('account-email').textContent = account?.email ?? '';
-    find('account-status').textContent = (!isSaved && UNSAFE_WORDS[status]) || STATUS_WORDS[status];
+    find('account-status').textContent = say((!isSaved && UNSAFE_WORDS[status]) || STATUS_WORDS[status]);
     find('account-status').className = STATUS_LOOKS[status] ?? '';
     const { collection, progress } = current();
     if (picture) {
@@ -89,8 +90,8 @@ export function setUpAccountScreen(
   };
 
   const ask = (text: string, button: string, action: () => Promise<string>) => {
-    question.textContent = text;
-    yes.textContent = button;
+    question.textContent = say(text);
+    yes.textContent = say(button);
     message.textContent = '';
     agreed = action;
     confirm.hidden = false;
@@ -109,7 +110,7 @@ export function setUpAccountScreen(
       await startLogin();
     } catch (error) {
       console.warn('Could not start the login.', error);
-      message.textContent = LOGIN_WORDS.failed;
+      message.textContent = say(LOGIN_WORDS.failed);
       if (!find<HTMLDialogElement>('save').open) open();
     }
   };
@@ -133,7 +134,7 @@ export function setUpAccountScreen(
   );
   find('account-stay').addEventListener('click', () => {
     sync.leave();
-    message.textContent = 'You are playing as a guest, with the game on this device.';
+    message.textContent = say('You are playing as a guest, with the game on this device.');
   });
   find('account-no').addEventListener('click', () => {
     closeQuestion();
@@ -143,9 +144,9 @@ export function setUpAccountScreen(
     const action = agreed;
     if (!action) return;
     closeQuestion();
-    message.textContent = 'One moment...';
+    message.textContent = say('One moment...');
     find('save').scrollTop = 0;
-    message.textContent = await action();
+    message.textContent = say(await action());
     refresh();
   });
   find('account-keep-theirs').addEventListener('click', () => void sync.choose('account'));
@@ -161,7 +162,7 @@ export function setUpAccountScreen(
     },
     showLogin(result: LoginResult): void {
       // After a good login, the player's name says enough.
-      if (result !== 'none' && result !== 'done') message.textContent = LOGIN_WORDS[result];
+      if (result !== 'none' && result !== 'done') message.textContent = say(LOGIN_WORDS[result]);
     },
   };
 }

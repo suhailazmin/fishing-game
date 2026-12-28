@@ -1,9 +1,10 @@
 import type { CollectionEntry, FishSpecies } from '../game/types';
+import { say } from '../language';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
 import { drawStars, drawTrophy } from './hud';
 import { computeStory, type Layout } from './layout';
-import { COLORS, RARITY_COLORS } from './theme';
+import { COLORS, RARITY_COLORS, RARITY_NAMES } from './theme';
 import { TIME_NAMES } from './weather';
 
 /** One fish, large, with its story. A fish not caught yet is a dark shape, and its story stays secret. */
@@ -44,13 +45,13 @@ export function drawStory(
   const scale = Math.min(unit, words.height / 206);
   const x = words.x + words.width / 2;
   const line = (value: string, y: number, size: number, textColor = COLORS.text, weight = 600) =>
-    brush.text(value, x, words.y + y * scale, size * scale, textColor, weight);
+    brush.text(value, x, words.y + y * scale, size * scale, textColor, weight, words.width);
   line(species.name, 15, 25, COLORS.text, 800);
   drawStars(brush, species.rarity, x, words.y + 39 * scale, 6.5 * scale);
-  line(species.rarity.toUpperCase(), 58, 12, color, 800);
-  line(entry ? `Best ${entry.heaviest.toFixed(2)} kg   ·   Caught ${entry.count}` : 'Not caught yet', 77, 14);
-  const times = species.bites?.map((when) => TIME_NAMES[when]).join(', ') ?? 'Any time';
-  line(`Bites: ${times}`, 96, 13, isBiting ? COLORS.praise : COLORS.timeOff, 700);
+  line(say(RARITY_NAMES[species.rarity]).toUpperCase(), 58, 12, color, 800);
+  line(entry ? say('Best {weight} kg   ·   Caught {count}', { weight: entry.heaviest.toFixed(2), count: entry.count }) : 'Not caught yet', 77, 14);
+  const times = species.bites?.map((when) => say(TIME_NAMES[when])).join(', ') ?? say('Any time');
+  line(say('Bites: {times}', { times }), 96, 13, isBiting ? COLORS.praise : COLORS.timeOff, 700);
 
   const story = entry ? species.story : 'Catch this fish to read its story.';
   const size = 15.5 * scale;

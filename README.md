@@ -173,6 +173,10 @@ Everyone can play as a guest. The game is then only on that device. With **Conti
 
 The buttons only show once accounts are set up. See [docs/accounts.md](docs/accounts.md).
 
+### Language
+
+The game is in English and Bahasa Melayu. It starts in Bahasa Melayu if your browser uses it, and in English if not. Change it on the title screen or in **Profile**. The names of fish and places are the same in both.
+
 ### Back up your game or move it
 
 After your first catch of a visit, the game asks the browser not to clear your progress by itself. The browser can say no, and Firefox asks you first. If the game cannot save, it shows **Not saved! Press Profile**, and the profile says what to do.
@@ -208,7 +212,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games and save codes still load |
+| `npm test` | Checks that old saved games still load, the weekly challenges, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 
@@ -226,6 +230,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/input/` | Mouse, touch and keyboard |
 | `src/storage.ts` | Saving and loading |
 | `src/saveCode.ts`, `src/saveScreen.ts` | Save codes, and the profile window |
+| `src/malay.ts`, `src/language.ts`, `src/languageButtons.ts` | The Bahasa Melayu texts, and choosing the language |
 | `src/share.ts` | Sharing a picture of a catch |
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |

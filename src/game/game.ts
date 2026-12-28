@@ -10,6 +10,7 @@ import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
 import type { Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
 import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
+import { say } from '../language';
 import { World } from './world';
 
 /** Rules and state only. This file knows nothing about drawing or the browser. */
@@ -237,7 +238,7 @@ export class Game {
     // Finishing a goal opens the next one, which may be done already.
     for (let goal = activeGoals(progress).find(isDone); goal; goal = activeGoals(progress).find(isDone)) {
       progress.goalsDone.push(goal.id);
-      this.pay(`Goal done: ${goal.text}`, goal.reward);
+      this.pay(say('Goal done: {goal}', { goal: say(goal.text) }), goal.reward);
     }
     this.save();
   }
@@ -261,13 +262,13 @@ export class Game {
     const result = change();
     count().forEach((won, i) => {
       const medal = MEDALS[won - 1];
-      if (medal && won > before[i]!) this.notices.push({ text: `New ${medal} medal: ${CONFIG.records[i]!.name}`, reward: 0, age: 0 });
+      if (medal && won > before[i]!) this.notices.push({ text: say('New {medal} medal: {record}', { medal: say(medal), record: say(CONFIG.records[i]!.name) }), reward: 0, age: 0 });
     });
     return result;
   }
 
   private payChallenges(done: Challenge[]): void {
-    for (const { text, reward } of done) this.pay(`Challenge done: ${text}`, reward);
+    for (const { text, reward } of done) this.pay(say('Challenge done: {challenge}', { challenge: say(text) }), reward);
   }
 
   private save(): void {

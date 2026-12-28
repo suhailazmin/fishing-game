@@ -1,8 +1,9 @@
 import { css, type Rgb } from './daylight';
+import { say } from '../language';
 import type { Point } from './layout';
 import { COLORS, FONT } from './theme';
 
-/** Small drawing helpers shared by every part of the picture. */
+/** Small drawing helpers shared by every part of the picture. Texts are drawn in the player's language. */
 export class Brush {
   constructor(readonly ctx: CanvasRenderingContext2D) {}
 
@@ -90,28 +91,29 @@ export class Brush {
   /** How wide some text would be. */
   measure(value: string, size: number, weight: number): number {
     this.ctx.font = `${weight} ${size}px ${FONT}`;
-    return this.ctx.measureText(value).width;
+    return this.ctx.measureText(say(value)).width;
   }
 
   /** Big, bold text with a white edge, so it stands out on anything. */
   outlinedText(value: string, x: number, y: number, size: number, color: string): void {
     const { ctx } = this;
+    const words = say(value);
     ctx.font = `900 ${size}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = size * 0.28;
     ctx.strokeStyle = COLORS.panel;
-    ctx.strokeText(value, x, y);
+    ctx.strokeText(words, x, y);
     ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
+    ctx.fillText(words, x, y);
   }
 
   /** Splits words over lines that are no wider than `width`. */
   wrap(value: string, width: number, size: number, weight = 500): string[] {
     const lines: string[] = [];
     let line = '';
-    for (const word of value.split(' ')) {
+    for (const word of say(value).split(' ')) {
       const longer = line ? `${line} ${word}` : word;
       if (line && this.measure(longer, size, weight) > width) {
         lines.push(line);
@@ -123,12 +125,18 @@ export class Brush {
     return [...lines, line];
   }
 
-  text(value: string, x: number, y: number, size: number, color: string, weight = 500): void {
+  /** Text around `x`. If it is wider than `room`, it gets smaller to fit. */
+  text(value: string, x: number, y: number, size: number, color: string, weight = 500, room = Infinity): void {
     const { ctx } = this;
+    const words = say(value);
     ctx.font = `${weight} ${size}px ${FONT}`;
+    if (room < Infinity) {
+      const wide = ctx.measureText(words).width;
+      if (wide > room) ctx.font = `${weight} ${(size * room) / wide}px ${FONT}`;
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
+    ctx.fillText(words, x, y);
   }
 }

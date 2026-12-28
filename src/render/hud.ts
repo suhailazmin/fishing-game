@@ -1,12 +1,13 @@
 import { CONFIG } from '../config';
 import type { CatchRecord, CaughtFish, Fight, FightMove, MissReason, Notice, Phase, PlaceId, Rarity, Screen, SoundMode, Spot } from '../game/types';
+import { say } from '../language';
 import { moveProgress } from '../game/fight';
 import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
 import { drawHat } from './styles';
-import { COLORS, LINE_LOOKS, RARITY_COLORS, REEL_COLORS, ROD_LOOKS } from './theme';
+import { COLORS, LINE_LOOKS, RARITY_COLORS, RARITY_NAMES, REEL_COLORS, ROD_LOOKS } from './theme';
 
 const CATCH_MESSAGES: Record<CatchRecord, string> = {
   'new-species': 'New fish! Press to continue',
@@ -81,10 +82,10 @@ export function drawPrompt(brush: Brush, phase: Readonly<Phase>, place: PlaceId,
     brush.rounded((width - panel) / 2, 12 * unit, panel, 44 * unit, 14 * unit);
     brush.text(message, width / 2, 35 * unit, (27 * unit * textWidth) / full, COLORS.alert, 800);
   } else {
-    const textWidth = brush.measure(message, 18 * unit, 600);
+    const textWidth = Math.min(brush.measure(message, 18 * unit, 600), width - 56 * unit);
     const pill = textWidth + 36 * unit;
     brush.rounded((width - pill) / 2, 15 * unit, pill, 38 * unit, 19 * unit, COLORS.glass);
-    brush.text(message, width / 2, 34.5 * unit, 18 * unit, COLORS.textLight, 600);
+    brush.text(message, width / 2, 34.5 * unit, 18 * unit, COLORS.textLight, 600, textWidth);
   }
 }
 
@@ -119,13 +120,14 @@ export function drawHint(
   const hint = hintFor(phase, catches) ?? tip;
   if (!hint) return;
   const size = 15 * unit;
-  const w = brush.measure(hint, size, 700) + 32 * unit;
+  const textWidth = Math.min(brush.measure(hint, size, 700), width - 56 * unit);
+  const w = textWidth + 32 * unit;
   const h = 32 * unit;
   // Just above the bars and buttons at the bottom.
   const y = height - 124 * unit;
   brush.rounded((width - w) / 2 - 2 * unit, y - 2 * unit, w + 4 * unit, h + 4 * unit, 17 * unit, edge);
   brush.rounded((width - w) / 2, y, w, h, 15 * unit);
-  brush.text(hint, width / 2, y + h / 2, size, COLORS.text, 700);
+  brush.text(hint, width / 2, y + h / 2, size, COLORS.text, 700, textWidth);
 }
 
 /** A gold coin with an amount beside it, centred on `x`. */
@@ -203,8 +205,9 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
   // A medal has no coins to show, so it fits on one line.
   const isOneLine = isWide || coins === 0;
   const reward = `+${coins}`;
-  const titleWidth = brush.measure(title, size, 700);
   const rewardWidth = brush.measure(reward, size, 700) + 24 * unit;
+  const room = width - 46 * unit - (isWide && coins > 0 ? rewardWidth + 10 * unit : 0);
+  const titleWidth = Math.min(room, brush.measure(title, size, 700));
   const inner = coins === 0 ? titleWidth : isWide ? titleWidth + rewardWidth + 10 * unit : Math.max(titleWidth, rewardWidth);
   const w = Math.min(width - 16 * unit, inner + 30 * unit);
   const h = (isOneLine ? 32 : 50) * unit;
@@ -215,13 +218,13 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
   brush.rounded(-w / 2 - 2 * unit, -2 * unit, w + 4 * unit, h + 4 * unit, 16 * unit, COLORS.star);
   brush.rounded(-w / 2, 0, w, h, 14 * unit);
   if (coins === 0) {
-    brush.text(title, 0, h / 2, size, COLORS.text, 700);
+    brush.text(title, 0, h / 2, size, COLORS.text, 700, titleWidth);
   } else if (isWide) {
     const left = -(titleWidth + rewardWidth + 10 * unit) / 2;
-    brush.text(title, left + titleWidth / 2, h / 2, size, COLORS.text, 700);
+    brush.text(title, left + titleWidth / 2, h / 2, size, COLORS.text, 700, titleWidth);
     drawCoins(brush, reward, left + titleWidth + 10 * unit + rewardWidth / 2, h / 2, size, COLORS.text);
   } else {
-    brush.text(title, 0, 16 * unit, size, COLORS.text, 700);
+    brush.text(title, 0, 16 * unit, size, COLORS.text, 700, titleWidth);
     drawCoins(brush, reward, 0, 35 * unit, size, COLORS.text);
   }
   ctx.restore();
@@ -243,7 +246,7 @@ export function drawMenuButtons(brush: Brush, dots: Record<Screen, boolean>, rod
     brush.rounded(box.x, box.y + 3 * unit, box.width, box.height, 14 * unit, COLORS.glass);
     brush.rounded(box.x, box.y, box.width, box.height, 14 * unit);
     drawMenuIcon(brush, screen, rodId, x, box.y + box.height * 0.36, unit);
-    brush.text(MENU_LABELS[screen], x, box.y + box.height * 0.78, 13 * unit, COLORS.text, 700);
+    brush.text(MENU_LABELS[screen], x, box.y + box.height * 0.78, 13 * unit, COLORS.text, 700, box.width * 0.92);
     if (!dots[screen]) continue;
     drawDot(brush, box.x + box.width - 5 * unit, box.y + 5 * unit, unit);
   }
@@ -401,7 +404,7 @@ export function drawTensionBar(brush: Brush, fight: Fight, downpour: number, { w
   const labelY = y + barHeight + 20 * unit;
   brush.text('Loose', x + 20 * unit, labelY, 13 * unit, COLORS.textLight, 600);
   brush.text('Tight', x + barWidth - 18 * unit, labelY, 13 * unit, COLORS.textLight, 600);
-  const metres = `${Math.ceil(fight.line)} m to go`;
+  const metres = say('{metres} m to go', { metres: Math.ceil(fight.line) });
   brush.text(metres, width / 2, labelY, 14 * unit, COLORS.textLight, 700);
 }
 
@@ -569,7 +572,8 @@ export function drawCatchCard(
   brush.text(`${weight.toFixed(2)} kg`, -42 * unit, top + 147 * unit, 17 * unit, COLORS.text, 600);
   drawCoins(brush, `+${coins}`, 44 * unit, top + 147 * unit, 17 * unit, COLORS.text);
   drawStars(brush, species.rarity, 0, top + 169 * unit, 6.5 * unit, beatSize);
-  const rank = isTrophy ? `TROPHY · ${species.rarity.toUpperCase()}` : species.rarity.toUpperCase();
+  const rarity = say(RARITY_NAMES[species.rarity]);
+  const rank = (isTrophy ? `${say('Trophy')} · ${rarity}` : rarity).toUpperCase();
   brush.text(rank, 0, top + 190 * unit, 12 * unit, RARITY_COLORS[species.rarity], 800);
   // The cup comes last, after the stars.
   const cup = popSize(elapsed - fullTime(caught));

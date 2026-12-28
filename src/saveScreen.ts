@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import { say } from './language';
 import { fromSaveCode, toSaveCode, type SavedGame } from './saveCode';
 
 function find<T extends HTMLElement>(id: string): T {
@@ -8,8 +9,13 @@ function find<T extends HTMLElement>(id: string): T {
 }
 
 export const summary = ({ collection, progress }: SavedGame): string =>
-  `${collection.size} of ${CONFIG.fish.length} fish, ${progress.coins.toLocaleString('en')} coins, ` +
-  `${progress.goalsDone.length} of ${CONFIG.goals.length} goals`;
+  say('{found} of {all} fish, {coins} coins, {done} of {goals} goals', {
+    found: collection.size,
+    all: CONFIG.fish.length,
+    coins: progress.coins.toLocaleString('en'),
+    done: progress.goalsDone.length,
+    goals: CONFIG.goals.length,
+  });
 
 /**
  * The profile window, with the save code for moving a game to another device. It is made of normal page parts and not drawn
@@ -29,7 +35,7 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
   /** Forgets a code that was checked but not loaded yet. */
   const reset = (text = '') => {
     waiting = null;
-    message.textContent = text;
+    message.textContent = say(text);
     confirm.hidden = true;
     check.hidden = false;
   };
@@ -37,12 +43,12 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
   find('save-copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(code.value);
-      copied.textContent = 'Copied! Now send it to yourself or keep it somewhere safe.';
+      copied.textContent = say('Copied! Now send it to yourself or keep it somewhere safe.');
     } catch {
       // Copying can be blocked, so leave it selected for the player to copy.
       code.focus();
       code.select();
-      copied.textContent = 'Could not copy it for you. The code is selected, so copy it yourself.';
+      copied.textContent = say('Could not copy it for you. The code is selected, so copy it yourself.');
     }
   });
 

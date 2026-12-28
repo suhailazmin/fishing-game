@@ -8,6 +8,8 @@ import { canVibrate, Vibration } from './audio/vibration';
 import { Game } from './game/game';
 import { newProgress } from './game/progress';
 import { keepOffline, offerInstall } from './install';
+import { setLanguage } from './language';
+import { setUpLanguage } from './languageButtons';
 import { listenForHold, listenForKeys } from './input/input';
 import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
@@ -19,6 +21,7 @@ import { setUpSaveScreen, summary } from './saveScreen';
 import {
   askToKeepSaves,
   loadCollection,
+  loadLanguage,
   loadProgress,
   loadSoundMode,
   PROGRESS_KEY,
@@ -30,6 +33,9 @@ import {
 
 /** Longest step in seconds, so returning to a paused tab does not skip ahead. */
 const MAX_STEP = 0.1;
+
+setLanguage(loadLanguage());
+setUpLanguage(() => account.reset());
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!canvas) throw new Error('Missing #game canvas');
@@ -230,7 +236,7 @@ keepOffline();
 // The logo is a title screen: the first press starts the game and hides it.
 function hideTitle(): void {
   document.querySelector('#start')?.remove();
-  installButton?.remove();
+  document.querySelector('#extras')?.remove();
   const logo = document.querySelector('#logo');
   // It fades out over the water, but must not cover a screen that just opened.
   if (game.phase.kind === 'menu') logo?.remove();
