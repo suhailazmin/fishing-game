@@ -213,6 +213,18 @@ test('one damaged part does not take the rest with it', () => {
   assert.deepEqual(storage.collectionFrom({ fish }), new Map([['perch', fish.perch]]));
 });
 
+test('the game is told if a save worked, so it can warn the player', (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { collection, progress } = fullGame();
+  assert.equal(storage.saveCollection(collection), true);
+  assert.equal(storage.saveProgress(progress), true);
+  t.mock.method(localStorage, 'setItem', () => {
+    throw new Error('The storage is full');
+  });
+  assert.equal(storage.saveCollection(collection), false);
+  assert.equal(storage.saveProgress(progress), false);
+});
+
 test('a wrong or cut off save code is refused', () => {
   const code = toSaveCode(fullGame());
   for (const wrong of ['', 'hello', code.slice(0, -4), code.slice(4), code.replace('FL1', 'FL9'), `${code}-more`]) {

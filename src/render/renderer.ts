@@ -123,7 +123,7 @@ export class Renderer {
   }
 
   /** `time` is seconds since the page opened, used for movement. */
-  draw(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean): void {
+  draw(game: GameView, time: number, soundMode: SoundMode, needsLogin: boolean, isSaved: boolean): void {
     const { brush, effects } = this;
     const { ctx } = brush;
     // A hidden or minimised page can have no size. There is nothing to draw on until it is back.
@@ -218,7 +218,7 @@ export class Renderer {
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui);
     drawSoundButton(brush, soundMode, ui);
-    if (game.canOpenMenu) drawProfileButton(brush, needsLogin, progress.hat, ui);
+    if (game.canOpenMenu) drawProfileButton(brush, needsLogin || !isSaved, progress.hat, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
     drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
@@ -236,6 +236,8 @@ export class Renderer {
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
     const flow = currentTip(phase);
     if (isPaused) drawPaused(brush, ui);
+    // More important than any tip, also for beginners.
+    else if (!isSaved && phase.kind === 'idle') drawHint(brush, phase, Infinity, 'Not saved! Press Profile', ui, COLORS.alert);
     else if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
     else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot), ui);
     if (notice) drawNotice(brush, notice, ui);

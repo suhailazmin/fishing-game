@@ -187,6 +187,7 @@
       #save :focus-visible { outline: 3px solid #3f74b5; outline-offset: 2px; }
       #save [role="status"]:empty { display: none; }
       #save [role="status"] { margin: 0 0 10px; font-weight: 600; }
+      #save #save-warning { margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: #f8dfd6; color: #7a2716; }
       /* How the online save is doing, with a dot in front. */
       #save #account-status { display: flex; align-items: baseline; gap: 8px; }
       #account-status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #d99a1c; }
@@ -240,6 +241,7 @@
         <svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4q7.5-5 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V8H0z" /></svg>
       </header>
       <div id="profile-body">
+        <p id="save-warning" role="alert" hidden><b>Your game is not being saved on this device.</b> You could lose what you just did if you close or reload the page. Open <b>Save code</b> below and keep a copy now. Then free up some space, or allow this site to save data in your browser.</p>
         <dl id="profile-stats">
           <div><dt>Fish found</dt><dd id="stat-fish"></dd></div>
           <div><dt>Trophies</dt><dd id="stat-trophies"></dd></div>

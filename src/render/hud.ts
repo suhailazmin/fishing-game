@@ -626,14 +626,14 @@ export function drawFace(brush: Brush, x: number, y: number, radius: number, hat
 }
 
 /** Opens the profile. A red dot means that the player must log in again. */
-export function drawProfileButton(brush: Brush, needsLogin: boolean, hat: string, { profileButton: box }: Layout): void {
+export function drawProfileButton(brush: Brush, needsAttention: boolean, hat: string, { profileButton: box }: Layout): void {
   const s = box.width / 54;
   brush.rounded(box.x, box.y + 3 * s, box.width, box.height, 14 * s, COLORS.glass);
   brush.rounded(box.x, box.y, box.width, box.height, 14 * s);
   const x = box.x + box.width / 2;
   drawFace(brush, x, box.y + 22 * s, 17 * s, hat);
   brush.text('Profile', x, box.y + 48 * s, 12 * s, COLORS.text, 700);
-  if (!needsLogin) return;
+  if (!needsAttention) return;
   brush.circle(box.x + 5 * s, box.y + 5 * s, 7.5 * s, COLORS.panel);
   brush.circle(box.x + 5 * s, box.y + 5 * s, 5.5 * s, COLORS.alert);
 }

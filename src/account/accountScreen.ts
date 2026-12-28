@@ -22,6 +22,12 @@ const STATUS_WORDS: Record<SyncStatus, string> = {
   choose: '',
 };
 
+/** Used instead when this device cannot save either, so the game is not safe here. */
+const UNSAFE_WORDS: Partial<Record<SyncStatus, string>> = {
+  offline: 'No internet, so your game is not saved online yet.',
+  problem: 'Could not save online. Trying again soon.',
+};
+
 const LOGIN_WORDS: Record<Exclude<LoginResult, 'none' | 'done'>, string> = {
   cancelled: 'You did not log in. You are playing as a guest.',
   failed: 'The login did not work. Please try again.',
@@ -32,7 +38,13 @@ const LOGIN_WORDS: Record<Exclude<LoginResult, 'none' | 'done'>, string> = {
 const STATUS_LOOKS: Partial<Record<SyncStatus, string>> = { saved: 'good', ended: 'bad' };
 
 /** The player's name, results and account in the profile window. Returns what to call when things change. */
-export function setUpAccountScreen(sync: Sync, open: () => void, current: () => SavedGame, summary: (game: SavedGame) => string) {
+export function setUpAccountScreen(
+  sync: Sync,
+  open: () => void,
+  current: () => SavedGame,
+  summary: (game: SavedGame) => string,
+  isSavedHere: () => boolean,
+) {
   const area = find('account');
   const message = find('account-message');
   const confirm = find('account-confirm');
@@ -47,6 +59,8 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     const account = readAccount();
     const { status, other } = sync;
     const isChoosing = status === 'choose' && other !== null;
+    const isSaved = isSavedHere();
+    find('save-warning').hidden = isSaved;
     find('account-guest').hidden = account !== null;
     find('account-player').hidden = account === null || isChoosing;
     find('account-choose').hidden = !isChoosing;
@@ -54,7 +68,7 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     find('save-codes').hidden = isChoosing;
     find('profile-name').textContent = account ? account.name || 'My profile' : 'Guest';
     find('account-email').textContent = account?.email ?? '';
-    find('account-status').textContent = STATUS_WORDS[status];
+    find('account-status').textContent = (!isSaved && UNSAFE_WORDS[status]) || STATUS_WORDS[status];
     find('account-status').className = STATUS_LOOKS[status] ?? '';
     const { collection, progress } = current();
     if (picture) {

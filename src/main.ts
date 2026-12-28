@@ -17,6 +17,7 @@ import type { SavedGame } from './saveCode';
 import { shareCatch } from './share';
 import { setUpSaveScreen, summary } from './saveScreen';
 import {
+  askToKeepSaves,
   loadCollection,
   loadProgress,
   loadSoundMode,
@@ -33,9 +34,12 @@ const MAX_STEP = 0.1;
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!canvas) throw new Error('Missing #game canvas');
 
+/** False while the browser does not let the game save, for example because its storage is full. */
+let isSaved = true;
 const game = new Game(loadCollection(), loadProgress(), () => {
-  saveCollection(game.collection);
-  saveProgress(game.progress);
+  const hasCollection = saveCollection(game.collection);
+  const hasProgress = saveProgress(game.progress);
+  isSaved = hasCollection && hasProgress;
   sync.changed();
 });
 const renderer = new Renderer(canvas);
@@ -87,7 +91,7 @@ const openSaveScreen: () => void = setUpSaveScreen(
   },
   () => account.reset(),
 );
-const account = setUpAccountScreen(sync, openSaveScreen, currentGame, summary);
+const account = setUpAccountScreen(sync, openSaveScreen, currentGame, summary, () => isSaved);
 void finishLogin().then(async (result) => {
   // Shows how the login went. Otherwise the title screen stays as it is.
   if (result !== 'none') {
@@ -239,6 +243,7 @@ window.addEventListener('keydown', ({ code }) => {
   if (code !== 'Tab') hideTitle();
 });
 
+let hasAskedToKeep = false;
 let last = performance.now();
 /** Seconds spent paused. Taken off the time, so the picture stands still during a pause. */
 let pausedTime = 0;
@@ -247,12 +252,17 @@ function frame(now: number): void {
   if (game.isPaused) pausedTime += Math.max(0, (now - last) / 1000);
   last = now;
   game.update(dt);
+  // Asked once there is a catch to keep, and after its big moment, because Firefox shows a question.
+  if (!hasAskedToKeep && game.phase.kind === 'caught' && game.canOpenMenu) {
+    hasAskedToKeep = true;
+    void askToKeepSaves();
+  }
   const time = now / 1000 - pausedTime;
   const { world, progress } = game;
   sounds.update(game.phase, game.notice, game.spot, time);
   ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
-  renderer.draw(game, time, soundMode, sync.status === 'ended');
+  renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

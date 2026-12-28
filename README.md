@@ -175,7 +175,9 @@ The buttons only show once accounts are set up. See [docs/accounts.md](docs/acco
 
 ### Back up your game or move it
 
-Clearing your browser's data deletes your progress, so keep a save code somewhere safe:
+After your first catch of a visit, the game asks the browser not to clear your progress by itself. The browser can say no, and Firefox asks you first. If the game cannot save, it shows **Not saved! Press Profile**, and the profile says what to do.
+
+Clearing your browser's data still deletes your progress, so keep a save code somewhere safe:
 
 1. Press **Profile**, open **Save code**, then press **Copy code**.
 2. On the other device, open **Save code** the same way, paste the code and press **Load**.

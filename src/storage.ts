@@ -43,13 +43,16 @@ export function loadCollection(): Collection {
   }
 }
 
-export function saveCollection(collection: Collection): void {
+/** Returns false if it could not be saved, so the player can be told. */
+export function saveCollection(collection: Collection): boolean {
   try {
     const data = { version: VERSION, fish: Object.fromEntries(collection) };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch (error) {
     // Storage can be full or blocked. The game still works, but will forget on reload.
     console.warn('Could not save the collection.', error);
+    return false;
   }
 }
 
@@ -135,11 +138,27 @@ export function loadProgress(): Progress {
   }
 }
 
-export function saveProgress(progress: Progress): void {
+/** Returns false if it could not be saved, so the player can be told. */
+export function saveProgress(progress: Progress): boolean {
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({ version: VERSION, ...progress }));
+    return true;
   } catch (error) {
     console.warn('Could not save the progress.', error);
+    return false;
+  }
+}
+
+/**
+ * Asks the browser not to clear the saved game by itself, for example when the device is low on space.
+ * Most browsers decide without a question, and may say no. The player can still clear it.
+ */
+export async function askToKeepSaves(): Promise<void> {
+  try {
+    const { storage } = navigator;
+    if (!(await storage.persisted())) await storage.persist();
+  } catch {
+    // Older browsers do not have this. The game is saved as before.
   }
 }
 
