@@ -120,20 +120,20 @@ The fish you have caught swim around here. Heavier fish are larger, and trophy f
 | Tank | Room for | Coins |
 | --- | --- | --- |
 | Small Tank | 4 fish | Free |
-| Home Tank | 8 fish | 10,000 |
-| Grand Tank | 14 fish | 75,000 |
-| Ocean Hall | 24 fish | 400,000 |
+| Home Tank | 8 fish | 4,000 |
+| Grand Tank | 14 fish | 15,000 |
+| Ocean Hall | 24 fish | 50,000 |
 
 | Thing | Coins |
 | --- | --- |
-| Sea Grass | 3,000 |
-| Coral Garden | 8,000 |
-| Clay Jar | 12,000 |
-| Treasure Chest, which opens now and then | 25,000 |
-| Giant Clam | 60,000 |
-| Shipwreck | 120,000 |
-| Old Fort | 250,000 |
-| Sea Turtle, which swims around | 500,000 |
+| Sea Grass | 1,000 |
+| Coral Garden | 2,500 |
+| Clay Jar | 4,000 |
+| Treasure Chest, which opens now and then | 8,000 |
+| Giant Clam | 14,000 |
+| Shipwreck | 25,000 |
+| Old Fort | 40,000 |
+| Sea Turtle, which swims around | 60,000 |
 
 ### Journal
 

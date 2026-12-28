@@ -294,24 +294,24 @@ export const CONFIG = {
     { id: 'perahu', name: 'Painted Boat', price: 10000, isBoat: true },
   ] satisfies DecorSpec[] as DecorSpec[],
 
-  /** The aquarium is only for looks too, and gives players with everything else something to save for. `room` is how many fish fit. */
+  /** The aquarium is only for looks too, and gives players with everything else something to save for. A regular player earns about 12,000 coins an hour by then, so all of it takes about 19 hours. `room` is how many fish fit. */
   tanks: [
     { id: 'small', name: 'Small Tank', price: 0, room: 4 },
-    { id: 'home', name: 'Home Tank', price: 10000, room: 8 },
-    { id: 'grand', name: 'Grand Tank', price: 75000, room: 14 },
-    { id: 'hall', name: 'Ocean Hall', price: 400000, room: 24 },
+    { id: 'home', name: 'Home Tank', price: 4000, room: 8 },
+    { id: 'grand', name: 'Grand Tank', price: 15000, room: 14 },
+    { id: 'hall', name: 'Ocean Hall', price: 50000, room: 24 },
   ] satisfies TankSpec[] as TankSpec[],
 
   /** Things for in the tank. Each has a place of its own, so all of them fit together. */
   tankDecor: [
-    { id: 'grass', name: 'Sea Grass', price: 3000 },
-    { id: 'coral', name: 'Coral Garden', price: 8000 },
-    { id: 'jar', name: 'Clay Jar', price: 12000 },
-    { id: 'chest', name: 'Treasure Chest', price: 25000 },
-    { id: 'clam', name: 'Giant Clam', price: 60000 },
-    { id: 'wreck', name: 'Shipwreck', price: 120000 },
-    { id: 'fort', name: 'Old Fort', price: 250000 },
-    { id: 'turtle', name: 'Sea Turtle', price: 500000 },
+    { id: 'grass', name: 'Sea Grass', price: 1000 },
+    { id: 'coral', name: 'Coral Garden', price: 2500 },
+    { id: 'jar', name: 'Clay Jar', price: 4000 },
+    { id: 'chest', name: 'Treasure Chest', price: 8000 },
+    { id: 'clam', name: 'Giant Clam', price: 14000 },
+    { id: 'wreck', name: 'Shipwreck', price: 25000 },
+    { id: 'fort', name: 'Old Fort', price: 40000 },
+    { id: 'turtle', name: 'Sea Turtle', price: 60000 },
   ] satisfies StyleSpec[] as StyleSpec[],
   /** How many fish to choose from are shown at once. */
   tankSheet: 12,
