@@ -15,6 +15,7 @@ import type { Phase, Screen, ShopPage, SoundMode } from './game/types';
 import { isInside, menuTargetAt, type Layout, type Point } from './render/layout';
 import { Renderer } from './render/renderer';
 import { readScreen } from './render/screen';
+import { StatusBar } from './render/statusBar';
 import type { SavedGame } from './saveCode';
 import { shareCatch } from './share';
 import { setUpVolumeSliders } from './volumeSliders';
@@ -63,6 +64,7 @@ relaxedSwitch?.addEventListener('click', () => {
 });
 showRelaxed();
 const renderer = new Renderer(canvas);
+const statusBar = new StatusBar(canvas);
 // Where nothing can buzz, "vibrate only" would just be silent.
 const soundModes: SoundMode[] = canVibrate() ? ['sound', 'vibrate', 'silent'] : ['sound', 'silent'];
 let soundMode = loadSoundMode();
@@ -318,6 +320,7 @@ function frame(now: number): void {
   ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended', isSaved);
+  statusBar.update(now / 1000);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
