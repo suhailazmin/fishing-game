@@ -86,6 +86,10 @@ export interface StyleSpec {
   name: string;
   price: number;
 }
+/** A decoration or a boat. */
+export interface DecorSpec extends StyleSpec {
+  isBoat: boolean;
+}
 
 export interface LineSpec {
   id: string;
@@ -194,6 +198,9 @@ export interface Progress {
   hat: string;
   bobbers: string[];
   bobber: string;
+  /** Decorations and boats owned, and the ones on show. */
+  decor: string[];
+  decorShown: string[];
   /** Id of the bait in use, and how many are left of each bought kind. */
   bait: string;
   baits: Record<string, number>;
@@ -219,7 +226,7 @@ export interface Notice {
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
-export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style';
+export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style' | 'decor';
 
 /** The pages of the journal: the fish of each place, and the player's records. */
 export type JournalPage = PlaceId | 'records';

@@ -9,6 +9,7 @@ import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
+import { drawDecorPicture } from './decor';
 import { drawBait, drawCoin, drawCoins, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
 import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawStory } from './story';
@@ -122,7 +123,7 @@ function drawTab(brush: Brush, name: string, isOpen: boolean, box: Box, unit: nu
   brush.rounded(box.x, box.y + 3 * unit, box.width, box.height - 6 * unit, 12 * unit, isOpen ? COLORS.panel : COLORS.glass);
   const color = isOpen ? COLORS.text : COLORS.textLight;
   // Long names get smaller, so there is always room at the sides.
-  const size = Math.min(14 * unit, box.width * 0.18);
+  const size = Math.min(14 * unit, box.width * 0.24);
   const fit = Math.min(1, (box.width * 0.86) / brush.measure(name, size, 700));
   brush.text(name, box.x + box.width / 2, box.y + box.height / 2, size * fit, color, 700);
 }
@@ -223,11 +224,11 @@ function drawRecordPicture(
   }
 }
 
-const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait', style: 'Style' };
+const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait', style: 'Style', decor: 'Decor' };
 
 function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Progress, layout: Layout, time: number): void {
-  const { rods, reels, lines, baits, hats, bobbers } = CONFIG;
-  const goods = { rods, reels, lines, bait: baits, style: [...hats, ...bobbers] }[shopPage];
+  const { rods, reels, lines, baits, hats, bobbers, decor } = CONFIG;
+  const goods = { rods, reels, lines, bait: baits, style: [...hats, ...bobbers], decor }[shopPage];
   const { cards, tabs } = computeMenu(layout, 'shop', goods.length);
   SHOP_PAGES.forEach((page, i) => drawTab(brush, SHOP_TITLES[page], page === shopPage, tabs[i]!, layout.unit));
   switch (shopPage) {
@@ -252,6 +253,13 @@ function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Pr
           drawBobber(brush, bobber.id, x, y + Math.sin(time * 2 + i) * size * 0.03, size / 30),
         ),
       );
+      break;
+    case 'decor':
+      decor.forEach((item, i) => {
+        const shown = progress.decorShown.includes(item.id) ? item.id : '';
+        const picture = (x: number, y: number, size: number) => drawDecorPicture(brush, item.id, x, y, size, time);
+        drawStyleCard(brush, item, progress.decor, shown, progress.coins, cards[i]!, picture, true);
+      });
       break;
   }
 }
@@ -287,7 +295,7 @@ function drawGearCard(
   drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, coins);
 }
 
-/** A hat or a bobber. Designed at 120 x 112 and scaled to fit. Spare height goes to the picture. */
+/** A hat, a bobber or a decoration, which can also be hidden (`canHide`). Designed at 120 x 112 and scaled to fit. Spare height goes to the picture. */
 function drawStyleCard(
   brush: Brush,
   { id, name, price }: StyleSpec,
@@ -296,6 +304,7 @@ function drawStyleCard(
   coins: number,
   box: Box,
   drawPicture: (x: number, y: number, size: number) => void,
+  canHide = false,
 ): void {
   const scale = Math.min(box.width / 120, box.height / 112);
   const x = box.x + box.width / 2;
@@ -308,7 +317,8 @@ function drawStyleCard(
   drawPicture(x, box.y + pad + windowHeight / 2, Math.min(84 * scale, windowHeight * 1.5));
   brush.text(name, x, textTop + 13 * scale, 14.5 * scale, COLORS.text, 800);
   const button = { x: x - 50 * scale, y: textTop + 25 * scale, width: 100 * scale, height: 26 * scale };
-  drawChoice(brush, button, inUse ? 'in-use' : owned.includes(id) ? 'owned' : price, { inUse: 'In use', owned: 'Use' }, coins);
+  const state = inUse && !canHide ? 'in-use' : owned.includes(id) ? 'owned' : price;
+  drawChoice(brush, button, state, { inUse: 'In use', owned: !canHide ? 'Use' : inUse ? 'Hide' : 'Show' }, coins);
 }
 
 /** Designed at 150 x 170 and scaled to fit. Spare height goes to the picture. */

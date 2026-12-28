@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { newProgress } from './game/progress';
-import type { Collection, CollectionEntry, Daily, Progress, SoundMode } from './game/types';
+import type { Collection, CollectionEntry, Daily, DecorSpec, Progress, SoundMode } from './game/types';
 
 export const STORAGE_KEY = 'fishing-game.collection';
 const VERSION = 1;
@@ -61,6 +61,16 @@ function ownedFrom<Id extends string>(saved: unknown, options: { id: Id }[]): Id
   return options.filter(({ id }, i) => i === 0 || list.includes(id)).map(({ id }) => id);
 }
 
+/** The same for decorations, where nothing is free. Two boats would be in each other's way, so only the first is shown. */
+function decorFrom(owned: unknown, shown: unknown): Pick<Progress, 'decor' | 'decorShown'> {
+  const pick = (list: unknown, from: DecorSpec[]) => (Array.isArray(list) ? from.filter(({ id }) => list.includes(id)) : []);
+  const decor = pick(owned, CONFIG.decor);
+  const visible = pick(shown, decor);
+  const boat = visible.find(({ isBoat }) => isBoat);
+  const ids = (list: DecorSpec[]) => list.map(({ id }) => id);
+  return { decor: ids(decor), decorShown: ids(visible.filter((item) => !item.isBoat || item === boat)) };
+}
+
 /** Returns null if anything is damaged, and the game then starts today's challenges again. */
 function dailyFrom(saved: unknown): Daily | null {
   if (!isObject(saved) || typeof saved.date !== 'string' || !Array.isArray(saved.tasks)) return null;
@@ -87,6 +97,7 @@ export function progressFrom(saved: unknown): Progress {
   progress.lines = ownedFrom(saved.lines, CONFIG.lines);
   progress.hats = ownedFrom(saved.hats, CONFIG.hats);
   progress.bobbers = ownedFrom(saved.bobbers, CONFIG.bobbers);
+  Object.assign(progress, decorFrom(saved.decor, saved.decorShown));
   progress.places = ownedFrom(saved.places, CONFIG.places);
   progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
   progress.reel = progress.reels.find((id) => id === saved.reel) ?? progress.reel;

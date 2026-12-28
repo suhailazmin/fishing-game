@@ -29,7 +29,7 @@ const CLOUDS: Record<PlaceId, (brush: Brush, layout: Layout, light: Daylight, ti
 };
 
 /** Everything above the water: the sky and the shore of each place. */
-export function drawBackground(brush: Brush, layout: Layout, light: Daylight, time: number): void {
+export function drawBackground(brush: Brush, layout: Layout, light: Daylight, time: number, hasOwnBoat: boolean): void {
   drawSky(brush, layout, light, time);
   CLOUDS[light.place](brush, layout, light, time);
   drawBirds(brush, layout, light, time);
@@ -38,7 +38,7 @@ export function drawBackground(brush: Brush, layout: Layout, light: Daylight, ti
   const top = light.place === 'lake' ? 0 : Math.max(0, waterY - 200 * unit);
   const area = { x: 0, y: top, width, height: waterY + 5 * unit - top };
   shore.draw(brush, layout, area, light.step, () => shoreParts(layout, light));
-  if (light.place === 'reef') drawJetiLife(brush, layout, light, time);
+  if (light.place === 'reef') drawJetiLife(brush, layout, light, time, !hasOwnBoat);
   else if (light.place === 'ice') drawKelongLife(brush, layout, light, time);
   else drawTasikLife(brush, layout, light, time);
 }

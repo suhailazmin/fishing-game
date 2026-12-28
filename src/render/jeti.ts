@@ -328,7 +328,7 @@ export function drawBigClouds(brush: Brush, { width, unit, waterY }: Layout, lig
 }
 
 /** What moves: a fishing boat on the swell, and lights at night. */
-export function drawJetiLife(brush: Brush, layout: Layout, light: Daylight, time: number): void {
+export function drawJetiLife(brush: Brush, layout: Layout, light: Daylight, time: number, showsBoat: boolean): void {
   const { width, unit, waterY } = layout;
   const deck = deckY(layout);
   for (const x of farLamps(layout)) {
@@ -336,6 +336,7 @@ export function drawJetiLife(brush: Brush, layout: Layout, light: Daylight, time
   }
   brush.glow(width * HOME_AT, deck - 18 * unit, 44 * unit, LAMP, light.night * 0.5);
   for (const x of houseSpots(layout)) brush.glow(x, farShoreY(layout) - 8 * unit, 15 * unit, LAMP, light.night * 0.55);
+  if (!showsBoat) return;
   drawBoat(brush, { x: width * 0.405, y: waterY - 5 * unit + Math.sin(time * 1.1) * unit }, 0.82 * unit, Math.sin(time * 0.9) * 0.025, light);
 }
 

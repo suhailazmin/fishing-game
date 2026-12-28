@@ -117,7 +117,7 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
     case 'shop':
       // Hats and bobbers are many small cards.
       if (count > 8) return { columns: isWide ? 5 : 3, width: 170, height: 190 };
-      return { columns: isWide ? 4 : 2, width: 200, height: 235 };
+      return { columns: isWide ? Math.max(4, count) : 2, width: 200, height: 235 };
     case 'map':
       return { columns: isWide ? 3 : 1, width: 280, height: 215 };
     case 'goals':
@@ -126,7 +126,7 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
 }
 
 export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id), 'records'];
-export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait', 'style'];
+export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait', 'style', 'decor'];
 
 /** What each page of the shop sells. */
 const GOODS: Record<ShopPage, { id: string }[]> = {
@@ -135,6 +135,7 @@ const GOODS: Record<ShopPage, { id: string }[]> = {
   lines: CONFIG.lines,
   bait: CONFIG.baits,
   style: [...CONFIG.hats, ...CONFIG.bobbers],
+  decor: CONFIG.decor,
 };
 
 export interface MenuLayout {

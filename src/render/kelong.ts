@@ -21,6 +21,12 @@ function hutSpot({ width, unit, waterY }: Layout): { x: number; deck: number; si
   return { x: width * HUT_AT, deck: waterY - 33 * unit, size };
 }
 
+/** The near end of the hut's roof, where a kite can be tied. */
+export function hutRoof(layout: Layout): Point {
+  const { x, deck, size } = hutSpot(layout);
+  return { x: x - 33 * size, y: deck - 55 * size };
+}
+
 const wood = (light: Daylight, color: Rgb, dim = 0.08): Rgb => mix(color, light.treeDark, dim + light.night * 0.42);
 
 /** The view from back to front, in parts small enough to paint one per frame. */

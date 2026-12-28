@@ -26,6 +26,8 @@ export const newProgress = (): Progress => ({
   hat: firstHat.id,
   bobbers: [firstBobber.id],
   bobber: firstBobber.id,
+  decor: [],
+  decorShown: [],
   bait: firstBait.id,
   baits: {},
   places: [firstPlace.id],

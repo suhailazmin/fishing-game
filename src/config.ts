@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -269,6 +269,15 @@ export const CONFIG = {
     { id: 'durian', name: 'Durian', price: 1000 },
     { id: 'firefly', name: 'Glow Bobber', price: 2500 },
   ] satisfies StyleSpec[] as StyleSpec[],
+
+  /** For looks too, but none is free, and players can show as many as they like. Only one boat fits, though. */
+  decor: [
+    { id: 'pelita', name: 'Oil Lamps', price: 1500, isBoat: false },
+    { id: 'cat', name: 'Cat', price: 3000, isBoat: false },
+    { id: 'wau', name: 'Moon Kite', price: 6000, isBoat: false },
+    { id: 'sampan', name: 'Sampan', price: 5000, isBoat: true },
+    { id: 'perahu', name: 'Painted Boat', price: 10000, isBoat: true },
+  ] satisfies DecorSpec[] as DecorSpec[],
 
   /** Bait comes in packs. One is used up each time a fish bites. */
   baitPack: 5,

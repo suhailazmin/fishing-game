@@ -51,6 +51,8 @@ const DEFAULTS = {
   hat: () => 'straw',
   bobbers: () => ['classic'],
   bobber: () => 'classic',
+  decor: () => [],
+  decorShown: () => [],
   bait: () => 'worm',
   baits: () => ({}),
   daily: () => ({ date: '', seen: false, tasks: [] }),
@@ -83,6 +85,8 @@ const fullGame = () => ({
     hat: 'golden',
     bobbers: CONFIG.bobbers.map(({ id }) => id),
     bobber: 'durian',
+    decor: CONFIG.decor.map(({ id }) => id),
+    decorShown: ['pelita', 'wau', 'perahu'],
     bait: 'lucky',
     baits: { big: 5, glow: 3, lucky: 1 },
     places: CONFIG.places.map(({ id }) => id),
@@ -158,15 +162,23 @@ test('an online save counts as the same game when the database changes its order
   assert.notEqual(sameGameMark(richer), sameGameMark(fullGame()));
 });
 
-test('hats and bobbers do not make an old online save look like another game', () => {
-  // The mark that the version before hats and bobbers gave to this save. Devices still remember such marks.
-  const { code } = OLD_SAVES.find(({ from }) => from === '807387a');
-  assert.equal(sameGameMark(fromSaveCode(code)), '18c6ody.550');
-  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck']]) {
+test('things that are only for looks do not make an old online save look like another game', () => {
+  // The marks that older versions gave to these saves. Devices still remember such marks.
+  const markOf = (version) => sameGameMark(fromSaveCode(OLD_SAVES.find(({ from }) => from === version).code));
+  assert.equal(markOf('2026-12-28'), '12w4ieh.638');
+  assert.equal(markOf('807387a'), '18c6ody.550');
+  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck'], ['decorShown', ['cat']]]) {
     const game = fullGame();
     game.progress[name] = value;
     assert.notEqual(sameGameMark(game), sameGameMark(fullGame()), `A new ${name} must be saved online`);
   }
+});
+
+test('only owned decorations are shown, and never two boats', () => {
+  const saved = { decor: ['cat', 'sampan', 'perahu', 'gone'], decorShown: ['perahu', 'wau', 'sampan', 'cat'] };
+  const { decor, decorShown } = storage.progressFrom(saved);
+  assert.deepEqual(decor, ['cat', 'sampan', 'perahu']);
+  assert.deepEqual(decorShown, ['cat', 'sampan']);
 });
 
 test('hats and bobbers share a shop page, so no two have the same id', () => {

@@ -10,7 +10,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 3 places to fish: Tasik Rimba, Jeti Kampung and Kelong Laut
 - Trophy fish: giants that fight harder and pay more. Can you get all 60?
 - 4 rods, 4 reels and 4 lines to use, and 22 goals to finish
-- 5 hats and 4 bobbers to collect, just for looks
+- 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day, for bonus coins
@@ -82,6 +82,18 @@ These are on the **Style** page of the shop. They are only for looks, and do not
 | Rubber Duck | 300 |
 | Durian | 1,000 |
 | Glow Bobber, which shines at night | 2,500 |
+
+### Decorations and boats
+
+These are on the **Decor** page of the shop, and only for looks too. They come along to every place. Press **Hide** or **Show** at any time. There is room for one boat at a time.
+
+| Item | Coins |
+| --- | --- |
+| Oil Lamps, small lamps on the dock that shine at night | 1,500 |
+| Cat, which sits beside you and gets lively when a fish bites | 3,000 |
+| Moon Kite, a wau bulan in the sky | 6,000 |
+| Sampan, a small rowing boat | 5,000 |
+| Painted Boat, a fishing boat of the east coast | 10,000 |
 
 ### Journal
 
@@ -191,7 +203,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, bait, places, goals, records, daily challenges and all balance settings |
+| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, decorations, bait, places, goals, records, daily challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/account/` | Logging in and saving online |

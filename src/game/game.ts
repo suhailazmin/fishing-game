@@ -187,6 +187,22 @@ export class Game {
     return true;
   }
 
+  /** Buys a decoration or a boat and shows it. One that is owned already is shown or hidden. */
+  chooseDecor(id: string): boolean {
+    const { progress } = this;
+    const item = CONFIG.decor.find((option) => option.id === id);
+    if (!item) return false;
+    if (progress.decorShown.includes(id)) progress.decorShown = progress.decorShown.filter((other) => other !== id);
+    else {
+      if (!this.unlock(progress.decor, item)) return false;
+      // A boat takes the place of the other one.
+      const isInTheWay = (other: string) => item.isBoat && CONFIG.decor.some((option) => option.id === other && option.isBoat);
+      progress.decorShown = [...progress.decorShown.filter((other) => !isInTheWay(other)), id];
+    }
+    this.finishChange();
+    return true;
+  }
+
   /** Travels to a place, opening it first if needed. Returns false if there are not enough coins. */
   choosePlace(id: PlaceId): boolean {
     const place = CONFIG.places.find((option) => option.id === id);

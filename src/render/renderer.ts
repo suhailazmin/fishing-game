@@ -8,6 +8,7 @@ import { isEvent } from '../game/waters';
 import { drawAngler, getRod, poseAngler } from './angler';
 import { Brush } from './brush';
 import { css, getDaylight, mix, type Daylight, type Rgb } from './daylight';
+import { drawDecorLights, drawDockDecor, drawFarDecor, hasOwnBoat } from './decor';
 import { drawDock, drawNightLights } from './dock';
 import { Effects } from './effects';
 import { drawBoxCard, drawEvent, drawPulledBox, EVENT_WORDS, eventTip } from './events';
@@ -150,11 +151,14 @@ export class Renderer {
     const light = getDaylight(world.clock, progress.place, world.rain);
     ctx.save();
     effects.applyShake(brush, layout, time, dt);
-    drawBackground(brush, layout, light, time);
+    const { decorShown } = progress;
+    drawBackground(brush, layout, light, time, hasOwnBoat(decorShown));
+    drawFarDecor(brush, decorShown, layout, light, time);
     drawUnderwater(brush, layout, light, time);
     const pose = poseAngler(phase, layout);
     const rod = getRod(phase, pose.layout);
     drawDock(brush, layout, light);
+    drawDockDecor(brush, decorShown, layout, light, time, phase.kind === 'bite' || phase.kind === 'reeling');
     drawAngler(brush, pose.layout, rod, time, pose, progress.rod, progress.reel, progress.hat);
     drawSurface(brush, layout, light, time);
     // The rock comes up during the warning, so the fish has somewhere to go.
@@ -177,6 +181,7 @@ export class Renderer {
     drawRain(brush, layout, light, time);
     if (progress.place === 'ice') drawMonsoon(brush, layout, world.rain, time);
     drawNightLights(brush, layout, light, time);
+    drawDecorLights(brush, decorShown, layout, light, time);
     if (this.showsBobber && this.bobber === 'firefly') {
       brush.glow(bobber.x, bobber.y, (46 + Math.sin(time * 2) * 4) * layout.unit, BOBBER_GLOW, 0.15 + light.night * 0.75);
     }
