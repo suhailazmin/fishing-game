@@ -37,6 +37,8 @@ Many fish have special moves. A message warns you just before each one:
 
 Kerapu, Kerapu Tikus, Kertang and Jenahak hide, only Buntal puffs up, and Keli, Tilan and Jerung Harimau roll.
 
+If you go to another app or window during a fight, or get a call, the fight pauses. Press to go on, and keep holding to reel.
+
 The rarer the fish, the bigger the moment when you land it. Press during a long one to skip to the full card.
 
 Catches earn coins for better rods, reels, lines, bait and new places. Bait comes in packs of 5, and one is used up each time a fish bites. The Journal shows when each fish bites, in green if it is biting now.

@@ -2,8 +2,10 @@ export interface HoldHandlers {
   /** `point` is where on the target the press was, or null for the spacebar. */
   onPress(point: { x: number; y: number } | null): void;
   onRelease(): void;
-  /** The hold ended without the player letting go, for example the window lost focus. */
+  /** The hold ended without the player letting go, for example the phone took over the touch. */
   onCancel(): void;
+  /** The player went to another window, tab or app, holding or not. */
+  onLeave(): void;
 }
 
 /** Turns mouse, touch and spacebar into one press / release signal. */
@@ -47,9 +49,13 @@ export function listenForHold(target: HTMLElement, handlers: HoldHandlers): void
     if (event.code === 'Space') release('space');
   });
 
-  window.addEventListener('blur', cancel);
+  const leave = () => {
+    heldBy = null;
+    handlers.onLeave();
+  };
+  window.addEventListener('blur', leave);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancel();
+    if (document.hidden) leave();
   });
 }
 

@@ -168,6 +168,7 @@ listenForHold(canvas, {
     game.release();
   },
   onCancel: () => game.cancel(),
+  onLeave: () => game.leave(),
 });
 
 /** The same key opens a screen and closes it again. */
@@ -220,14 +221,17 @@ window.addEventListener('keydown', ({ code }) => {
 });
 
 let last = performance.now();
+/** Seconds spent paused. Taken off the time, so the picture stands still during a pause. */
+let pausedTime = 0;
 function frame(now: number): void {
   const dt = Math.min(MAX_STEP, Math.max(0, (now - last) / 1000));
+  if (game.isPaused) pausedTime += Math.max(0, (now - last) / 1000);
   last = now;
   game.update(dt);
-  const time = now / 1000;
+  const time = now / 1000 - pausedTime;
   const { world, progress } = game;
   sounds.update(game.phase, game.notice, game.spot, time);
-  ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, time);
+  ambience.update({ place: progress.place, part: world.part, rain: world.rain }, game.phase.kind, now / 1000);
   vibration.update(game.phase);
   renderer.draw(game, time, soundMode, sync.status === 'ended');
   requestAnimationFrame(frame);

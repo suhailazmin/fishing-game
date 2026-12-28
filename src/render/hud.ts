@@ -47,6 +47,8 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean)
     case 'bite':
       return { message: 'Press now!', urgent: true };
     case 'reeling':
+      // The sign in the middle says what to do.
+      if (phase.paused) return { message: '' };
       if (phase.fight.sinceYank < YANK_WARNING) return { message: "Don't tap! Hold it", urgent: true };
       if (isTooTight(phase.fight)) return { message: 'Too tight! Let go', urgent: true };
       if (isTooLoose(phase.fight)) return { message: 'Too loose! Reel in', urgent: true };
@@ -343,6 +345,16 @@ export function drawPowerBar(brush: Brush, power: number, place: PlaceId, spot: 
   ctx.beginPath();
   ctx.roundRect(x + barWidth * (spot.at - reach), y - 3 * unit, barWidth * reach * 2, barHeight + 6 * unit, 5 * unit);
   ctx.stroke();
+}
+
+/** Shown over a fight that waits for the player to come back. */
+export function drawPaused(brush: Brush, { width, height, unit }: Layout): void {
+  const w = 250 * unit;
+  const h = 96 * unit;
+  const y = height * 0.42 - h / 2;
+  brush.rounded((width - w) / 2, y, w, h, 18 * unit);
+  brush.text('Paused', width / 2, y + 36 * unit, 30 * unit, COLORS.text, 800);
+  brush.text('Press to go on', width / 2, y + 69 * unit, 17 * unit, COLORS.text, 600);
 }
 
 /** `downpour` goes from 0 to 1 and hides the colours, but never the marker. */

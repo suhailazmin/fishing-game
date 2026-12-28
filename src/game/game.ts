@@ -279,6 +279,7 @@ export class Game {
         this.current = {
           kind: 'reeling',
           reeling: true,
+          paused: false,
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
@@ -286,7 +287,11 @@ export class Game {
         };
         break;
       case 'reeling':
-        if (!phase.reeling) startReeling(phase.fight);
+        if (phase.paused) {
+          // Coming back is not fast tapping, and gives the full time again to save a tight or loose line.
+          Object.assign(phase.fight, { sincePress: Infinity, tightTime: 0, looseTime: 0 });
+        } else if (!phase.reeling) startReeling(phase.fight);
+        phase.paused = false;
         phase.reeling = true;
         break;
       case 'caught':
@@ -332,7 +337,18 @@ export class Game {
     if (this.current.kind === 'charging') this.current = { kind: 'idle' };
   }
 
+  /** The player went to another app or window. A fight waits for them, and goes on with the next press. */
+  leave(): void {
+    this.cancel();
+    if (this.current.kind === 'reeling') this.current.paused = true;
+  }
+
+  get isPaused(): boolean {
+    return this.current.kind === 'reeling' && this.current.paused;
+  }
+
   update(dt: number): void {
+    if (this.isPaused) return;
     this.world.update(dt);
     const { notice } = this;
     if (notice && (notice.age += dt) > CONFIG.noticeTime) this.notices.shift();

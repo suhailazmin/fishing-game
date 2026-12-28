@@ -21,6 +21,7 @@ import {
   drawHint,
   drawMenuButtons,
   drawNotice,
+  drawPaused,
   drawPowerBar,
   drawProfileButton,
   drawPrompt,
@@ -172,6 +173,9 @@ export class Renderer {
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
 
+    const isPaused = phase.kind === 'reeling' && phase.paused;
+    if (isPaused) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
+
     if (phase.kind === 'bite') {
       const remaining = Math.max(0, phase.timeLeft / phase.hookWindow);
       drawBiteAlert(brush, bobber.x, layout.waterY - 52 * layout.unit, remaining, layout.unit);
@@ -212,7 +216,8 @@ export class Renderer {
     }
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
     const flow = currentTip(phase);
-    if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
+    if (isPaused) drawPaused(brush, ui);
+    else if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);
     else drawHint(brush, phase, catches, eventTip(phase, game.spot) ?? aimTip(phase, progress.place, game.spot), ui);
     if (notice) drawNotice(brush, notice, ui);
     ctx.restore();
@@ -222,7 +227,8 @@ export class Renderer {
       const at = { x: layout.width / 2, y: layout.waterY - 130 * layout.unit };
       if (world.weather === 'rain') effects.popup(words, at, RARITY_COLORS.rare);
     }
-    effects.draw(brush, layout, dt);
+    // Floating words would cover the pause sign. They go on after it.
+    if (!isPaused) effects.draw(brush, layout, dt);
   }
 
   /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */

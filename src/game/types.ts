@@ -332,7 +332,8 @@ export type Phase =
   /** `spot` is the one the cast landed on, if any. */
   | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
-  | { kind: 'reeling'; reeling: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
+  /** `paused` is true after the player left the game, until the next press. */
+  | { kind: 'reeling'; reeling: boolean; paused: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
