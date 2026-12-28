@@ -258,8 +258,8 @@ export class Renderer {
     this.effects.popup(words, { x: clientWidth / 2, y: clientHeight / 2 - 120 * this.unit }, COLORS.praise);
   }
 
-  /** Marks the shop or map when there is something new to buy, and goals when there are new challenges. */
-  private menuDots({ coins, rods, reels, lines, places, daily, weekly }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
+  /** Marks the shop or map when there is something new to buy, goals when there are new challenges, and the aquarium when it is new. */
+  private menuDots({ coins, rods, reels, lines, places, daily, weekly, tankFish }: Progress, hasPlayed: boolean): Record<Screen, boolean> {
     const canBuy = (goods: { id: string; price: number }[], owned: string[]) =>
       goods.some(({ id, price }) => price <= coins && !owned.includes(id));
     return {
@@ -267,6 +267,8 @@ export class Renderer {
       shop: canBuy(CONFIG.rods, rods) || canBuy(CONFIG.reels, reels) || canBuy(CONFIG.lines, lines),
       map: canBuy(CONFIG.places, places),
       goals: hasPlayed && (!daily.seen || !weekly.seen),
+      // Until the player has looked at it once.
+      tank: hasPlayed && tankFish.length === 0,
     };
   }
 

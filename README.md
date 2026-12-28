@@ -11,6 +11,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - Trophy fish: giants that fight harder and pay more. Can you get all 60?
 - 4 rods, 4 reels and 4 lines to use, and 22 goals to finish
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
+- An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
 - A fishing journal with every fish, your records and 18 medals to win
 - 4 kinds of bait: bring heavier fish, rarer fish, or fish that would not bite now
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
@@ -108,6 +109,32 @@ These are on the **Decor** page of the shop, and only for looks too. They come a
 | Sampan, a small rowing boat | 5,000 |
 | Painted Boat, a fishing boat of the east coast | 10,000 |
 
+### Aquarium
+
+The fish you have caught swim around here. Heavier fish are larger, and trophy fish are larger still and sparkle. It is only for looks, and does not change how you fish.
+
+- **View** shows the tank. The first time, your best fish are already in it. An empty tank fills up again when you open the aquarium.
+- **Fish** has every kind you have caught. Press one to put it in the tank or take it out. A new kind goes in by itself while there is room, unless the tank is empty.
+- **Tanks** and **Things** are where you buy larger tanks and things to put in them. All the things fit together, and you can press **Hide** or **Show** at any time.
+
+| Tank | Room for | Coins |
+| --- | --- | --- |
+| Small Tank | 4 fish | Free |
+| Home Tank | 8 fish | 10,000 |
+| Grand Tank | 14 fish | 75,000 |
+| Ocean Hall | 24 fish | 400,000 |
+
+| Thing | Coins |
+| --- | --- |
+| Sea Grass | 3,000 |
+| Coral Garden | 8,000 |
+| Clay Jar | 12,000 |
+| Treasure Chest, which opens now and then | 25,000 |
+| Giant Clam | 60,000 |
+| Shipwreck | 120,000 |
+| Old Fort | 250,000 |
+| Sea Turtle, which swims around | 500,000 |
+
 ### Journal
 
 The Journal has the fish of each place, also the ones you still have to find. Each place has two pages: press **Page 1/2** to turn over. Press a fish to see it large. Once you have caught it, you can read its story there too. Its **Records** page keeps your best results, each with a bronze, silver and gold medal:
@@ -154,6 +181,7 @@ You only get one try at a giant once it bites. Fish from a school and giants do 
 | Shop | S |
 | Map | P |
 | Goals | G |
+| Aquarium | A |
 | Profile | K |
 | Close a screen | Esc |
 | Sound | M |
@@ -226,7 +254,7 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 
 | Path | What is inside |
 | --- | --- |
-| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, decorations, bait, places, goals, records, challenges and all balance settings |
+| `src/config.ts` | Fish, rods, reels, lines, hats, bobbers, decorations, tanks, bait, places, goals, records, challenges and all balance settings |
 | `src/game/` | The rules of the game, with no drawing code |
 | `src/render/` | Everything drawn on screen |
 | `src/account/` | Logging in and saving online |

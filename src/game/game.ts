@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { fillTank, fishInTank, fishOnTankSheet, currentTank, tankSheetCount, toggleTankFish } from './aquarium';
 import { addCatch } from './collection';
 import { breakRow, countCatch, countGreatCast, localDate, refreshChallenges } from './daily';
 import { startFight, startReeling, updateFight } from './fight';
@@ -8,7 +9,7 @@ import { baitLeft, coinsFor, currentBait, currentPlace, currentTackle, newProgre
 import { fullTime, readyTime } from './landing';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
-import type { Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle } from './types';
+import type { Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
 import { isOnSpot, moveSpot, newEvent, newSpot, waterEffect } from './waters';
 import { say } from '../language';
 import { World } from './world';
@@ -65,9 +66,10 @@ export class Game {
 
   openMenu(screen: Screen): void {
     if (!this.canOpenMenu) return;
-    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today' };
+    this.current = { kind: 'menu', screen, journalPage: this.progress.place, journalSheet: 0, journalFish: null, shopPage: 'rods', goalsPage: 'today', tankPage: 'view', tankSheet: 0 };
     refreshChallenges(this.progress, this.today());
     if (screen === 'goals') this.progress.daily.seen = true;
+    if (screen === 'tank' && fishInTank(this.progress, this.collection).length === 0) fillTank(this.progress, this.collection);
     // Fish caught before goals existed may have finished some already.
     this.finishChange();
   }
@@ -212,6 +214,58 @@ export class Game {
     }
     this.finishChange();
     return true;
+  }
+
+  showTankPage(page: TankPage): void {
+    if (this.current.kind !== 'menu') return;
+    this.current.tankPage = page;
+    this.current.tankSheet = 0;
+  }
+
+  /** Turns to the next sheet of fish for the tank. Returns false if there is only one. */
+  nextTankSheet(): boolean {
+    if (this.current.kind !== 'menu' || this.current.tankPage !== 'fish') return false;
+    const sheets = tankSheetCount(this.collection);
+    this.current.tankSheet = (this.current.tankSheet + 1) % sheets;
+    return sheets > 1;
+  }
+
+  /** Puts a fish of the open sheet in the tank, or takes it out. Returns false if the tank is full. */
+  chooseTankFish(slot: number): boolean {
+    if (this.current.kind !== 'menu') return false;
+    const fish = fishOnTankSheet(this.collection, this.current.tankSheet)[slot];
+    if (!fish || !toggleTankFish(this.progress, this.collection, fish.id)) return false;
+    this.save();
+    return true;
+  }
+
+  /** Moves the fish to a tank, buying it first if needed. */
+  chooseTank(id: string): boolean {
+    const tank = CONFIG.tanks.find((option) => option.id === id);
+    if (!tank || !this.unlock(this.progress.tanks, tank)) return false;
+    this.progress.tank = tank.id;
+    this.finishChange();
+    return true;
+  }
+
+  /** Buys a thing for the tank and shows it. One that is owned already is shown or hidden. */
+  chooseTankDecor(id: string): boolean {
+    const { progress } = this;
+    const item = CONFIG.tankDecor.find((option) => option.id === id);
+    if (!item) return false;
+    if (progress.tankDecorShown.includes(id)) progress.tankDecorShown = progress.tankDecorShown.filter((other) => other !== id);
+    else {
+      if (!this.unlock(progress.tankDecor, item)) return false;
+      progress.tankDecorShown = [...progress.tankDecorShown, id];
+    }
+    this.finishChange();
+    return true;
+  }
+
+  /** A new kind of fish goes into the tank by itself if there is room. An empty tank waits until the player looks at it. */
+  private welcome(id: string): void {
+    const inside = fishInTank(this.progress, this.collection);
+    if (inside.length > 0 && inside.length < currentTank(this.progress).room) toggleTankFish(this.progress, this.collection, id);
   }
 
   /** Travels to a place, opening it first if needed. Returns false if there are not enough coins. */
@@ -458,6 +512,7 @@ export class Game {
         const result = updateFight(phase.fight, phase.fish, this.tackle, phase.reeling, dt, this.random);
         if (result === 'landed') {
           const record = this.withMedals(() => addCatch(this.collection, phase.fish));
+          if (record === 'new-species') this.welcome(phase.fish.species.id);
           const coins = coinsFor(phase.fish);
           const { progress } = this;
           this.earn(coins);

@@ -267,7 +267,7 @@ export function drawNotice(brush: Brush, { text: title, reward: coins, age }: No
   ctx.restore();
 }
 
-const MENU_LABELS: Record<Screen, string> = { fish: 'Journal', shop: 'Shop', map: 'Map', goals: 'Goals' };
+const MENU_LABELS: Record<Screen, string> = { fish: 'Journal', shop: 'Shop', map: 'Map', goals: 'Goals', tank: 'Aquarium' };
 
 /** A red dot: there is something new here. */
 export function drawDot(brush: Brush, x: number, y: number, unit: number): void {
@@ -305,6 +305,12 @@ function drawMenuIcon(brush: Brush, screen: Screen, rodId: string, x: number, y:
       break;
     case 'goals':
       brush.polygon(starPoints(x, y, 12 * unit), COLORS.star);
+      break;
+    case 'tank':
+      brush.rounded(x - 17 * unit, y - 12 * unit, 34 * unit, 24 * unit, 3.5 * unit, COLORS.metalDark);
+      brush.rounded(x - 14.6 * unit, y - 8.6 * unit, 29.2 * unit, 18.4 * unit, 2 * unit, '#7cc7d4');
+      brush.rect(x - 14.6 * unit, y + 6.4 * unit, 29.2 * unit, 3.4 * unit, COLORS.rope);
+      drawFish(brush, 'clownfish', { x: x + unit, y: y - unit, length: 20 * unit });
       break;
   }
 }

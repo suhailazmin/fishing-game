@@ -22,9 +22,9 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const missing = (texts) => [...new Set(texts)].filter((text) => text && !MALAY.has(text));
 
 test('everything in the config has a translation', () => {
-  const { rods, reels, lines, hats, bobbers, decor, baits, goals, records, challenges, weeklyChallenges, fish } = CONFIG;
+  const { rods, reels, lines, hats, bobbers, decor, tanks, tankDecor, baits, goals, records, challenges, weeklyChallenges, fish } = CONFIG;
   const texts = [
-    ...[rods, reels, lines, hats, bobbers, decor, baits, records].flat().map(({ name }) => name),
+    ...[rods, reels, lines, hats, bobbers, decor, tanks, tankDecor, baits, records].flat().map(({ name }) => name),
     ...[...reels, ...lines].flatMap(({ good, bad }) => [good, bad]),
     ...[baits, goals, challenges, weeklyChallenges].flat().map(({ text }) => text),
     ...fish.map(({ story }) => story),

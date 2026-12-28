@@ -9,8 +9,9 @@ const [firstHat] = CONFIG.hats;
 const [firstBobber] = CONFIG.bobbers;
 const [firstPlace] = CONFIG.places;
 const [firstBait] = CONFIG.baits;
-if (!firstRod || !firstReel || !firstLine || !firstHat || !firstBobber || !firstPlace || !firstBait) {
-  throw new Error('CONFIG needs at least one rod, reel, line, hat, bobber, place and bait');
+const [firstTank] = CONFIG.tanks;
+if (!firstRod || !firstReel || !firstLine || !firstHat || !firstBobber || !firstPlace || !firstBait || !firstTank) {
+  throw new Error('CONFIG needs at least one rod, reel, line, hat, bobber, place, bait and tank');
 }
 
 export const newProgress = (): Progress => ({
@@ -28,6 +29,11 @@ export const newProgress = (): Progress => ({
   bobber: firstBobber.id,
   decor: [],
   decorShown: [],
+  tanks: [firstTank.id],
+  tank: firstTank.id,
+  tankFish: [],
+  tankDecor: [],
+  tankDecorShown: [],
   bait: firstBait.id,
   baits: {},
   places: [firstPlace.id],

@@ -103,6 +103,14 @@ export function progressFrom(saved: unknown): Progress {
   progress.hats = ownedFrom(saved.hats, CONFIG.hats);
   progress.bobbers = ownedFrom(saved.bobbers, CONFIG.bobbers);
   Object.assign(progress, decorFrom(saved.decor, saved.decorShown));
+  progress.tanks = ownedFrom(saved.tanks, CONFIG.tanks);
+  progress.tank = progress.tanks.find((id) => id === saved.tank) ?? progress.tank;
+  // In the player's own order, because the first ones stay when the tank is too small.
+  const tankFish: unknown[] = Array.isArray(saved.tankFish) ? saved.tankFish : [];
+  progress.tankFish = [...new Set(tankFish)].filter((id): id is string => CONFIG.fish.some((fish) => fish.id === id));
+  const things = (list: unknown) => CONFIG.tankDecor.map(({ id }) => id).filter((id) => Array.isArray(list) && list.includes(id));
+  progress.tankDecor = things(saved.tankDecor);
+  progress.tankDecorShown = things(saved.tankDecorShown).filter((id) => progress.tankDecor.includes(id));
   progress.places = ownedFrom(saved.places, CONFIG.places);
   progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
   progress.reel = progress.reels.find((id) => id === saved.reel) ?? progress.reel;

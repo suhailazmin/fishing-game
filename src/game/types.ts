@@ -203,6 +203,12 @@ export interface Progress {
   /** Decorations and boats owned, and the ones on show. */
   decor: string[];
   decorShown: string[];
+  /** Tanks owned and the one in use, the fish in it, and the things owned and on show in it. */
+  tanks: string[];
+  tank: string;
+  tankFish: string[];
+  tankDecor: string[];
+  tankDecorShown: string[];
   /** Id of the bait in use, and how many are left of each bought kind. */
   bait: string;
   baits: Record<string, number>;
@@ -228,7 +234,10 @@ export interface Notice {
   age: number;
 }
 
-export type Screen = 'fish' | 'shop' | 'map' | 'goals';
+export type Screen = 'fish' | 'shop' | 'map' | 'goals' | 'tank';
+
+/** The pages of the aquarium: the tank itself, the fish to put in it, and tanks and things to buy. */
+export type TankPage = 'view' | 'fish' | 'tanks' | 'things';
 
 export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style' | 'decor';
 
@@ -369,6 +378,11 @@ export type Phase =
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }
-  /** `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
-  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage }
+  /** `tankPage` is the page of the aquarium, and `tankSheet` counts the sheets of fish there. `journalPage` is the page shown on the fish screen, `shopPage` the one in the shop and `goalsPage` the one with the goals. `journalSheet` counts from 0, as a place has more fish than fit at once. `journalFish` is the id of the fish shown large, with its story. */
+  | { kind: 'menu'; screen: Screen; journalPage: JournalPage; journalSheet: number; journalFish: string | null; shopPage: ShopPage; goalsPage: GoalsPage; tankPage: TankPage; tankSheet: number }
   | { kind: 'missed'; elapsed: number; reason: MissReason };
+
+/** An aquarium, with how many fish it has room for. */
+export interface TankSpec extends StyleSpec {
+  room: number;
+}

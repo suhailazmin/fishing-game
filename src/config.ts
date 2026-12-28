@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -293,6 +293,28 @@ export const CONFIG = {
     { id: 'sampan', name: 'Sampan', price: 5000, isBoat: true },
     { id: 'perahu', name: 'Painted Boat', price: 10000, isBoat: true },
   ] satisfies DecorSpec[] as DecorSpec[],
+
+  /** The aquarium is only for looks too, and gives players with everything else something to save for. `room` is how many fish fit. */
+  tanks: [
+    { id: 'small', name: 'Small Tank', price: 0, room: 4 },
+    { id: 'home', name: 'Home Tank', price: 10000, room: 8 },
+    { id: 'grand', name: 'Grand Tank', price: 75000, room: 14 },
+    { id: 'hall', name: 'Ocean Hall', price: 400000, room: 24 },
+  ] satisfies TankSpec[] as TankSpec[],
+
+  /** Things for in the tank. Each has a place of its own, so all of them fit together. */
+  tankDecor: [
+    { id: 'grass', name: 'Sea Grass', price: 3000 },
+    { id: 'coral', name: 'Coral Garden', price: 8000 },
+    { id: 'jar', name: 'Clay Jar', price: 12000 },
+    { id: 'chest', name: 'Treasure Chest', price: 25000 },
+    { id: 'clam', name: 'Giant Clam', price: 60000 },
+    { id: 'wreck', name: 'Shipwreck', price: 120000 },
+    { id: 'fort', name: 'Old Fort', price: 250000 },
+    { id: 'turtle', name: 'Sea Turtle', price: 500000 },
+  ] satisfies StyleSpec[] as StyleSpec[],
+  /** How many fish to choose from are shown at once. */
+  tankSheet: 12,
 
   /** Bait comes in packs. One is used up each time a fish bites. */
   baitPack: 5,

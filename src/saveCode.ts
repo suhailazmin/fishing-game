@@ -32,12 +32,14 @@ export function unpackGame(saved: unknown): SavedGame | null {
 export function sameGameMark(game: SavedGame): string {
   // Reading it back puts everything in the same order.
   const tidy = unpackGame(JSON.parse(JSON.stringify(packGame(game)))) ?? game;
-  const { clock: _clock, daily: _daily, weekly: _weekly, hats, hat, bobbers, bobber, decor, decorShown, ...rest } = tidy.progress;
+  const { clock: _clock, daily: _daily, weekly: _weekly, hats, hat, bobbers, bobber, decor, decorShown, tanks, tank, tankFish, tankDecor, tankDecorShown, ...rest } = tidy.progress;
   // Players without any keep the mark they had before these things existed. If not, the first
   // visit after that update could ask them to choose between two games.
   const style = hats.length > 1 || bobbers.length > 1 ? { hats, hat, bobbers, bobber } : {};
   const scene = decor.length > 0 ? { decor, decorShown } : {};
-  const text = JSON.stringify([[...tidy.collection], { ...rest, ...style, ...scene }]);
+  const hasAquarium = tanks.length > 1 || tankFish.length > 0 || tankDecor.length > 0;
+  const aquarium = hasAquarium ? { tanks, tank, tankFish, tankDecor, tankDecorShown } : {};
+  const text = JSON.stringify([[...tidy.collection], { ...rest, ...style, ...scene, ...aquarium }]);
   return `${checksum(text)}.${text.length}`;
 }
 

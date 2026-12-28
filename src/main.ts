@@ -167,7 +167,7 @@ const buyOrUse: Record<ShopPage, (id: string) => boolean> = {
 };
 
 function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {
-  const target = menuTargetAt(point, layout, menu);
+  const target = menuTargetAt(point, layout, menu, game.collection);
   switch (target?.kind) {
     case 'close':
       game.goBack();
@@ -196,6 +196,22 @@ function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout:
       break;
     case 'place':
       choose(() => game.choosePlace(target.id));
+      break;
+    case 'tank-page':
+      game.showTankPage(target.page);
+      sounds.click(true);
+      break;
+    case 'next-tank-sheet':
+      sounds.click(game.nextTankSheet());
+      break;
+    case 'tank-fish':
+      sounds.click(game.chooseTankFish(target.slot));
+      break;
+    case 'tank':
+      choose(() => game.chooseTank(target.id));
+      break;
+    case 'tank-decor':
+      choose(() => game.chooseTankDecor(target.id));
       break;
   }
 }
@@ -245,6 +261,7 @@ listenForKeys({
   KeyS: toggleMenu('shop'),
   KeyP: toggleMenu('map'),
   KeyG: toggleMenu('goals'),
+  KeyA: toggleMenu('tank'),
   // Not while a fish is on the line.
   KeyK: () => {
     if (isFree()) openSaveScreen();

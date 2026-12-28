@@ -6,15 +6,15 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, the weekly challenges, relaxed mode, and that every text has a Malay translation
+- `npm test`: checks that saved games still load, the weekly challenges, relaxed mode, the aquarium, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, weekly challenges, relaxed mode and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, weekly challenges, relaxed mode, the aquarium and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 
-- `src/config.ts`: fish, rods, reels, lines, hats, bobbers, decorations, bait, places, goals, challenges and balance numbers
+- `src/config.ts`: fish, rods, reels, lines, hats, bobbers, decorations, tanks and things for them, bait, places, goals, challenges and balance numbers
 - `src/game/`: rules and state, no drawing or DOM code
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
@@ -45,7 +45,7 @@ The only tests are for saved games, weekly challenges, relaxed mode and translat
 
 Players' progress is in `localStorage` and in save codes they have copied.
 
-- Do not rename or remove the ids of fish, rods, reels, lines, hats, bobbers, decorations, baits, places, goals or challenges, daily or weekly.
+- Do not rename or remove the ids of fish, rods, reels, lines, hats, bobbers, decorations, tanks, things for the tank, baits, places, goals or challenges, daily or weekly.
 - Online saves hold the same data as save codes (`packGame` in `saveCode.ts`), so the same rules count for them.
 - Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
 - A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.
@@ -71,6 +71,11 @@ Players' progress is in `localStorage` and in save codes they have copied.
 
 - Add it to `CONFIG.decor`, and its id to `tests/ids.json`.
 - Draw it in `render/decor.ts`: in one of the scene functions and in `drawDecorPicture` for the shop. A new boat also goes into `isBoat` there. Look at it in all three places, by day and by night.
+
+## Adding a tank or a thing for it
+
+- Add it to `CONFIG.tanks` or `CONFIG.tankDecor`, its id to `tests/ids.json`, its name to `malay.ts` and its price to `README.md`.
+- Draw it in `render/aquarium.ts`: a thing in `THINGS`, a tank in `FRAMES`. The type check will not catch a missing one. Give a thing a place (`at`) where it does not cover the others.
 
 ## Publishing
 

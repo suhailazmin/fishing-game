@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
+import { fishOnTankSheet, tankSheetCount } from '../game/aquarium';
 import { fishOnSheet } from '../game/journal';
-import type { GoalsPage, JournalPage, Phase, PlaceId, Screen, ShopPage } from '../game/types';
+import type { Collection, GoalsPage, JournalPage, Phase, PlaceId, Screen, ShopPage, TankPage } from '../game/types';
 
 export interface Point {
   x: number;
@@ -79,11 +80,11 @@ export function computeLayout(width: number, height: number): Layout {
   const anglerUnit = unit * 1.3;
   const hand = { x: dockEnd - 8 * unit, y: waterY - 14 * unit - 37 * anglerUnit };
   const menuButton = (index: number): Box => {
-    const buttonWidth = 82 * unit;
-    const gap = 7 * unit;
+    const buttonWidth = 72 * unit;
+    const gap = 6 * unit;
     // At least 44 pixels tall, so it is easy to tap.
     const buttonHeight = Math.max(44, 54 * unit);
-    const left = (width - buttonWidth * 4 - gap * 3) / 2;
+    const left = (width - buttonWidth * 5 - gap * 4) / 2;
     return {
       x: left + index * (buttonWidth + gap),
       y: height - buttonHeight - 12 * unit,
@@ -104,7 +105,7 @@ export function computeLayout(width: number, height: number): Layout {
     rodLength: 98 * unit,
     castNearX: dockEnd + 88 * unit,
     castFarX: width - 30 * unit,
-    menuButtons: { fish: menuButton(0), shop: menuButton(1), map: menuButton(2), goals: menuButton(3) },
+    menuButtons: { fish: menuButton(0), shop: menuButton(1), map: menuButton(2), goals: menuButton(3), tank: menuButton(4) },
     // Below the message at the top, so the two never overlap on narrow screens.
     soundButton: { x: width - 52, y: 60 * unit, width: 44, height: 44 },
     profileButton: { x: width - 8 - 54 * large, y: 60 * unit + 50, width: 54 * large, height: 58 * large },
@@ -124,6 +125,10 @@ function gridShape(screen: Screen, count: number, isWide: boolean): { columns: n
       return { columns: isWide ? Math.max(4, count) : 2, width: 200, height: 235 };
     case 'map':
       return { columns: isWide ? 3 : 1, width: 280, height: 215 };
+    case 'tank':
+      // The fish are many small cards, the tanks and things are larger.
+      if (count > 8) return { columns: isWide ? 6 : 3, width: 160, height: 150 };
+      return { columns: isWide ? 4 : 2, width: 200, height: 200 };
     case 'goals':
       return { columns: 1, width: 380, height: 88 };
   }
@@ -133,6 +138,8 @@ export const JOURNAL_PAGES: JournalPage[] = [...CONFIG.places.map(({ id }) => id
 export const SHOP_PAGES: ShopPage[] = ['rods', 'reels', 'lines', 'bait', 'style', 'decor'];
 
 export const GOALS_PAGES: GoalsPage[] = ['today', 'week'];
+
+export const TANK_PAGES: TankPage[] = ['view', 'fish', 'tanks', 'things'];
 
 /** What each page of the shop sells. */
 const GOODS: Record<ShopPage, { id: string }[]> = {
@@ -146,28 +153,29 @@ const GOODS: Record<ShopPage, { id: string }[]> = {
 
 export interface MenuLayout {
   cards: Box[];
-  /** One per page of the journal, the shop or the goals. */
+  /** One per page of the journal, the shop, the goals or the aquarium. */
   tabs: Box[];
   /** True when the tabs share the title's row, false when they are below it. */
   tabsBeside: boolean;
   close: Box;
-  /** Turns to the next sheet of fish, or the next story. Only in the journal. */
+  /** Turns to the next sheet of fish, or the next story. Only in the journal and the aquarium. */
   nextSheet: Box | null;
 }
 
-/** Works out where everything goes on one of the four screens, holding `count` cards. */
+/** Works out where everything goes on one of the five screens, holding `count` cards. */
 export function computeMenu({ width, height, unit }: Layout, screen: Screen, count: number): MenuLayout {
   const isWide = width > height;
   const tabHeight = 40 * unit;
-  const pages: Record<Screen, unknown[]> = { fish: JOURNAL_PAGES, shop: SHOP_PAGES, map: [], goals: GOALS_PAGES };
+  const pages: Record<Screen, unknown[]> = { fish: JOURNAL_PAGES, shop: SHOP_PAGES, map: [], goals: GOALS_PAGES, tank: TANK_PAGES };
   const tabCount = pages[screen].length;
   const hasTabs = tabCount > 0;
   const tabGap = 6 * unit;
   // On wide screens the tabs share the title's row, to leave more room for the cards.
-  // The title of the goals is longer, so in an almost square window its tabs go below.
-  const tabsBeside = isWide && (screen !== 'goals' || width >= 540 * unit);
+  // The titles of the goals and the aquarium are longer, so in an almost square window their tabs go below.
+  const roomNeeded = screen === 'goals' ? 540 : screen === 'tank' ? 720 : 0;
+  const tabsBeside = isWide && width >= roomNeeded * unit;
   const titleRoom = (tabsBeside ? 206 : 20) * unit;
-  const tabWidth = Math.min(116 * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
+  const tabWidth = Math.min((screen === 'tank' ? 104 : 116) * unit, (width - titleRoom - tabGap * (tabCount - 1)) / tabCount);
   const tabsWidth = tabWidth * tabCount + tabGap * (tabCount - 1);
   const tabLeft = tabsBeside ? width - tabsWidth - 12 * unit : (width - tabsWidth) / 2;
   const tabs = Array.from({ length: tabCount }, (_, i) => ({
@@ -202,8 +210,21 @@ export function computeMenu({ width, height, unit }: Layout, screen: Screen, cou
     tabs,
     tabsBeside,
     close,
-    nextSheet: screen === 'fish' ? beside(106) : null,
+    nextSheet: screen === 'fish' || screen === 'tank' ? beside(106) : null,
   };
+}
+
+/** Where the aquarium stands. `size` goes from 0 for the smallest tank to 1 for the largest. */
+export function computeTank(layout: Layout, size: number): Box {
+  const { width, unit } = layout;
+  const { tabs, close } = computeMenu(layout, 'tank', 1);
+  const top = tabs[0]!.y + tabs[0]!.height + 10 * unit;
+  const room = close.y - 22 * unit - top;
+  const fullHeight = Math.min(room, (width - 24 * unit) * 1.25);
+  const fullWidth = Math.min(width - 24 * unit, fullHeight * 2.3);
+  const part = 0.62 + 0.38 * size;
+  const box = { width: fullWidth * part, height: fullHeight * part };
+  return { ...box, x: (width - box.width) / 2, y: top + (room + fullHeight) / 2 - box.height };
 }
 
 export interface StoryLayout {
@@ -287,10 +308,17 @@ export type MenuTarget =
   | { kind: 'goals-page'; page: GoalsPage }
   /** Something to buy or use, from this page of the shop. */
   | { kind: 'goods'; page: ShopPage; id: string }
-  | { kind: 'place'; id: PlaceId };
+  | { kind: 'place'; id: PlaceId }
+  | { kind: 'tank-page'; page: TankPage }
+  | { kind: 'next-tank-sheet' }
+  /** A fish to put in the tank or take out, by its place on the sheet. */
+  | { kind: 'tank-fish'; slot: number }
+  | { kind: 'tank'; id: string }
+  | { kind: 'tank-decor'; id: string };
 
 /** Finds what is under a press. Buying needs the lower part of a card, where its button is. */
-export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>): MenuTarget | null {
+export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection): MenuTarget | null {
+  if (menu.screen === 'tank') return tankTargetAt(point, layout, menu, collection);
   const { screen, shopPage } = menu;
   const goods = GOODS[shopPage];
   const fish = screen === 'fish' ? fishOnSheet(menu.journalPage, menu.journalSheet) : [];
@@ -310,11 +338,30 @@ export function menuTargetAt(point: Point, layout: Layout, menu: Readonly<Extrac
   const page = SHOP_PAGES[tab];
   if (screen === 'shop' && page) return { kind: 'page', page };
   const index = cards.findIndex((box) =>
-    isInside(point, { ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 }),
+    isInside(point, buttonPart(box)),
   );
   const item = goods[index];
   if (screen === 'shop' && item) return { kind: 'goods', page: shopPage, id: item.id };
   const place = CONFIG.places[index];
   if (screen === 'map' && place) return { kind: 'place', id: place.id };
   return null;
+}
+
+/** The part of a card with its button. */
+const buttonPart = (box: Box): Box => ({ ...box, y: box.y + box.height * 0.65, height: box.height * 0.35 });
+
+function tankTargetAt(point: Point, layout: Layout, { tankPage, tankSheet }: Readonly<Extract<Phase, { kind: 'menu' }>>, collection: Collection): MenuTarget | null {
+  const items = { view: [], fish: fishOnTankSheet(collection, tankSheet), tanks: CONFIG.tanks, things: CONFIG.tankDecor }[tankPage];
+  const { cards, tabs, close, nextSheet } = computeMenu(layout, 'tank', Math.max(1, items.length));
+  if (isInside(point, close)) return { kind: 'close' };
+  const page = TANK_PAGES[tabs.findIndex((box) => isInside(point, box))];
+  if (page) return { kind: 'tank-page', page };
+  if (tankPage === 'fish') {
+    if (nextSheet && tankSheetCount(collection) > 1 && isInside(point, nextSheet)) return { kind: 'next-tank-sheet' };
+    const slot = cards.findIndex((box) => isInside(point, box));
+    return items[slot] ? { kind: 'tank-fish', slot } : null;
+  }
+  const item = items[cards.findIndex((box) => isInside(point, buttonPart(box)))];
+  if (!item) return null;
+  return { kind: tankPage === 'tanks' ? 'tank' : 'tank-decor', id: item.id };
 }

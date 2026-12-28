@@ -1,18 +1,20 @@
 import { CONFIG } from '../config';
+import { currentTank, fishInTank, fishOnTankSheet, tankSheetCount } from '../game/aquarium';
 import { challengeOf } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec } from '../game/types';
+import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
 import type { World } from '../game/world';
 import { say } from '../language';
+import { drawAquarium, drawRoom, drawTankPicture, drawThingPicture } from './aquarium';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
 import { drawFish } from './fishArt';
 import { drawDecorPicture } from './decor';
 import { drawBait, drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
-import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
+import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
 import { drawBobber, drawHatPicture } from './styles';
@@ -22,7 +24,7 @@ import { TIME_NAMES } from './weather';
 
 type Menu = Extract<Phase, { kind: 'menu' }>;
 
-/** Draws one of the four screens: the fishing journal, shop, map or goals. */
+/** Draws one of the five screens: the fishing journal, shop, map, goals or aquarium. */
 export function drawMenu(
   brush: Brush,
   menu: Readonly<Menu>,
@@ -40,8 +42,11 @@ export function drawMenu(
   // The water fills the whole screen, as if looking under the surface.
   const { journalPage } = menu;
   const place = screen === 'fish' && journalPage !== 'records' ? journalPage : progress.place;
-  drawUnderwater(brush, { ...scene, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
-  brush.rect(0, 0, scene.width, scene.height, 'rgba(18, 48, 66, 0.45)');
+  if (screen === 'tank') drawRoom(brush, scene);
+  else {
+    drawUnderwater(brush, { ...scene, waterY: 0 }, getDaylight(world.clock, place, world.rain), time);
+    brush.rect(0, 0, scene.width, scene.height, 'rgba(18, 48, 66, 0.45)');
+  }
   ctx.save();
   ctx.translate(origin.x, origin.y);
 
@@ -53,12 +58,14 @@ export function drawMenu(
     shop: 'Shop',
     map: 'Places',
     goals: say('Goals {done}/{all}', { done: progress.goalsDone.length, all: CONFIG.goals.length }),
+    tank: say('Aquarium {inside}/{room}', { inside: fishInTank(progress, collection).length, room: currentTank(progress).room }),
   };
   // When the tabs are on the title's row, the title moves out of their way.
   const { tabs: [firstTab], tabsBeside } = computeMenu(layout, screen, 1);
-  const titleX = !firstTab || !tabsBeside ? width / 2 : screen === 'fish' ? 95 * unit : (110 * unit + firstTab.x) / 2;
-  // The coins are to the left of the title, except in the journal.
-  const titleLeft = (screen === 'fish' ? 5 : 110) * unit;
+  // The coins are to the left of the title, except in the journal. The aquarium has a long title, so it needs room for millions.
+  const titleLeft = (screen === 'fish' ? 5 : screen === 'tank' ? 124 : 110) * unit;
+  const titleRight = firstTab && tabsBeside ? firstTab.x - (screen === 'tank' ? 8 * unit : 0) : width;
+  const titleX = screen === 'tank' ? Math.max(titleLeft + titleRight, width * Number(!tabsBeside)) / 2 : !firstTab || !tabsBeside ? width / 2 : screen === 'fish' ? 95 * unit : (titleLeft + titleRight) / 2;
   brush.text(titles[screen], titleX, 30 * unit, 24 * unit, COLORS.textLight, 800, (titleX - titleLeft) * 2);
   if (screen !== 'fish') drawWallet(brush, progress.coins, 30 * unit, layout);
 
@@ -77,17 +84,21 @@ export function drawMenu(
     case 'goals':
       drawGoalsScreen(brush, menu, collection, progress, layout);
       break;
+    case 'tank':
+      drawTankScreen(brush, menu, collection, progress, layout, time);
+      break;
   }
 
   const { close, nextSheet } = computeMenu(layout, screen, 1);
   brush.rounded(close.x, close.y, close.width, close.height, close.height / 2);
   const isStory = screen === 'fish' && menu.journalFish !== null;
   brush.text(isStory ? 'Back' : 'Close', close.x + close.width / 2, close.y + close.height / 2, 16 * unit, COLORS.text, 700);
-  const sheets = sheetCount(journalPage);
+  const sheets = screen === 'fish' ? sheetCount(journalPage) : menu.tankPage === 'fish' ? tankSheetCount(collection) : 1;
+  const sheet = screen === 'fish' ? menu.journalSheet : menu.tankSheet;
   if (nextSheet && sheets > 1) {
     const { x, y, width: w, height: h } = nextSheet;
     brush.rounded(x, y, w, h, h / 2, COLORS.button);
-    brush.text(isStory ? 'Next fish' : say('Page {page}/{pages}', { page: menu.journalSheet + 1, pages: sheets }), x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700, w - 34 * unit);
+    brush.text(isStory ? 'Next fish' : say('Page {page}/{pages}', { page: sheet + 1, pages: sheets }), x + w / 2 - 7 * unit, y + h / 2, 15 * unit, COLORS.textLight, 700, w - 34 * unit);
     const tip = { x: x + w - 14 * unit, y: y + h / 2 };
     brush.polygon([[tip.x - 7 * unit, tip.y - 6 * unit], [tip.x, tip.y], [tip.x - 7 * unit, tip.y + 6 * unit]], COLORS.textLight);
   }
@@ -452,6 +463,60 @@ function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection
     const middle = first.y + first.height / 2;
     brush.text('Now win every medal in the Journal.', goals.heading.x, middle, 16 * unit, COLORS.textLight, 600);
   }
+}
+
+const TANK_TITLES: Record<TankPage, string> = { view: 'View', fish: 'Fish', tanks: 'Tanks', things: 'Things' };
+
+function drawTankScreen(brush: Brush, { tankPage, tankSheet }: Readonly<Menu>, collection: Collection, progress: Progress, layout: Layout, time: number): void {
+  const { tanks, tankDecor } = CONFIG;
+  const { unit, width, height } = layout;
+  if (tankPage === 'view') drawAquarium(brush, progress, collection, layout, time);
+  const fish = fishOnTankSheet(collection, tankSheet);
+  const items = { view: [], fish, tanks, things: tankDecor }[tankPage];
+  const { cards, tabs } = computeMenu(layout, 'tank', Math.max(1, items.length));
+  TANK_PAGES.forEach((page, i) => drawTab(brush, TANK_TITLES[page], page === tankPage, tabs[i]!, unit));
+  switch (tankPage) {
+    case 'fish': {
+      const inside = fishInTank(progress, collection);
+      const isFull = inside.length >= currentTank(progress).room;
+      fish.forEach((species, i) => drawTankFishCard(brush, species, collection.get(species.id), inside.includes(species.id), isFull, cards[i]!, time + i));
+      if (fish.length === 0) brush.text('Catch a fish to put it here.', width / 2, height / 2, 17 * unit, COLORS.textLight, 700, width * 0.9);
+      break;
+    }
+    case 'tanks':
+      tanks.forEach((tank, i) =>
+        drawStyleCard(brush, tank, progress.tanks, progress.tank, progress.coins, cards[i]!, (x, y, size) => {
+          drawTankPicture(brush, tank.id, x, y - size * 0.07, size, time);
+          brush.text(say('Room for {count} fish', { count: tank.room }), x, y + size * 0.26, size * 0.125, COLORS.text, 700, size * 1.2);
+        }),
+      );
+      break;
+    case 'things':
+      tankDecor.forEach((item, i) => {
+        const shown = progress.tankDecorShown.includes(item.id) ? item.id : '';
+        const picture = (x: number, y: number, size: number) => drawThingPicture(brush, item.id, x, y, size, time);
+        drawStyleCard(brush, item, progress.tankDecor, shown, progress.coins, cards[i]!, picture, true);
+      });
+      break;
+  }
+}
+
+/** A caught fish to put in the tank or take out. Designed at 110 x 104 and scaled to fit. Spare height goes to the picture. */
+function drawTankFishCard(brush: Brush, { id, name }: FishSpecies, entry: CollectionEntry | undefined, isInside: boolean, isFull: boolean, box: Box, time: number): void {
+  const scale = Math.min(box.width / 110, box.height / 104);
+  const x = box.x + box.width / 2;
+  const pad = 4 * scale;
+  const textTop = box.y + box.height - 46 * scale;
+  const windowHeight = textTop - box.y - pad;
+  drawCard(brush, box, scale, isInside);
+  brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
+  drawFish(brush, id, { x, y: box.y + pad + windowHeight / 2, length: Math.min(76 * scale, windowHeight * 1.3), swish: isInside ? Math.sin(time * 4) : 0 });
+  if (entry?.trophies) drawTrophy(brush, box.x + box.width - pad - 9 * scale, box.y + pad + 9 * scale, 13 * scale);
+  brush.text(name, x, textTop + 10 * scale, 13 * scale, COLORS.text, 800, 102 * scale);
+  const button = { x: x - 45 * scale, y: textTop + 20 * scale, width: 90 * scale, height: 22 * scale };
+  const middle = button.y + button.height / 2;
+  if (isInside || isFull) brush.text(isInside ? 'In the tank' : 'Tank full', x, middle, 11.5 * scale, isInside ? COLORS.praise : COLORS.timeOff, 800, 100 * scale);
+  else drawChoice(brush, button, 'owned', { inUse: '', owned: 'Put in' }, 0);
 }
 
 /** Designed at 340 x 78 and scaled to fit. */
