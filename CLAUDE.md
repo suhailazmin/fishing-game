@@ -6,11 +6,11 @@ A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vi
 
 - `npm run dev`: dev server, usually http://localhost:5173
 - `npm run typecheck`: type check
-- `npm test`: checks that saved games still load, the weekly challenges, and that every text has a Malay translation
+- `npm test`: checks that saved games still load, the weekly challenges, relaxed mode, and that every text has a Malay translation
 - `npm run build`: type check, then build into `dist/`
 - `npm run preview`: serve the build. Offline play only works in a build, not in dev.
 
-The only tests are for saved games, weekly challenges and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
+The only tests are for saved games, weekly challenges, relaxed mode and translations, and there is no linter. After a change, run `npm test` and `npm run build`, then try the change in the browser at both a phone size and a desktop size.
 
 ## Layout
 

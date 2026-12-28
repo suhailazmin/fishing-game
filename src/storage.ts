@@ -163,6 +163,25 @@ export async function askToKeepSaves(): Promise<void> {
   }
 }
 
+/** Kept on the device and not in the saved game, because a family can share one account or save code. */
+const RELAXED_KEY = 'fishing-game.relaxed';
+
+export function loadRelaxed(): boolean {
+  try {
+    return localStorage.getItem(RELAXED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+export function saveRelaxed(isRelaxed: boolean): void {
+  try {
+    localStorage.setItem(RELAXED_KEY, isRelaxed ? 'yes' : 'no');
+  } catch {
+    // Not saved, so the choice only lasts until the page is reloaded.
+  }
+}
+
 const LANGUAGE_KEY = 'fishing-game.language';
 
 /** The language the player picked. Until then, the one their device uses, if the game has it. */

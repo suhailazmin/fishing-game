@@ -784,9 +784,8 @@ export function drawSoundButton(brush: Brush, mode: SoundMode, { soundButton: bo
 
 /** Colour creeping in from the sides as the line gets close to snapping or slipping. */
 export function drawDanger(brush: Brush, fight: Fight, { width, height, unit }: Layout): void {
-  const { slipTime } = CONFIG.reel;
   const tight = fight.tightTime / fight.snapTime;
-  const loose = fight.looseTime / slipTime;
+  const loose = fight.looseTime / fight.slipTime;
   const danger = Math.min(1, Math.max(tight, loose));
   if (danger <= 0) return;
   const color = tight >= loose ? '226, 70, 50' : '60, 120, 190';

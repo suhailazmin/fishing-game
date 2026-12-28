@@ -23,10 +23,12 @@ import {
   loadCollection,
   loadLanguage,
   loadProgress,
+  loadRelaxed,
   loadSoundMode,
   PROGRESS_KEY,
   saveCollection,
   saveProgress,
+  saveRelaxed,
   saveSoundMode,
   STORAGE_KEY,
 } from './storage';
@@ -48,6 +50,15 @@ const game = new Game(loadCollection(), loadProgress(), () => {
   isSaved = hasCollection && hasProgress;
   sync.changed();
 });
+game.isRelaxed = loadRelaxed();
+const relaxedSwitch = document.querySelector('#relaxed');
+const showRelaxed = () => relaxedSwitch?.setAttribute('aria-checked', String(game.isRelaxed));
+relaxedSwitch?.addEventListener('click', () => {
+  game.isRelaxed = !game.isRelaxed;
+  saveRelaxed(game.isRelaxed);
+  showRelaxed();
+});
+showRelaxed();
 const renderer = new Renderer(canvas);
 // Where nothing can buzz, "vibrate only" would just be silent.
 const soundModes: SoundMode[] = canVibrate() ? ['sound', 'vibrate', 'silent'] : ['sound', 'silent'];

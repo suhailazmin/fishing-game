@@ -15,8 +15,10 @@ export function startFight(
   place: PlaceId,
   isRaining: boolean,
   random: Random,
+  isRelaxed = false,
 ): Fight {
-  const { waters } = CONFIG;
+  const { waters, relaxed } = CONFIG;
+  const dangerTime = isRelaxed ? relaxed.dangerTime : 1;
   const moveGap = isRaining ? waters.rainMoveGap : 1;
   const { lineNear, lineFar, startTension } = CONFIG.reel;
   const line = lerp(lineNear, lineFar, castDistance);
@@ -41,7 +43,10 @@ export function startFight(
     tightLimit: CONFIG.reel.tightLimit,
     sincePress: Infinity,
     sinceYank: Infinity,
-    snapTime: CONFIG.reel.snapTime * snap,
+    snapTime: CONFIG.reel.snapTime * snap * dangerTime,
+    slipTime: CONFIG.reel.slipTime * dangerTime,
+    pullScale: isRelaxed ? relaxed.pull : 1,
+    moveWarning: CONFIG.moves.warning * (isRelaxed ? relaxed.warning : 1),
     tightTime: 0,
     looseTime: 0,
   };
@@ -66,7 +71,7 @@ function updateMove(fight: Fight, options: FightMove[], dt: number, random: Rand
     const lineIn = 1 - fight.line / fight.startLine;
     const ready = options.filter((kind) => kind !== 'rally' || lineIn >= moves.rallyFrom);
     const kind = ready[Math.floor(random() * ready.length)];
-    if (kind) fight.move = { kind, warning: moves.warning, timeLeft: moves[kind].time };
+    if (kind) fight.move = { kind, warning: fight.moveWarning, timeLeft: moves[kind].time };
     return;
   }
   if (move.warning > 0) {
@@ -137,7 +142,7 @@ export function updateFight(
 
   const tireTime = style.tireTime * (isTrophy ? trophy.stamina : 1);
   fight.tired = Math.min(1, fight.tired + dt / tireTime);
-  const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + sizeOf(fish) * reel.heavyBonus) * rod.pull;
+  const strength = lerp(1, reel.tiredStrength, fight.tired) * (1 + sizeOf(fish) * reel.heavyBonus) * rod.pull * fight.pullScale;
   const trophyPull = isEasy ? trophy.extraPull : trophy.extraPullWithMoves;
   const steadyPull = style.steadyPull + (isTrophy ? trophyPull : 0);
   const extraPull = move ? moves[move].pull : fight.bursting ? fight.burstStrength : 0;
@@ -173,6 +178,6 @@ export function updateFight(
   fight.looseTime = Math.max(0, fight.looseTime + (fight.tension < reel.looseLimit ? dt : -dt));
 
   if (fight.tightTime >= fight.snapTime) return 'snapped';
-  if (fight.looseTime >= reel.slipTime) return 'slipped';
+  if (fight.looseTime >= fight.slipTime) return 'slipped';
   return fight.line <= 0 ? 'landed' : 'ongoing';
 }

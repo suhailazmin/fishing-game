@@ -340,6 +340,12 @@ export interface Fight {
   sinceYank: number;
   /** Seconds the line can be too tight before it snaps. */
   snapTime: number;
+  /** Seconds the line can be too loose before the fish slips off. */
+  slipTime: number;
+  /** The fish pulls this many times as hard. Less than 1 in relaxed mode. */
+  pullScale: number;
+  /** Seconds a special move is announced. */
+  moveWarning: number;
   /** Built-up time spent too tight or too loose. */
   tightTime: number;
   looseTime: number;

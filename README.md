@@ -173,6 +173,10 @@ Everyone can play as a guest. The game is then only on that device. With **Conti
 
 The buttons only show once accounts are set up. See [docs/accounts.md](docs/accounts.md).
 
+### Relaxed mode
+
+If the game is too fast or too hard, open **Profile** and switch on **Relaxed mode**. You get about twice as long to hook a fish and to save a tight or loose line, fish pull less hard, and special moves are announced sooner. Fish, coins, goals and medals stay the same. The choice is kept on that device.
+
 ### Language
 
 The game is in English and Bahasa Melayu. It starts in Bahasa Melayu if your browser uses it, and in English if not. Change it on the title screen or in **Profile**. The names of fish and places are the same in both.
@@ -212,7 +216,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the weekly challenges, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the weekly challenges, relaxed mode, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 

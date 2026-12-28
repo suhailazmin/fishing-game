@@ -437,6 +437,9 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Game on this device': 'Permainan pada peranti ini',
   "Keep my account's game": 'Simpan permainan akaun saya',
   "Keep this device's game": 'Simpan permainan peranti ini',
+  'Relaxed mode': 'Mod santai',
+  'More time to hook a fish, and gentler fights. You earn the same.':
+    'Lebih masa untuk menyentap ikan, dan ikan melawan lebih lembut. Ganjaran tetap sama.',
   'Save code': 'Kod simpanan',
   'This code holds your whole game. Use it as a backup, or to play on another device. Make a new one after you play more.':
     'Kod ini mengandungi seluruh permainan anda. Gunakannya sebagai sandaran, atau untuk bermain pada peranti lain. Buat kod baharu selepas anda bermain lagi.',

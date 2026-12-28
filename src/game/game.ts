@@ -20,6 +20,8 @@ export class Game {
   /** Finished goals waiting to be shown. */
   readonly notices: Notice[] = [];
   readonly world: World;
+  /** Gives the player more time and gentler fish. Counts from the next bite or fight. */
+  isRelaxed = false;
   /** What is worth aiming for now, if there is anything. */
   spot: Spot | null;
 
@@ -326,7 +328,7 @@ export class Game {
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
-          fight: startFight(phase.fish, this.tackle, phase.distance, this.progress.place, this.world.weather === 'rain', this.random),
+          fight: startFight(phase.fish, this.tackle, phase.distance, this.progress.place, this.world.weather === 'rain', this.random, this.isRelaxed),
         };
         break;
       case 'reeling':
@@ -437,7 +439,7 @@ export class Game {
           // The giant is on the hook now.
           if (phase.spot?.kind === 'giant') this.spot = null;
           this.save();
-          const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity];
+          const hookWindow = CONFIG.bite.hookWindow[fish.species.rarity] * (this.isRelaxed ? CONFIG.relaxed.hookTime : 1);
           this.current = {
             kind: 'bite',
             timeLeft: hookWindow,

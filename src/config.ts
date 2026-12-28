@@ -96,6 +96,21 @@ export const CONFIG = {
     tiredStrength: 0.45,
   },
 
+  /**
+   * Relaxed mode, for anyone who wants more time. Coins, goals and fish are the same as without it.
+   * All are "times", so 1 changes nothing.
+   */
+  relaxed: {
+    /** Time to hook the fish. */
+    hookTime: 2.2,
+    /** Time outside the safe zone before the line snaps or the fish slips off. */
+    dangerTime: 1.8,
+    /** How hard fish pull. */
+    pull: 0.8,
+    /** How long a special move is announced. */
+    warning: 1.6,
+  },
+
   /** Special moves in a fight. */
   moves: {
     /** Seconds between moves, and how long the player is warned. */
