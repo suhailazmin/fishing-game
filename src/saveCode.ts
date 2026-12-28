@@ -40,7 +40,9 @@ export function sameGameMark(game: SavedGame): string {
   const scene = decor.length > 0 ? { decor, decorShown } : {};
   const hasAquarium = tanks.length > 1 || tankFish.length > 0 || tankDecor.length > 0;
   const aquarium = hasAquarium ? { tanks, tank, tankFish, tankDecor, tankDecorShown } : {};
-  const text = JSON.stringify([[...tidy.collection], { ...rest, ...style, ...scene, ...aquarium }]);
+  // The same for fish without a clean fight.
+  const fish = [...tidy.collection].map(([id, { clean, ...entry }]) => [id, clean > 0 ? { ...entry, clean } : entry]);
+  const text = JSON.stringify([fish, { ...rest, ...style, ...scene, ...aquarium }]);
   return `${checksum(text)}.${text.length}`;
 }
 

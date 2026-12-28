@@ -146,7 +146,7 @@ export interface Bait {
 }
 
 /** What a goal counts. A rarity counts catches of that rarity or better. */
-export type GoalMeasure = Rarity | 'species' | 'trophies' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'gear' | 'places' | 'rarest' | 'earned';
+export type GoalMeasure = Rarity | 'species' | 'trophies' | 'shells' | 'heaviest' | 'great-casts' | 'streak' | 'rods' | 'gear' | 'places' | 'rarest' | 'earned';
 
 export interface Goal {
   id: string;
@@ -322,6 +322,8 @@ export interface CollectionEntry {
   heaviest: number;
   /** How many of them were trophy fish. */
   trophies: number;
+  /** How many were landed in a clean fight. */
+  clean: number;
 }
 
 /** How the phone answers the player. 'vibrate' is for a phone on silent. */
@@ -399,6 +401,8 @@ export interface Fight {
   /** Built-up time spent too tight or too loose. */
   tightTime: number;
   looseTime: number;
+  /** The closest the line came to snapping or slipping off, from 0 to 1. */
+  worstDanger: number;
 }
 
 /**

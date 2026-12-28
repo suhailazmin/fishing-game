@@ -12,7 +12,8 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 - 4 rods, 4 reels and 4 lines to use, and 23 goals to finish
 - 5 hats, 4 bobbers, 2 boats and 3 decorations to collect, just for looks
 - An aquarium for the fish you have caught, with 4 tanks and 8 things to put in them
-- A fishing journal with every fish, your records and 18 medals to win
+- A fishing journal with every fish, your records and 21 medals to win
+- 5 shells to win for every fish, 400 in all
 - 20 kinds of bait: 4 that work everywhere, and 4 more in each place for the fish that live there
 - 3 new challenges every day and 3 bigger ones every week, for bonus coins
 - Orders from villagers, who pay extra for the fish they want
@@ -214,8 +215,23 @@ The Journal has the fish of each place, also the ones you still have to find. Ea
 | Coins earned | 2,500 | 20,000 | 75,000 |
 | Kinds found | 15 | 35 | 80 |
 | Trophies won | 5 | 25 | 80 |
+| Shells won | 80 | 200 | 400 |
 
 Coins you have spent still count as earned. In games from before the Journal, that number starts from your coins and what your rods and places cost.
+
+### Shells
+
+Every fish has five shells to win, in any order. They show under the fish in the Journal. Press a caught fish to see how to win its next one. Shells pay no coins.
+
+| Shell | How to win it |
+| --- | --- |
+| Found | Catch the fish |
+| Regular | Catch 10 of a common fish, 8 uncommon, 6 rare, 4 epic or 3 legendary |
+| Heavy | Catch one in the top fifth of its normal weights. A trophy counts too |
+| Trophy | Land a trophy |
+| Clean fight | Land it without the line coming close to snapping or slipping off. A short moment outside the green is fine |
+
+If a clean fight is hard, try another reel, the Thick Line or a better rod. Fish caught before there were shells count for the first four.
 
 ### Every place is different
 

@@ -7,6 +7,7 @@ import { streakBonus } from '../game/progress';
 import { beatTime, fullTime, landingOf } from '../game/landing';
 import { drawBait } from './baitArt';
 import { starPoints, type Brush } from './brush';
+import { SHELLS } from '../game/mastery';
 import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
 import { drawHat } from './styles';
@@ -598,6 +599,46 @@ export function drawTrophy(brush: Brush, x: number, y: number, size: number, isW
   if (!isWon) return;
   brush.rounded(x - 5 * s, y + 8.6 * s, 10 * s, 1.4 * s, 0.5 * s, COLORS.trophyShade);
   brush.polygon(starPoints(x, y - 4.4 * s, 3.4 * s), COLORS.panel);
+}
+
+/** A sea shell, or a faint one still to win. `size` is its height. */
+export function drawShell(brush: Brush, x: number, y: number, size: number, isWon = true): void {
+  const s = size / 20;
+  const { ctx } = brush;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // The fan and its foot are one shape, so a faint shell has no darker overlaps.
+  ctx.beginPath();
+  ctx.moveTo(-5, 10);
+  ctx.lineTo(-3, 6);
+  ctx.lineTo(-10.5, 0);
+  ctx.quadraticCurveTo(-12, -5, -7.5, -6);
+  ctx.quadraticCurveTo(-6.5, -10.5, -2.5, -9);
+  ctx.quadraticCurveTo(0, -12, 2.5, -9);
+  ctx.quadraticCurveTo(6.5, -10.5, 7.5, -6);
+  ctx.quadraticCurveTo(12, -5, 10.5, 0);
+  ctx.lineTo(3, 6);
+  ctx.lineTo(5, 10);
+  ctx.closePath();
+  ctx.fillStyle = isWon ? COLORS.shell : COLORS.trophyEmpty;
+  ctx.fill();
+  if (isWon) {
+    ctx.strokeStyle = COLORS.shellLine;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const [topX, topY] of [[-6.6, -2.5], [-2.4, -5.5], [2.4, -5.5], [6.6, -2.5]] as const) {
+      ctx.moveTo(topX * 0.2, 5);
+      ctx.lineTo(topX, topY);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The shells of one fish in a row, `won` of them in colour. */
+export function drawShells(brush: Brush, won: number, x: number, y: number, size: number): void {
+  SHELLS.forEach((_, i) => drawShell(brush, x + (i - (SHELLS.length - 1) / 2) * size * 1.3, y, size, i < won));
 }
 
 /** A round medal on a ribbon, or a faint one still to win. `size` is its height. */

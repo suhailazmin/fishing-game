@@ -49,6 +49,7 @@ export function startFight(
     moveWarning: CONFIG.moves.warning * (isRelaxed ? relaxed.warning : 1),
     tightTime: 0,
     looseTime: 0,
+    worstDanger: 0,
   };
 }
 
@@ -176,6 +177,7 @@ export function updateFight(
   // Danger builds up while outside the safe zone and fades again inside it.
   fight.tightTime = Math.max(0, fight.tightTime + (fight.tension > fight.tightLimit ? dt : -dt));
   fight.looseTime = Math.max(0, fight.looseTime + (fight.tension < reel.looseLimit ? dt : -dt));
+  fight.worstDanger = Math.max(fight.worstDanger, fight.tightTime / fight.snapTime, fight.looseTime / fight.slipTime);
 
   if (fight.tightTime >= fight.snapTime) return 'snapped';
   if (fight.looseTime >= fight.slipTime) return 'slipped';

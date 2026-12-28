@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { totalShells } from './mastery';
 import type { Collection, Goal, GoalMeasure, Progress, Rarity } from './types';
 
 const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -17,6 +18,8 @@ export function measureOf(measure: GoalMeasure, collection: Collection, progress
       return collection.size;
     case 'trophies':
       return [...collection.values()].filter((entry) => entry.trophies > 0).length;
+    case 'shells':
+      return totalShells(collection);
     case 'heaviest':
       return Math.max(0, ...[...collection.values()].map((entry) => entry.heaviest));
     case 'great-casts':

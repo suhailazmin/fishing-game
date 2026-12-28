@@ -12,7 +12,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
-function isEntry(value: unknown): value is Omit<CollectionEntry, 'trophies'> {
+function isEntry(value: unknown): value is Omit<CollectionEntry, 'trophies' | 'clean'> {
   return (
     isObject(value) &&
     Number.isInteger(value.count) &&
@@ -31,7 +31,9 @@ export function collectionFrom(saved: unknown): Collection {
     if (!isEntry(entry)) continue;
     // Saves from before trophy fish existed have no number for them.
     const trophies = 'trophies' in entry && isCount(entry.trophies) ? Math.min(entry.count, entry.trophies) : 0;
-    collection.set(id, { count: entry.count, heaviest: entry.heaviest, trophies });
+    // The same for clean fights.
+    const clean = 'clean' in entry && isCount(entry.clean) ? Math.min(entry.count, entry.clean) : 0;
+    collection.set(id, { count: entry.count, heaviest: entry.heaviest, trophies, clean });
   }
   return collection;
 }

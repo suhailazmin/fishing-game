@@ -161,12 +161,19 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Any time': 'Bila-bila masa',
   'Bites: {times}': 'Makan umpan: {times}',
   'Likes: {bait}': 'Suka: {bait}',
+  'Next shell: catch {count} more': 'Cengkerang seterusnya: tangkap {count} lagi',
+  'Next shell: catch one of {weight} kg': 'Cengkerang seterusnya: tangkap seekor seberat {weight} kg',
+  'Next shell: land a trophy': 'Cengkerang seterusnya: dapatkan trofi',
+  'Next shell: keep the line out of danger': 'Cengkerang seterusnya: jauhkan tali daripada bahaya',
+  'All shells won!': 'Semua cengkerang dimenangi!',
   'Catch this fish to read its story.': 'Tangkap ikan ini untuk membaca kisahnya.',
 
   // Notices
   'Goal done: {goal}': 'Matlamat selesai: {goal}',
   'Challenge done: {challenge}': 'Cabaran selesai: {challenge}',
   'New {medal} medal: {record}': 'Pingat {medal} baharu: {record}',
+  'New shell: {fish} {won}/{all}': 'Cengkerang baharu: {fish} {won}/{all}',
+  'All {all} shells: {fish}!': 'Semua {all} cengkerang: {fish}!',
   bronze: 'gangsa',
   silver: 'perak',
   gold: 'emas',
@@ -303,6 +310,7 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   'Coins earned': 'Syiling diperoleh',
   'Kinds found': 'Jenis ditemui',
   'Trophies won': 'Trofi dimenangi',
+  'Shells won': 'Cengkerang dimenangi',
 
   // Orders from villagers, and fish in a row
   Orders: 'Pesanan',

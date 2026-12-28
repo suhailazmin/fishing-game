@@ -8,6 +8,7 @@ import { activeGoals, goalProgress } from './goals';
 import { fillOrder, orderReward, refreshOrders } from './orders';
 import { baitLeft, baitsAt, checkBait, coinsFor, currentBait, currentPlace, currentTackle, newProgress, streakBonus, useBait, withBonus } from './progress';
 import { fullTime, readyTime } from './landing';
+import { isCleanFight, SHELLS, shellsOf } from './mastery';
 import { MEDALS, medalsWon } from './records';
 import { fishOf, sheetCount } from './journal';
 import type { CaughtFish, Challenge, Collection, Goal, GoalsPage, JournalPage, MissReason, Notice, Phase, PlaceId, Progress, Screen, ShopPage, Spot, Tackle, TankPage } from './types';
@@ -327,6 +328,17 @@ export class Game {
     return result;
   }
 
+  /** Counts a catch, and tells the player about new shells. The first catch only does so for more than the shell of a new fish. */
+  private withShells<Result>({ species }: CaughtFish, change: () => Result): Result {
+    const count = () => shellsOf(species, this.collection.get(species.id)).length;
+    const before = Math.max(1, count());
+    const result = change();
+    const won = count();
+    const text = won === SHELLS.length ? 'All {all} shells: {fish}!' : 'New shell: {fish} {won}/{all}';
+    if (won > before) this.notices.push({ text: say(text, { fish: species.name, won, all: SHELLS.length }), reward: 0, age: 0 });
+    return result;
+  }
+
   private payChallenges(done: Challenge[]): void {
     for (const challenge of done) this.pay(say('Challenge done: {challenge}', { challenge: say(challenge.text) }), challengeReward(challenge, this.progress));
   }
@@ -544,7 +556,7 @@ export class Game {
       case 'reeling': {
         const result = updateFight(phase.fight, phase.fish, this.tackle, phase.reeling, dt, this.random);
         if (result === 'landed') {
-          const record = this.withMedals(() => addCatch(this.collection, phase.fish));
+          const record = this.withMedals(() => this.withShells(phase.fish, () => addCatch(this.collection, phase.fish, isCleanFight(phase.fight))));
           if (record === 'new-species') this.welcome(phase.fish.species.id);
           const { progress } = this;
           const bonus = streakBonus(progress.streak);

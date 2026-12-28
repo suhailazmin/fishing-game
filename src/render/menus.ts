@@ -5,6 +5,7 @@ import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { orderedFish, orderReward } from '../game/orders';
 import { baitLeft, baitsAt } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
+import { shellsOf } from '../game/mastery';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
 import type { Bait, Collection, CollectionEntry, DailyTask, FishSpecies, Goal, GoalsPage, LineSpec, MedalRecord, Order, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec, TankPage } from '../game/types';
 import type { World } from '../game/world';
@@ -12,10 +13,10 @@ import { say } from '../language';
 import { drawAquarium, drawRoom, drawTankPicture, drawThingPicture } from './aquarium';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
-import { drawFish } from './fishArt';
+import { drawFish, fishReach } from './fishArt';
 import { drawDecorPicture } from './decor';
 import { drawBait } from './baitArt';
-import { drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
+import { drawCoin, drawCoins, drawDot, drawMedal, drawReel, drawRod, drawShell, drawShells, drawSpool, drawStars, drawTrophy, drawWallet } from './hud';
 import { computeGoals, computeMenu, GOALS_PAGES, JOURNAL_PAGES, SHOP_PAGES, TANK_PAGES, type Box, type Layout, type Point, goodsOn } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
@@ -217,6 +218,9 @@ function drawRecordPicture(
       break;
     case 'trophies':
       drawTrophy(brush, x, y, height * 0.7);
+      break;
+    case 'shells':
+      for (const dx of [-0.3, 0.3, 0]) drawShell(brush, x + dx * size, y + (dx ? 0.06 : -0.03) * size, height * (dx ? 0.42 : 0.55));
       break;
     case 'common':
       fish('perch', -0.38, 0.1, 0.48);
@@ -624,14 +628,16 @@ function drawSlot(
   brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, water);
   drawFish(brush, species.id, {
     x: x + 3 * scale,
-    y: box.y + pad + windowHeight / 2 + (entry ? Math.sin(time * 2) * scale : 0),
+    // A caught fish leaves room for its shells below it.
+    y: box.y + pad + windowHeight / 2 + (entry ? (Math.sin(time * 2) - 5) * scale : 0),
     // Tall fish shrink a little to stay inside a low window.
-    length: Math.min(100 * scale, windowHeight * 1.3),
+    length: Math.min(100 * scale, windowHeight * 1.3, entry ? (windowHeight / 2 - 6 * scale) / fishReach(species.id) : Infinity),
     silhouette: entry ? undefined : COLORS.silhouette,
     swish: entry ? Math.sin(time * 4) : 0,
   });
   if (entry) {
     drawTrophy(brush, box.x + box.width - pad - 12 * scale, box.y + pad + 12 * scale, 16 * scale, entry.trophies > 0);
+    drawShells(brush, shellsOf(species, entry).length, x, box.y + pad + windowHeight - 8 * scale, 10 * scale);
   }
 
   if (entry) drawInfo(brush, box.x + pad + 12 * scale, box.y + pad + 12 * scale, 7 * scale);

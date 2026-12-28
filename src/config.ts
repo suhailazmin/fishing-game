@@ -450,7 +450,21 @@ export const CONFIG = {
     { name: 'Coins earned', measure: 'earned', medals: [2500, 20000, 75000] },
     { name: 'Kinds found', measure: 'species', medals: [15, 35, 80] },
     { name: 'Trophies won', measure: 'trophies', medals: [5, 25, 80] },
+    { name: 'Shells won', measure: 'shells', medals: [80, 200, 400] },
   ] satisfies MedalRecord[] as MedalRecord[],
+
+  /**
+   * Each fish has five shells to win: catch it, catch it often, catch a heavy one, land a trophy, and win a clean fight.
+   * They pay no coins. They are worked out from the player's catches, so changing a number can add or take away shells.
+   */
+  shells: {
+    /** How many to catch. */
+    catches: { common: 10, uncommon: 8, rare: 6, epic: 4, legendary: 3 } satisfies Record<Rarity, number>,
+    /** How heavy: 0 is the lightest of its kind and 1 the heaviest. */
+    heavyFrom: 0.8,
+    /** In a clean fight the line never gets further than this on its way to snapping or slipping off (1). Lower than 0.6 is too hard with some fish. */
+    cleanDanger: 0.6,
+  },
 
   /**
    * Every day has one easy, one medium and one hard challenge, taken in turn from this list.

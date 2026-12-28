@@ -1,12 +1,30 @@
+import { CONFIG } from '../config';
 import type { CollectionEntry, FishSpecies } from '../game/types';
+import { heavyFrom, nextShell, shellsOf } from '../game/mastery';
 import { favouriteBait } from '../game/progress';
 import { say } from '../language';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
-import { drawStars, drawTrophy } from './hud';
+import { drawShells, drawStars, drawTrophy } from './hud';
 import { computeStory, type Layout } from './layout';
 import { COLORS, RARITY_COLORS, RARITY_NAMES } from './theme';
 import { TIME_NAMES } from './weather';
+
+/** How to win the next shell of a caught fish. */
+function shellHint(species: FishSpecies, entry: CollectionEntry): string {
+  switch (nextShell(species, entry)) {
+    case 'regular':
+      return say('Next shell: catch {count} more', { count: CONFIG.shells.catches[species.rarity] - entry.count });
+    case 'heavy':
+      return say('Next shell: catch one of {weight} kg', { weight: heavyFrom(species).toFixed(2) });
+    case 'trophy':
+      return 'Next shell: land a trophy';
+    case 'clean':
+      return 'Next shell: keep the line out of danger';
+    default:
+      return 'All shells won!';
+  }
+}
 
 /** One fish, large, with its story. A fish not caught yet is a dark shape, and its story stays secret. */
 export function drawStory(
@@ -40,10 +58,13 @@ export function drawStory(
     silhouette: entry ? undefined : COLORS.silhouette,
     swish: entry ? Math.sin(time * 4) : 0,
   });
-  if (entry) drawTrophy(brush, picture.x + picture.width - 20 * unit, picture.y + 20 * unit, 24 * unit, entry.trophies > 0);
+  if (entry) {
+    drawTrophy(brush, picture.x + picture.width - 20 * unit, picture.y + 20 * unit, 24 * unit, entry.trophies > 0);
+    drawShells(brush, shellsOf(species, entry).length, picture.x + picture.width / 2, picture.y + picture.height - 16 * unit, 20 * unit);
+  }
 
-  // The words are designed for a box 222 high and shrink on small screens.
-  const scale = Math.min(unit, words.height / 222);
+  // The words are designed for a box 236 high and shrink on small screens.
+  const scale = Math.min(unit, words.height / 236);
   const x = words.x + words.width / 2;
   const line = (value: string, y: number, size: number, textColor = COLORS.text, weight = 600) =>
     brush.text(value, x, words.y + y * scale, size * scale, textColor, weight, words.width);
@@ -55,12 +76,13 @@ export function drawStory(
   line(say('Bites: {times}', { times }), 96, 13, isBiting ? COLORS.praise : COLORS.timeOff, 700);
   const bait = favouriteBait(species.id);
   if (bait) line(say('Likes: {bait}', { bait: say(bait.name) }), 114, 13, COLORS.text, 700);
+  if (entry) line(shellHint(species, entry), 132, 13, COLORS.shellText, 700);
 
   const story = entry ? species.story : 'Catch this fish to read its story.';
   const size = 15.5 * scale;
   const lines = brush.wrap(story, words.width - 8 * unit, size);
   const lineHeight = 20 * scale;
   // In the middle of the space that is left.
-  const first = words.y + 173 * scale - ((lines.length - 1) * lineHeight) / 2;
+  const first = words.y + (entry ? 188 : 173) * scale - ((lines.length - 1) * lineHeight) / 2;
   lines.forEach((text, i) => brush.text(text, x, first + i * lineHeight, size, COLORS.text));
 }

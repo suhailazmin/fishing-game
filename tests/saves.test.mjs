@@ -72,14 +72,14 @@ function expectedFrom({ collection, progress }) {
   const { version: _version, ...kept } = progress;
   const missing = Object.entries(DEFAULTS).filter(([name]) => !(name in kept));
   return {
-    collection: new Map(Object.entries(collection.fish).map(([id, entry]) => [id, { trophies: 0, ...entry }])),
+    collection: new Map(Object.entries(collection.fish).map(([id, entry]) => [id, { trophies: 0, clean: 0, ...entry }])),
     progress: { ...kept, ...Object.fromEntries(missing.map(([name, make]) => [name, make(kept)])) },
   };
 }
 
 /** A game with something in every place, so that anything lost is noticed. */
 const fullGame = () => ({
-  collection: new Map(CONFIG.fish.map(({ id }, i) => [id, { count: i + 2, heaviest: i + 0.25, trophies: i % 3 }])),
+  collection: new Map(CONFIG.fish.map(({ id }, i) => [id, { count: i + 2, heaviest: i + 0.25, trophies: i % 3, clean: (i + 1) % 3 }])),
   progress: {
     coins: 1234,
     earned: 56789,
@@ -191,6 +191,14 @@ test('things that are only for looks do not make an old online save look like an
   }
 });
 
+test('fish without a clean fight do not make a save look like another game, but a clean fight does', () => {
+  const game = fullGame();
+  const mark = sameGameMark(game);
+  const [first] = game.collection.values();
+  first.clean += 1;
+  assert.notEqual(sameGameMark(game), mark);
+});
+
 test('only owned decorations are shown, and never two boats', () => {
   const saved = { decor: ['cat', 'sampan', 'perahu', 'gone'], decorShown: ['perahu', 'wau', 'sampan', 'cat'] };
   const { decor, decorShown } = storage.progressFrom(saved);
@@ -224,7 +232,7 @@ test('one damaged part does not take the rest with it', () => {
   const { coins, rod, daily, goalsDone } = newProgress();
   assert.deepEqual(storage.progressFrom(saved), { ...progress, coins, rod, daily, goalsDone });
 
-  const fish = { carp: { count: 'many', heaviest: 1 }, perch: { count: 2, heaviest: 0.5, trophies: 1 } };
+  const fish = { carp: { count: 'many', heaviest: 1 }, perch: { count: 2, heaviest: 0.5, trophies: 1, clean: 2 } };
   assert.deepEqual(storage.collectionFrom({ fish }), new Map([['perch', fish.perch]]));
 });
 
