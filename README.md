@@ -161,6 +161,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
+| `npm test` | Checks that old saved games and save codes still load |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 
@@ -181,9 +182,10 @@ It is written in TypeScript and drawn on an HTML canvas, with Vite as the build 
 | `src/install.ts` | The install button and offline play |
 | `src/main.ts` | Connects the parts and runs the game |
 | `public/` | The logo, icons, picture for shared links, app details and `sw.js`, which keeps the offline copy |
+| `tests/` | Checks for saved games, with real saves from older versions |
 
 To change how the game feels, start with `src/config.ts`.
 
 ## Publishing
 
-Every push to `main` builds the game and updates the live page through GitHub Actions.
+Every push to `main` runs the tests, builds the game and updates the live page through GitHub Actions. If a test fails, the live page stays as it was.

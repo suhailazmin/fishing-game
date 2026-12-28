@@ -1,0 +1,541 @@
+[
+  {
+    "from": "e893ac3",
+    "adds": "the first version",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    }
+  },
+  {
+    "from": "01b2043",
+    "adds": "time of day",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    }
+  },
+  {
+    "from": "46204de",
+    "adds": "daily challenges",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    }
+  },
+  {
+    "from": "b18a879",
+    "adds": "bait",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "bait": "glow",
+      "baits": {
+        "big": 3,
+        "glow": 4
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    }
+  },
+  {
+    "from": "7591566",
+    "adds": "trophy fish",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25,
+          "trophies": 0
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25,
+          "trophies": 1
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25,
+          "trophies": 0
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25,
+          "trophies": 1
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "bait": "glow",
+      "baits": {
+        "big": 3,
+        "glow": 4
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    }
+  },
+  {
+    "from": "8d5b923",
+    "adds": "save codes",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25,
+          "trophies": 0
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25,
+          "trophies": 1
+        },
+        "carp": {
+          "count": 4,
+          "heaviest": 3.25,
+          "trophies": 0
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25,
+          "trophies": 1
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "bait": "glow",
+      "baits": {
+        "big": 3,
+        "glow": 4
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    },
+    "code": "FL1-1p6u30x-eyJmaXNoIjp7InNhcmRpbmUiOnsiY291bnQiOjIsImhlYXZpZXN0IjoxLjI1LCJ0cm9waGllcyI6MH0sInBlcmNoIjp7ImNvdW50IjozLCJoZWF2aWVzdCI6Mi4yNSwidHJvcGhpZXMiOjF9LCJjYXJwIjp7ImNvdW50Ijo0LCJoZWF2aWVzdCI6My4yNSwidHJvcGhpZXMiOjB9LCJncmVlbmxhbmQtc2hhcmsiOnsiY291bnQiOjUsImhlYXZpZXN0Ijo0LjI1LCJ0cm9waGllcyI6MX19LCJwcm9ncmVzcyI6eyJjb2lucyI6MzQ1LCJyb2RzIjpbIm9sZCIsInJpdmVyIiwicHJvIl0sInJvZCI6InJpdmVyIiwiYmFpdCI6Imdsb3ciLCJiYWl0cyI6eyJiaWciOjMsImdsb3ciOjR9LCJwbGFjZXMiOlsibGFrZSIsInJlZWYiXSwicGxhY2UiOiJyZWVmIiwiZ29hbHNEb25lIjpbImNhdGNoLTMiLCJraW5kcy0zIiwiZ3JlYXQtY2FzdHMtMyIsInJvdy0zIl0sImRhaWx5Ijp7ImRhdGUiOiIyMDI2LTEyLTIzIiwic2VlbiI6dHJ1ZSwidGFza3MiOlt7ImlkIjoiYW55LTUiLCJjb3VudCI6Mn0seyJpZCI6InRyb3V0LTIiLCJjb3VudCI6MX1dfSwiY2xvY2siOjEyMy41LCJncmVhdENhc3RzIjo3LCJzdHJlYWsiOjIsImJlc3RTdHJlYWsiOjZ9fQ"
+  },
+  {
+    "from": "4081c27",
+    "adds": "the Journal and coins earned",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25,
+          "trophies": 0
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25,
+          "trophies": 1
+        },
+        "bluegill": {
+          "count": 4,
+          "heaviest": 3.25,
+          "trophies": 0
+        },
+        "greenland-shark": {
+          "count": 5,
+          "heaviest": 4.25,
+          "trophies": 1
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "earned": 6000,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "bait": "glow",
+      "baits": {
+        "big": 3,
+        "glow": 4
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    },
+    "code": "FL1-v0bzka-eyJmaXNoIjp7InNhcmRpbmUiOnsiY291bnQiOjIsImhlYXZpZXN0IjoxLjI1LCJ0cm9waGllcyI6MH0sInBlcmNoIjp7ImNvdW50IjozLCJoZWF2aWVzdCI6Mi4yNSwidHJvcGhpZXMiOjF9LCJibHVlZ2lsbCI6eyJjb3VudCI6NCwiaGVhdmllc3QiOjMuMjUsInRyb3BoaWVzIjowfSwiZ3JlZW5sYW5kLXNoYXJrIjp7ImNvdW50Ijo1LCJoZWF2aWVzdCI6NC4yNSwidHJvcGhpZXMiOjF9fSwicHJvZ3Jlc3MiOnsiY29pbnMiOjM0NSwiZWFybmVkIjo2MDAwLCJyb2RzIjpbIm9sZCIsInJpdmVyIiwicHJvIl0sInJvZCI6InJpdmVyIiwiYmFpdCI6Imdsb3ciLCJiYWl0cyI6eyJiaWciOjMsImdsb3ciOjR9LCJwbGFjZXMiOlsibGFrZSIsInJlZWYiXSwicGxhY2UiOiJyZWVmIiwiZ29hbHNEb25lIjpbImNhdGNoLTMiLCJraW5kcy0zIiwiZ3JlYXQtY2FzdHMtMyIsInJvdy0zIl0sImRhaWx5Ijp7ImRhdGUiOiIyMDI2LTEyLTIzIiwic2VlbiI6dHJ1ZSwidGFza3MiOlt7ImlkIjoiYW55LTUiLCJjb3VudCI6Mn0seyJpZCI6InRyb3V0LTIiLCJjb3VudCI6MX1dfSwiY2xvY2siOjEyMy41LCJncmVhdENhc3RzIjo3LCJzdHJlYWsiOjIsImJlc3RTdHJlYWsiOjZ9fQ"
+  },
+  {
+    "from": "807387a",
+    "adds": "reels and lines",
+    "collection": {
+      "version": 1,
+      "fish": {
+        "sardine": {
+          "count": 2,
+          "heaviest": 1.25,
+          "trophies": 0
+        },
+        "perch": {
+          "count": 3,
+          "heaviest": 2.25,
+          "trophies": 1
+        },
+        "bluegill": {
+          "count": 4,
+          "heaviest": 3.25,
+          "trophies": 0
+        },
+        "jerung-tukul": {
+          "count": 5,
+          "heaviest": 4.25,
+          "trophies": 1
+        }
+      }
+    },
+    "progress": {
+      "version": 1,
+      "coins": 345,
+      "earned": 6000,
+      "rods": [
+        "old",
+        "river",
+        "pro"
+      ],
+      "rod": "river",
+      "reels": [
+        "basic",
+        "fast"
+      ],
+      "reel": "fast",
+      "lines": [
+        "basic",
+        "thick"
+      ],
+      "line": "thick",
+      "bait": "glow",
+      "baits": {
+        "big": 3,
+        "glow": 4
+      },
+      "places": [
+        "lake",
+        "reef"
+      ],
+      "place": "reef",
+      "goalsDone": [
+        "catch-3",
+        "kinds-3",
+        "great-casts-3",
+        "row-3"
+      ],
+      "daily": {
+        "date": "2026-12-23",
+        "seen": true,
+        "tasks": [
+          {
+            "id": "any-5",
+            "count": 2
+          },
+          {
+            "id": "trout-2",
+            "count": 1
+          }
+        ]
+      },
+      "clock": 123.5,
+      "greatCasts": 7,
+      "streak": 2,
+      "bestStreak": 6
+    },
+    "code": "FL1-cgqwpc-eyJmaXNoIjp7InNhcmRpbmUiOnsiY291bnQiOjIsImhlYXZpZXN0IjoxLjI1LCJ0cm9waGllcyI6MH0sInBlcmNoIjp7ImNvdW50IjozLCJoZWF2aWVzdCI6Mi4yNSwidHJvcGhpZXMiOjF9LCJibHVlZ2lsbCI6eyJjb3VudCI6NCwiaGVhdmllc3QiOjMuMjUsInRyb3BoaWVzIjowfSwiamVydW5nLXR1a3VsIjp7ImNvdW50Ijo1LCJoZWF2aWVzdCI6NC4yNSwidHJvcGhpZXMiOjF9fSwicHJvZ3Jlc3MiOnsiY29pbnMiOjM0NSwiZWFybmVkIjo2MDAwLCJyb2RzIjpbIm9sZCIsInJpdmVyIiwicHJvIl0sInJvZCI6InJpdmVyIiwicmVlbHMiOlsiYmFzaWMiLCJmYXN0Il0sInJlZWwiOiJmYXN0IiwibGluZXMiOlsiYmFzaWMiLCJ0aGljayJdLCJsaW5lIjoidGhpY2siLCJiYWl0IjoiZ2xvdyIsImJhaXRzIjp7ImJpZyI6MywiZ2xvdyI6NH0sInBsYWNlcyI6WyJsYWtlIiwicmVlZiJdLCJwbGFjZSI6InJlZWYiLCJnb2Fsc0RvbmUiOlsiY2F0Y2gtMyIsImtpbmRzLTMiLCJncmVhdC1jYXN0cy0zIiwicm93LTMiXSwiZGFpbHkiOnsiZGF0ZSI6IjIwMjYtMTItMjMiLCJzZWVuIjp0cnVlLCJ0YXNrcyI6W3siaWQiOiJhbnktNSIsImNvdW50IjoyfSx7ImlkIjoidHJvdXQtMiIsImNvdW50IjoxfV19LCJjbG9jayI6MTIzLjUsImdyZWF0Q2FzdHMiOjcsInN0cmVhayI6MiwiYmVzdFN0cmVhayI6Nn19"
+  }
+]
