@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import { fillTank, fishInTank, fishOnTankSheet, currentTank, tankSheetCount, toggleTankFish } from './aquarium';
 import { addCatch } from './collection';
-import { breakRow, countCatch, countGreatCast, localDate, refreshChallenges } from './daily';
+import { breakRow, challengeReward, countCatch, countGreatCast, localDate, refreshChallenges } from './daily';
 import { startFight, startReeling, updateFight } from './fight';
 import { rollFish, type Random } from './fish';
 import { activeGoals, goalProgress } from './goals';
@@ -324,7 +324,7 @@ export class Game {
   }
 
   private payChallenges(done: Challenge[]): void {
-    for (const { text, reward } of done) this.pay(say('Challenge done: {challenge}', { challenge: say(text) }), reward);
+    for (const challenge of done) this.pay(say('Challenge done: {challenge}', { challenge: say(challenge.text) }), challengeReward(challenge, this.progress));
   }
 
   private save(): void {
@@ -379,6 +379,7 @@ export class Game {
           kind: 'reeling',
           reeling: true,
           paused: false,
+          tip: null,
           distance: phase.distance,
           fish: phase.fish,
           times: phase.times,
@@ -386,11 +387,17 @@ export class Game {
         };
         break;
       case 'reeling':
-        if (phase.paused) {
+        if (phase.tip && phase.tip.age < CONFIG.tipDelay) break;
+        if (phase.tip) {
+          this.progress.movesSeen.push(phase.tip.move);
+          this.save();
+        }
+        if (this.isPaused) {
           // Coming back is not fast tapping, and gives the full time again to save a tight or loose line.
           Object.assign(phase.fight, { sincePress: Infinity, tightTime: 0, looseTime: 0 });
         } else if (!phase.reeling) startReeling(phase.fight);
         phase.paused = false;
+        phase.tip = null;
         phase.reeling = true;
         break;
       case 'caught':
@@ -439,14 +446,17 @@ export class Game {
   /** The player went to another app or window. A fight waits for them, and goes on with the next press. */
   leave(): void {
     this.cancel();
-    if (this.current.kind === 'reeling') this.current.paused = true;
+    // A tip waits for a press already.
+    if (this.current.kind === 'reeling' && !this.current.tip) this.current.paused = true;
   }
 
+  /** The fight stands still, because the player left or is reading a tip. */
   get isPaused(): boolean {
-    return this.current.kind === 'reeling' && this.current.paused;
+    return this.current.kind === 'reeling' && (this.current.paused || this.current.tip !== null);
   }
 
   update(dt: number): void {
+    if (this.current.kind === 'reeling' && this.current.tip) this.current.tip.age += dt;
     if (this.isPaused) return;
     this.world.update(dt);
     const { notice } = this;
@@ -525,6 +535,10 @@ export class Game {
           this.finishChange();
         } else if (result !== 'ongoing') {
           this.miss(result);
+        } else if (phase.fight.move && !this.progress.movesSeen.includes(phase.fight.move.kind)) {
+          // The first time, the fight waits while the player reads what to do. The warning comes after it.
+          phase.tip = { move: phase.fight.move.kind, age: 0 };
+          phase.reeling = false;
         }
         break;
       }

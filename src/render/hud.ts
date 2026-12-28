@@ -50,7 +50,7 @@ function promptFor(phase: Readonly<Phase>, place: PlaceId, canOpenMenu: boolean)
       return { message: 'Press now!', urgent: true };
     case 'reeling':
       // The sign in the middle says what to do.
-      if (phase.paused) return { message: '' };
+      if (phase.paused || phase.tip) return { message: '' };
       if (phase.fight.sinceYank < YANK_WARNING) return { message: "Don't tap! Hold it", urgent: true };
       if (isTooTight(phase.fight)) return { message: 'Too tight! Let go', urgent: true };
       if (isTooLoose(phase.fight)) return { message: 'Too loose! Reel in', urgent: true };
@@ -407,6 +407,24 @@ export function drawPaused(brush: Brush, { width, height, unit }: Layout): void 
   brush.rounded((width - w) / 2, y, w, h, 18 * unit);
   brush.text('Paused', width / 2, y + 36 * unit, 30 * unit, COLORS.text, 800);
   brush.text('Press to go on', width / 2, y + 69 * unit, 17 * unit, COLORS.text, 600);
+}
+
+/** Explains a special move the first time. The last line shows once a press closes it. */
+export function drawMoveTip(brush: Brush, { move, age }: { move: FightMove; age: number }, { width, height, unit }: Layout): void {
+  const w = Math.min(330 * unit, width - 32 * unit);
+  const room = w - 36 * unit;
+  const size = 17 * unit;
+  const lineHeight = 23 * unit;
+  const lines = brush.wrap(CONFIG.moveTips.find(({ id }) => id === move)?.text ?? '', room, size, 600);
+  const h = 92 * unit + lines.length * lineHeight;
+  const x = width / 2;
+  const y = height * 0.42 - h / 2;
+  const edge = 3 * unit;
+  brush.rounded(x - w / 2 - edge, y - edge, w + edge * 2, h + edge * 2, 20 * unit, COLORS.star);
+  brush.rounded(x - w / 2, y, w, h, 17 * unit);
+  brush.text(MOVE_MESSAGES[move], x, y + 29 * unit, 22 * unit, COLORS.alert, 800, room);
+  lines.forEach((text, i) => brush.text(text, x, y + 62 * unit + i * lineHeight, size, COLORS.text, 600));
+  if (age >= CONFIG.tipDelay) brush.text('Press to go on', x, y + h - 20 * unit, 15 * unit, COLORS.praise, 700, room);
 }
 
 /** How far the fish still is: a little fish that comes closer to the hand net. */

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { currentTank, fishInTank, fishOnTankSheet, tankSheetCount } from '../game/aquarium';
-import { challengeOf } from '../game/daily';
+import { challengeOf, challengeReward } from '../game/daily';
 import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
@@ -445,7 +445,7 @@ function drawGoalsScreen(brush: Brush, { goalsPage }: Readonly<Menu>, collection
     tasks.forEach((task, i) => {
       const challenge = challengeOf(task);
       const box = cards[i];
-      if (challenge && box) drawGoalCard(brush, challenge, task.count, box);
+      if (challenge && box) drawGoalCard(brush, { ...challenge, reward: challengeReward(challenge, progress) }, task.count, box);
     });
   if (goalsPage === 'week') {
     heading('New ones every Monday', weekly.heading);

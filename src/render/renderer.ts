@@ -22,6 +22,7 @@ import {
   drawHint,
   drawMenuButtons,
   drawNotice,
+  drawMoveTip,
   drawPaused,
   drawPowerBar,
   drawProfileButton,
@@ -189,7 +190,8 @@ export class Renderer {
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
 
-    const isPaused = phase.kind === 'reeling' && phase.paused;
+    const tip = phase.kind === 'reeling' ? phase.tip : null;
+    const isPaused = tip !== null || (phase.kind === 'reeling' && phase.paused);
     if (isPaused) brush.rect(0, 0, layout.width, layout.height, css(DIM_COLOR, 0.5));
 
     if (phase.kind === 'bite') {
@@ -213,7 +215,7 @@ export class Renderer {
     ctx.translate(origin.x, origin.y);
     if (phase.kind === 'charging') drawPowerBar(brush, phase.power, progress.place, game.spot, ui);
     // The monsoon comes in gusts that hide the colours of the bar.
-    const downpour = progress.place === 'ice' ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
+    const downpour = progress.place === 'ice' && !tip ? world.rain * Math.max(0, Math.sin(time * 1.1)) * 0.85 : 0;
     if (phase.kind === 'reeling') drawTensionBar(brush, phase.fight, downpour, ui, time);
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui, effects.isCalm ? 0 : time);
@@ -235,7 +237,8 @@ export class Renderer {
     }
     const catches = [...collection.values()].reduce((sum, { count }) => sum + count, 0);
     const flow = currentTip(phase);
-    if (isPaused) drawPaused(brush, ui);
+    if (tip) drawMoveTip(brush, tip, ui);
+    else if (isPaused) drawPaused(brush, ui);
     // More important than any tip, also for beginners.
     else if (!isSaved && phase.kind === 'idle') drawHint(brush, phase, Infinity, 'Not saved! Press Profile', ui, COLORS.alert);
     else if (flow) drawHint(brush, phase, catches, flow.text, ui, flow.helps ? COLORS.tensionSafe : COLORS.alert);

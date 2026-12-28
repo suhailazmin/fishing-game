@@ -25,7 +25,7 @@ A 2D fishing game that runs in the browser, on a computer or a phone.
 3. **Hook:** press quickly when it appears.
 4. **Reel:** hold to reel in, and let go to ease off. Keep the marker in the green. Too tight and the line snaps, too loose and the fish gets away. Fast tapping tightens the line.
 
-Many fish have special moves. A message warns you just before each one:
+Many fish have special moves. A message warns you just before each one. The first time you meet a move, the fight stops and a sign tells you what to do. Press to go on:
 
 | Move | What to do |
 | --- | --- |
@@ -55,8 +55,16 @@ When the card of a catch is complete, press **Share** beside it. The game makes 
 
 The Goals screen has two pages:
 
-- **Today:** 3 challenges for today, worth 30, 60 and 120 coins, and your next goals.
-- **This week:** 3 bigger challenges, worth 200, 400 and 700 coins. New ones start every Monday, and what you did not finish is gone.
+- **Today:** 3 challenges for today, and your next goals.
+- **This week:** 3 bigger challenges. New ones start every Monday, and what you did not finish is gone.
+
+Challenges pay more once you open a better place, wherever you fish:
+
+| Best place you have opened | Today | This week |
+| --- | --- | --- |
+| Tasik Rimba | 30, 60 and 120 coins | 200, 400 and 700 coins |
+| Jeti Kampung | 60, 120 and 240 coins | 400, 800 and 1,400 coins |
+| Kelong Laut | 150, 300 and 600 coins | 1,000, 2,000 and 3,500 coins |
 
 One catch can count for both. A red dot on the Goals button means that there are new ones to see.
 
@@ -244,7 +252,7 @@ Then open the address it shows, usually http://localhost:5173.
 | --- | --- |
 | `npm run dev` | Runs the game and updates it as you edit |
 | `npm run typecheck` | Checks the code for type errors |
-| `npm test` | Checks that old saved games still load, the weekly challenges, relaxed mode, and that no text lacks Bahasa Melayu |
+| `npm test` | Checks that old saved games still load, the challenges, relaxed mode, the tips for special moves, the aquarium, and that no text lacks Bahasa Melayu |
 | `npm run build` | Checks the code and builds the game into `dist` |
 | `npm run preview` | Runs the built game |
 

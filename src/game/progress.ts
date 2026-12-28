@@ -45,6 +45,7 @@ export const newProgress = (): Progress => ({
   greatCasts: 0,
   streak: 0,
   bestStreak: 0,
+  movesSeen: [],
 });
 
 export const currentTackle = (progress: Progress): Tackle => ({

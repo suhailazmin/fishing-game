@@ -63,6 +63,7 @@ const DEFAULTS = {
   daily: () => ({ date: '', seen: false, tasks: [] }),
   weekly: () => ({ date: '', seen: false, tasks: [] }),
   clock: () => 0,
+  movesSeen: () => [],
 };
 
 /** The game that an old save must turn into: everything in it, and defaults for the rest. */
@@ -109,6 +110,7 @@ const fullGame = () => ({
     greatCasts: 45,
     streak: 6,
     bestStreak: 17,
+    movesSeen: ['dash', 'hide', 'roll'],
   },
 });
 

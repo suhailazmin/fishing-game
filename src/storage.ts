@@ -134,6 +134,8 @@ export function progressFrom(saved: unknown): Progress {
   if (typeof saved.bait === 'string' && progress.baits[saved.bait]) progress.bait = saved.bait;
   progress.daily = dailyFrom(saved.daily, CONFIG.challenges) ?? progress.daily;
   progress.weekly = dailyFrom(saved.weekly, CONFIG.weeklyChallenges) ?? progress.weekly;
+  const seen: unknown[] = Array.isArray(saved.movesSeen) ? saved.movesSeen : [];
+  progress.movesSeen = CONFIG.moveTips.map(({ id }) => id).filter((id) => seen.includes(id));
   const done: unknown[] = Array.isArray(saved.goalsDone) ? saved.goalsDone : [];
   progress.goalsDone = CONFIG.goals.filter(({ id }) => done.includes(id)).map(({ id }) => id);
   return progress;

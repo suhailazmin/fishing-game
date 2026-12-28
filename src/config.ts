@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, MoveTip, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec, DecorSpec, TankSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -139,6 +139,19 @@ export const CONFIG = {
     rallyRest: 0.4,
     rallyRun: 1.6,
   },
+
+  /** The fight stops for one of these the first time a player meets each move. The ids are the moves, and saved games hold them. */
+  moveTips: [
+    { id: 'dash', text: 'The line gets tight fast. Let go until the fish calms down.' },
+    { id: 'jump', text: 'The line goes slack. Hold to reel in until the fish lands.' },
+    { id: 'dive', text: 'The green part gets smaller. Reel a little at a time.' },
+    { id: 'rally', text: 'The fish gets some strength and line back. Keep going!' },
+    { id: 'hide', text: 'It is stuck in a rock. Keep the marker in the gold part to pull it out.' },
+    { id: 'puff', text: 'Reeling does not help now. Let go, and the fish floats up to you.' },
+    { id: 'roll', text: 'The marker will swing to both sides. Get it into the gold part first.' },
+  ] satisfies MoveTip[] as MoveTip[],
+  /** Seconds before a press closes a tip, so a press meant for the fight does not. */
+  tipDelay: 0.8,
 
   /** Giant fish that bite now and then, but only of a species the player has caught before. */
   trophy: {
@@ -328,10 +341,11 @@ export const CONFIG = {
   /** With an any-time bait, fish that would not bite now are this many times likelier than others as rare as them. */
   awayBonus: 3,
 
+  /** Daily and weekly challenges pay `challengeBonus` times their reward, for the best place the player has opened. It grows faster than `coinBonus`, because better rods and bait bring more coins too. */
   places: [
-    { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1 },
-    { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5 },
-    { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2 },
+    { id: 'lake', name: 'Tasik Rimba', price: 0, coinBonus: 1, challengeBonus: 1 },
+    { id: 'reef', name: 'Jeti Kampung', price: 600, coinBonus: 1.5, challengeBonus: 2 },
+    { id: 'ice', name: 'Kelong Laut', price: 3500, coinBonus: 2.2, challengeBonus: 5 },
   ] satisfies Place[] as Place[],
 
   /** How many goals are open at once. */

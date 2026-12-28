@@ -21,6 +21,10 @@ export function mondayOf(date: string): string {
 export const challengeOf = ({ id }: DailyTask): Challenge | undefined =>
   [...CONFIG.challenges, ...CONFIG.weeklyChallenges].find((challenge) => challenge.id === id);
 
+/** What a challenge pays this player. It grows with the best place they have opened. */
+export const challengeReward = ({ reward }: Challenge, { places }: Progress): number =>
+  reward * Math.max(1, ...CONFIG.places.filter(({ id }) => places.includes(id)).map(({ challengeBonus }) => challengeBonus));
+
 /** Only asks for fish from places the player has opened. */
 function isPossible({ fish }: Challenge, places: PlaceId[]): boolean {
   if (!fish) return true;

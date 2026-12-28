@@ -185,5 +185,14 @@
     "wreck",
     "fort",
     "turtle"
+  ],
+  "moveTips": [
+    "dash",
+    "jump",
+    "dive",
+    "rally",
+    "hide",
+    "puff",
+    "roll"
   ]
 }

@@ -33,6 +33,15 @@ export const MALAY: ReadonlyMap<string, string> = new Map(Object.entries({
   "It's puffed up! Let go": 'Ikan mengembung! Lepaskan',
   'Rolling! Stay in the middle': 'Ikan berpusing! Kekal di tengah',
 
+  // What to do about each special move
+  'The line gets tight fast. Let go until the fish calms down.': 'Tali cepat tegang. Lepaskan sehingga ikan tenang.',
+  'The line goes slack. Hold to reel in until the fish lands.': 'Tali jadi kendur. Tahan untuk karau sehingga ikan jatuh semula ke air.',
+  'The green part gets smaller. Reel a little at a time.': 'Bahagian hijau mengecil. Karau sedikit demi sedikit.',
+  'The fish gets some strength and line back. Keep going!': 'Ikan kembali bertenaga dan menarik tali. Teruskan!',
+  'It is stuck in a rock. Keep the marker in the gold part to pull it out.': 'Ikan tersangkut di celah batu. Kekalkan penanda di bahagian emas untuk menariknya keluar.',
+  'Reeling does not help now. Let go, and the fish floats up to you.': 'Karau tidak membantu sekarang. Lepaskan, dan ikan akan terapung kepada anda.',
+  'The marker will swing to both sides. Get it into the gold part first.': 'Penanda akan berayun ke kiri dan kanan. Bawa ke bahagian emas dahulu.',
+
   // Tips
   'Spend your coins in the Shop': 'Belanjakan syiling di Kedai',
   'Hold the mouse, a finger or Space': 'Tahan tetikus, jari atau Space',

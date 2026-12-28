@@ -21,6 +21,12 @@ export interface FightStyle {
  */
 export type FightMove = 'dash' | 'jump' | 'dive' | 'rally' | 'hide' | 'puff' | 'roll';
 
+/** What to do about a move, told once. */
+export interface MoveTip {
+  id: FightMove;
+  text: string;
+}
+
 export type PlaceId = 'lake' | 'reef' | 'ice';
 
 export interface Place {
@@ -30,6 +36,8 @@ export interface Place {
   price: number;
   /** Fish from here sell for this many times more. */
   coinBonus: number;
+  /** Challenges pay this many times more once it is open. */
+  challengeBonus: number;
 }
 
 /** The rare events: a school of one kind of fish, a box of coins, and a trophy fish. */
@@ -158,7 +166,7 @@ export interface Challenge {
   /** 'row' starts again when a fish gets away. */
   measure: 'catch' | 'row' | 'great-cast';
   target: number;
-  /** Coins paid when it is done. */
+  /** Coins paid when it is done, before the bonus of the best open place. */
   reward: number;
   fish?: string;
   rarities?: Rarity[];
@@ -224,6 +232,8 @@ export interface Progress {
   /** Fish caught in a row, now and at best. */
   streak: number;
   bestStreak: number;
+  /** Special moves whose tip the player has read. */
+  movesSeen: FightMove[];
 }
 
 /** A finished goal or challenge, or a new medal, shown on screen for a moment. */
@@ -373,8 +383,8 @@ export type Phase =
   /** `spot` is the one the cast landed on, if any. */
   | { kind: 'waiting'; timeLeft: number; distance: number; spot: Spot | null }
   | { kind: 'bite'; timeLeft: number; hookWindow: number; distance: number; fish: CaughtFish; times: BiteTime[] }
-  /** `paused` is true after the player left the game, until the next press. */
-  | { kind: 'reeling'; reeling: boolean; paused: boolean; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
+  /** `paused` is true after the player left the game, until the next press. `tip` is the special move being explained, and how long already. The fight waits for both. */
+  | { kind: 'reeling'; reeling: boolean; paused: boolean; tip: { move: FightMove; age: number } | null; distance: number; fish: CaughtFish; times: BiteTime[]; fight: Fight }
   /** Pulling in a box of coins, and then looking inside. */
   | { kind: 'box'; elapsed: number; distance: number; coins: number }
   | { kind: 'caught'; elapsed: number; caught: CaughtFish; coins: number; record: CatchRecord; ready: number }

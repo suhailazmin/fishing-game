@@ -1,4 +1,4 @@
-// Checks the weekly challenges: when they change, what counts, and that they pay once.
+// Checks the challenges: when the weekly ones change, what counts, and what they pay.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +13,9 @@ const vite = await createServer({
 });
 after(() => vite.close());
 const { CONFIG } = await vite.ssrLoadModule('/src/config.ts');
+const { Game } = await vite.ssrLoadModule('/src/game/game.ts');
 const { newProgress } = await vite.ssrLoadModule('/src/game/progress.ts');
-const { breakRow, challengeOf, countCatch, countGreatCast, mondayOf, refreshChallenges } = await vite.ssrLoadModule('/src/game/daily.ts');
+const { breakRow, challengeOf, challengeReward, countCatch, countGreatCast, mondayOf, refreshChallenges } = await vite.ssrLoadModule('/src/game/daily.ts');
 
 const catchOf = (changes = {}) => ({ species: CONFIG.fish.find(({ rarity }) => rarity === 'common'), weight: 1, isTrophy: false, ...changes });
 const only = (...ids) => ({ ...newProgress(), weekly: { date: '2026-12-28', seen: false, tasks: ids.map((id) => ({ id, count: 0 })) } });
@@ -87,4 +88,23 @@ test('losing a fish starts "in a row" again, unless it is done', () => {
 test('no weekly challenge has the id of a daily one', () => {
   const daily = CONFIG.challenges.map(({ id }) => id);
   assert.deepEqual(CONFIG.weeklyChallenges.filter(({ id }) => daily.includes(id)), []);
+});
+
+test('they pay more once a better place is open, wherever the player fishes', () => {
+  const challenge = CONFIG.weeklyChallenges.find(({ id }) => id === 'week-any-40');
+  const payFor = (...places) => challengeReward(challenge, { ...newProgress(), places });
+  assert.deepEqual([payFor('lake'), payFor('lake', 'reef'), payFor('lake', 'reef', 'ice')], [200, 400, 1000]);
+});
+
+test('the game pays the reward with the bonus', () => {
+  const progress = { ...only('week-great-25'), places: ['lake', 'reef', 'ice'] };
+  progress.weekly.tasks[0].count = 24;
+  const game = new Game(new Map(), progress, () => {}, () => 0.5, () => '2026-12-28');
+  game.press();
+  game.update(CONFIG.cast.chargeTime);
+  game.release();
+  game.update(CONFIG.cast.flightTimeMax);
+  const notice = game.notices.find(({ text }) => text.startsWith('Challenge done'));
+  assert.equal(notice?.reward, 1000);
+  assert.equal(progress.earned, game.notices.reduce((sum, { reward }) => sum + reward, 0));
 });
