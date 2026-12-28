@@ -5,6 +5,7 @@ import { beatTime, fullTime, landingOf } from '../game/landing';
 import type { Brush } from './brush';
 import { drawFish, fishReach } from './fishArt';
 import type { Box, Layout } from './layout';
+import { drawHat } from './styles';
 import { COLORS, LINE_LOOKS, RARITY_COLORS, REEL_COLORS, ROD_LOOKS } from './theme';
 
 const CATCH_MESSAGES: Record<CatchRecord, string> = {
@@ -572,7 +573,7 @@ export function drawCatchCard(
 }
 
 /** The angler's face in a round picture, for the profile. */
-export function drawFace(brush: Brush, x: number, y: number, radius: number): void {
+export function drawFace(brush: Brush, x: number, y: number, radius: number, hat: string): void {
   const { ctx } = brush;
   ctx.save();
   ctx.beginPath();
@@ -601,7 +602,15 @@ export function drawFace(brush: Brush, x: number, y: number, radius: number): vo
     brush.circle(side * 10 + 0.9, 1.1, 0.9, COLORS.foam);
     brush.curve({ x: side * 5.5, y: -4.5 }, { x: side * 10, y: -7.5 }, { x: side * 15, y: -4 }, 3, COLORS.beard);
   }
-  // The straw hat.
+  if (hat !== 'straw') {
+    // The same hat as in the game, moved from the angler's head to this larger one.
+    ctx.scale(2.4, 2.4);
+    ctx.translate(-1.5, 60.8);
+    drawHat(brush, hat);
+    ctx.restore();
+    return;
+  }
+  // The straw hat, seen from the front.
   brush.rounded(-21, -38, 42, 30, 14, COLORS.hat);
   brush.rect(-21, -20, 42, 8, COLORS.hatBand);
   brush.ellipse(0, -9.5, 40, 7.5, COLORS.hatShade);
@@ -612,12 +621,12 @@ export function drawFace(brush: Brush, x: number, y: number, radius: number): vo
 }
 
 /** Opens the profile. A red dot means that the player must log in again. */
-export function drawProfileButton(brush: Brush, needsLogin: boolean, { profileButton: box }: Layout): void {
+export function drawProfileButton(brush: Brush, needsLogin: boolean, hat: string, { profileButton: box }: Layout): void {
   const s = box.width / 54;
   brush.rounded(box.x, box.y + 3 * s, box.width, box.height, 14 * s, COLORS.glass);
   brush.rounded(box.x, box.y, box.width, box.height, 14 * s);
   const x = box.x + box.width / 2;
-  drawFace(brush, x, box.y + 22 * s, 17 * s);
+  drawFace(brush, x, box.y + 22 * s, 17 * s, hat);
   brush.text('Profile', x, box.y + 48 * s, 12 * s, COLORS.text, 700);
   if (!needsLogin) return;
   brush.circle(box.x + 5 * s, box.y + 5 * s, 7.5 * s, COLORS.panel);

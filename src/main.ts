@@ -111,6 +111,7 @@ const buyOrUse: Record<ShopPage, (id: string) => boolean> = {
   reels: (id) => game.chooseReel(id),
   lines: (id) => game.chooseLine(id),
   bait: (id) => game.chooseBait(id),
+  style: (id) => game.chooseHat(id) || game.chooseBobber(id),
 };
 
 function pressMenu(point: Point, menu: Extract<Phase, { kind: 'menu' }>, layout: Layout): void {

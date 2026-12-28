@@ -5,10 +5,12 @@ import type { Bait, CaughtFish, Place, PlaceId, Progress, Tackle } from './types
 const [firstRod] = CONFIG.rods;
 const [firstReel] = CONFIG.reels;
 const [firstLine] = CONFIG.lines;
+const [firstHat] = CONFIG.hats;
+const [firstBobber] = CONFIG.bobbers;
 const [firstPlace] = CONFIG.places;
 const [firstBait] = CONFIG.baits;
-if (!firstRod || !firstReel || !firstLine || !firstPlace || !firstBait) {
-  throw new Error('CONFIG needs at least one rod, reel, line, place and bait');
+if (!firstRod || !firstReel || !firstLine || !firstHat || !firstBobber || !firstPlace || !firstBait) {
+  throw new Error('CONFIG needs at least one rod, reel, line, hat, bobber, place and bait');
 }
 
 export const newProgress = (): Progress => ({
@@ -20,6 +22,10 @@ export const newProgress = (): Progress => ({
   reel: firstReel.id,
   lines: [firstLine.id],
   line: firstLine.id,
+  hats: [firstHat.id],
+  hat: firstHat.id,
+  bobbers: [firstBobber.id],
+  bobber: firstBobber.id,
   bait: firstBait.id,
   baits: {},
   places: [firstPlace.id],

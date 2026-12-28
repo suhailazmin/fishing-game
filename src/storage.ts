@@ -85,10 +85,14 @@ export function progressFrom(saved: unknown): Progress {
   // Saves from before reels and lines get the free ones.
   progress.reels = ownedFrom(saved.reels, CONFIG.reels);
   progress.lines = ownedFrom(saved.lines, CONFIG.lines);
+  progress.hats = ownedFrom(saved.hats, CONFIG.hats);
+  progress.bobbers = ownedFrom(saved.bobbers, CONFIG.bobbers);
   progress.places = ownedFrom(saved.places, CONFIG.places);
   progress.rod = progress.rods.find((id) => id === saved.rod) ?? progress.rod;
   progress.reel = progress.reels.find((id) => id === saved.reel) ?? progress.reel;
   progress.line = progress.lines.find((id) => id === saved.line) ?? progress.line;
+  progress.hat = progress.hats.find((id) => id === saved.hat) ?? progress.hat;
+  progress.bobber = progress.bobbers.find((id) => id === saved.bobber) ?? progress.bobber;
   progress.place = progress.places.find((id) => id === saved.place) ?? progress.place;
   // Saves from before coins were counted start from what the player has and what their rods and places cost.
   if (saved.earned === undefined) {

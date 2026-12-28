@@ -1,6 +1,4 @@
 import { CONFIG } from './config';
-import { Brush } from './render/brush';
-import { drawFace } from './render/hud';
 import { fromSaveCode, toSaveCode, type SavedGame } from './saveCode';
 
 function find<T extends HTMLElement>(id: string): T {
@@ -27,10 +25,6 @@ export function setUpSaveScreen(current: () => SavedGame, load: (game: SavedGame
   const check = find<HTMLButtonElement>('save-check');
   const confirm = find('save-confirm');
   let waiting: SavedGame | null = null;
-
-  const face = find<HTMLCanvasElement>('profile-face');
-  const picture = face.getContext('2d');
-  if (picture) drawFace(new Brush(picture), face.width / 2, face.height / 2, face.width / 2);
 
   /** Forgets a code that was checked but not loaded yet. */
   const reset = (text = '') => {

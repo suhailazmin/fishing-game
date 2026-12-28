@@ -80,6 +80,13 @@ export interface ReelSpec {
   fall: number;
 }
 
+/** A hat or a bobber. */
+export interface StyleSpec {
+  id: string;
+  name: string;
+  price: number;
+}
+
 export interface LineSpec {
   id: string;
   name: string;
@@ -182,6 +189,11 @@ export interface Progress {
   reel: string;
   lines: string[];
   line: string;
+  /** And for hats and bobbers, which change nothing but looks. */
+  hats: string[];
+  hat: string;
+  bobbers: string[];
+  bobber: string;
   /** Id of the bait in use, and how many are left of each bought kind. */
   bait: string;
   baits: Record<string, number>;
@@ -207,7 +219,7 @@ export interface Notice {
 
 export type Screen = 'fish' | 'shop' | 'map' | 'goals';
 
-export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait';
+export type ShopPage = 'rods' | 'reels' | 'lines' | 'bait' | 'style';
 
 /** The pages of the journal: the fish of each place, and the player's records. */
 export type JournalPage = PlaceId | 'records';

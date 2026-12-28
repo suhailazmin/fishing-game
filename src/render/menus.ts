@@ -4,7 +4,7 @@ import { activeGoals, goalProgress, measureOf } from '../game/goals';
 import { baitLeft } from '../game/progress';
 import { fishOnSheet, sheetCount } from '../game/journal';
 import { heaviestSpecies, MEDALS, medalsWon, rarestSpecies } from '../game/records';
-import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage } from '../game/types';
+import type { Bait, Collection, CollectionEntry, FishSpecies, Goal, LineSpec, MedalRecord, Phase, Place, Progress, Rarity, ReelSpec, RodSpec, Screen, ShopPage, StyleSpec } from '../game/types';
 import type { World } from '../game/world';
 import type { Brush } from './brush';
 import { getDaylight } from './daylight';
@@ -13,6 +13,7 @@ import { drawBait, drawCoin, drawCoins, drawMedal, drawReel, drawRod, drawSpool,
 import { computeGoals, computeMenu, JOURNAL_PAGES, SHOP_PAGES, type Box, type Layout, type Point } from './layout';
 import { drawStory } from './story';
 import { drawPreview } from './scene';
+import { drawBobber, drawHatPicture } from './styles';
 import { COLORS, RARITY_COLORS } from './theme';
 import { drawUnderwater } from './underwater';
 import { TIME_NAMES } from './weather';
@@ -222,11 +223,11 @@ function drawRecordPicture(
   }
 }
 
-const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait' };
+const SHOP_TITLES: Record<ShopPage, string> = { rods: 'Rods', reels: 'Reels', lines: 'Lines', bait: 'Bait', style: 'Style' };
 
 function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Progress, layout: Layout, time: number): void {
-  const { rods, reels, lines, baits } = CONFIG;
-  const goods = { rods, reels, lines, bait: baits }[shopPage];
+  const { rods, reels, lines, baits, hats, bobbers } = CONFIG;
+  const goods = { rods, reels, lines, bait: baits, style: [...hats, ...bobbers] }[shopPage];
   const { cards, tabs } = computeMenu(layout, 'shop', goods.length);
   SHOP_PAGES.forEach((page, i) => drawTab(brush, SHOP_TITLES[page], page === shopPage, tabs[i]!, layout.unit));
   switch (shopPage) {
@@ -241,6 +242,16 @@ function drawShopScreen(brush: Brush, { shopPage }: Readonly<Menu>, progress: Pr
       break;
     case 'bait':
       baits.forEach((bait, i) => drawBaitCard(brush, bait, progress, cards[i]!, time + i));
+      break;
+    case 'style':
+      hats.forEach((hat, i) =>
+        drawStyleCard(brush, hat, progress.hats, progress.hat, progress.coins, cards[i]!, (x, y, size) => drawHatPicture(brush, hat.id, x, y, size)),
+      );
+      bobbers.forEach((bobber, i) =>
+        drawStyleCard(brush, bobber, progress.bobbers, progress.bobber, progress.coins, cards[hats.length + i]!, (x, y, size) =>
+          drawBobber(brush, bobber.id, x, y + Math.sin(time * 2 + i) * size * 0.03, size / 30),
+        ),
+      );
       break;
   }
 }
@@ -274,6 +285,30 @@ function drawGearCard(
   const button = { x: x - 58 * scale, y: textTop + 66 * scale, width: 116 * scale, height: 29 * scale };
   const state = inUse ? 'in-use' : owned.includes(gear.id) ? 'owned' : gear.price;
   drawChoice(brush, button, state, { inUse: 'In use', owned: 'Use' }, coins);
+}
+
+/** A hat or a bobber. Designed at 120 x 112 and scaled to fit. Spare height goes to the picture. */
+function drawStyleCard(
+  brush: Brush,
+  { id, name, price }: StyleSpec,
+  owned: string[],
+  current: string,
+  coins: number,
+  box: Box,
+  drawPicture: (x: number, y: number, size: number) => void,
+): void {
+  const scale = Math.min(box.width / 120, box.height / 112);
+  const x = box.x + box.width / 2;
+  const inUse = current === id;
+  const pad = 5 * scale;
+  const textTop = box.y + box.height - 56 * scale;
+  const windowHeight = textTop - box.y - pad;
+  drawCard(brush, box, scale, inUse);
+  brush.rounded(box.x + pad, box.y + pad, box.width - pad * 2, windowHeight, 8 * scale, COLORS.slotWater);
+  drawPicture(x, box.y + pad + windowHeight / 2, Math.min(84 * scale, windowHeight * 1.5));
+  brush.text(name, x, textTop + 13 * scale, 14.5 * scale, COLORS.text, 800);
+  const button = { x: x - 50 * scale, y: textTop + 25 * scale, width: 100 * scale, height: 26 * scale };
+  drawChoice(brush, button, inUse ? 'in-use' : owned.includes(id) ? 'owned' : price, { inUse: 'In use', owned: 'Use' }, coins);
 }
 
 /** Designed at 150 x 170 and scaled to fit. Spare height goes to the picture. */

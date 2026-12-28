@@ -14,7 +14,7 @@ The only tests are for saved games, and there is no linter. After a change, run 
 
 ## Layout
 
-- `src/config.ts`: fish, rods, reels, lines, bait, places, goals, challenges and balance numbers
+- `src/config.ts`: fish, rods, reels, lines, hats, bobbers, bait, places, goals, challenges and balance numbers
 - `src/game/`: rules and state, no drawing or DOM code
 - `src/render/`: all canvas drawing
 - `src/audio/`, `src/input/`: sound and vibration; mouse, touch and keyboard
@@ -36,7 +36,7 @@ The only tests are for saved games, and there is no linter. After a change, run 
 
 Players' progress is in `localStorage` and in save codes they have copied.
 
-- Do not rename or remove the ids of fish, rods, reels, lines, baits, places, goals or challenges.
+- Do not rename or remove the ids of fish, rods, reels, lines, hats, bobbers, baits, places, goals or challenges.
 - Online saves hold the same data as save codes (`packGame` in `saveCode.ts`), so the same rules count for them.
 - Do not change the `fishing-game.*` storage keys, although the game is now called Fishing Life.
 - A new `Progress` field needs `game/types.ts`, `newProgress()` in `game/progress.ts` and `progressFrom()` in `storage.ts`. If `progressFrom` misses it, it is lost on reload.
@@ -52,6 +52,11 @@ Players' progress is in `localStorage` and in save codes they have copied.
 - Add its look to the looks file of its place (`render/lakeLooks.ts`, `reefLooks.ts` or `iceLooks.ts`), under the same id. (Eels and rays go in `EELS` or `RAYS` in `render/fishArt.ts`.) The type check will not catch a missing entry, and the fish is simply not drawn.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
 - Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.
+
+## Adding a hat or bobber
+
+- Add it to `CONFIG.hats` or `CONFIG.bobbers`, and its id to `tests/ids.json`.
+- Draw it in `render/styles.ts` under the same id. The type check will not catch a missing one, and the free one is drawn instead.
 
 ## Publishing
 

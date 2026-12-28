@@ -1,4 +1,4 @@
-import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec } from './game/types';
+import type { WaterEffect, Bait, Challenge, DayPart, EventKind, FightMove, FishSpecies, Goal, Landing, LineSpec, MedalRecord, Place, PlaceId, Range, Rarity, ReelSpec, RodSpec, StyleSpec } from './game/types';
 
 /** All tuning values live here. Times are in seconds, weights in kilograms. */
 export const CONFIG = {
@@ -253,6 +253,22 @@ export const CONFIG = {
     { id: 'sinking', name: 'Sinking Line', price: 1500, good: 'Heavier fish', bad: 'Longer wait', luck: 1, size: 2, wait: 1.35, snap: 1 },
     { id: 'clear', name: 'Clear Line', price: 5000, good: 'More rare fish', bad: 'Snaps sooner', luck: 1.8, size: 1, wait: 1, snap: 0.8 },
   ] satisfies LineSpec[] as LineSpec[],
+
+  /** Hats and bobbers are only for looks. The first ones are free. Keep every id different, also between the two lists. */
+  hats: [
+    { id: 'straw', name: 'Straw Hat', price: 0 },
+    { id: 'songkok', name: 'Songkok', price: 500 },
+    { id: 'terendak', name: 'Terendak', price: 1500 },
+    { id: 'captain', name: "Captain's Hat", price: 4000 },
+    { id: 'golden', name: 'Golden Hat', price: 12000 },
+  ] satisfies StyleSpec[] as StyleSpec[],
+
+  bobbers: [
+    { id: 'classic', name: 'Red Bobber', price: 0 },
+    { id: 'duck', name: 'Rubber Duck', price: 300 },
+    { id: 'durian', name: 'Durian', price: 1000 },
+    { id: 'firefly', name: 'Glow Bobber', price: 2500 },
+  ] satisfies StyleSpec[] as StyleSpec[],
 
   /** Bait comes in packs. One is used up each time a fish bites. */
   baitPack: 5,

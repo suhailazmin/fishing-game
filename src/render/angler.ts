@@ -3,6 +3,7 @@ import type { Phase } from '../game/types';
 import type { Brush } from './brush';
 import { drawSprite } from './layer';
 import type { Box, Layout, Point } from './layout';
+import { drawHat } from './styles';
 import { COLORS, REEL_COLORS, ROD_LOOKS } from './theme';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -80,6 +81,7 @@ export function drawAngler(
   { lift, reeling }: { lift: number; reeling: boolean },
   rodId: string,
   reelId: string,
+  hatId: string,
 ): void {
   const look = ROD_LOOKS[rodId] ?? ROD_LOOKS.old!;
   const { unit, anglerUnit: u, waterY, hand } = layout;
@@ -111,8 +113,8 @@ export function drawAngler(
   const isBlinking = time % 4.2 > 4.05;
   part('legs', feet, { x: -12, y: -29, width: 30, height: 31 }, drawLegs);
   part('body', body, { x: -13, y: -53, width: 27, height: 33 }, drawBody);
-  part(isBlinking ? 'head-blink' : 'head', body, { x: -18, y: -86, width: 40, height: 47 }, (sprite) =>
-    drawHead(sprite, isBlinking),
+  part(`head-${hatId}${isBlinking ? '-blink' : ''}`, body, { x: -18, y: -86, width: 40, height: 47 }, (sprite) =>
+    drawHead(sprite, isBlinking, hatId),
   );
 
   // Rod with line guides, cork handle and reel.
@@ -227,7 +229,7 @@ function drawBody(brush: Brush): void {
   brush.rounded(4.6, -25, 2, 2, 0.4, COLORS.boots);
 }
 
-function drawHead(brush: Brush, blinking: boolean): void {
+function drawHead(brush: Brush, blinking: boolean, hat: string): void {
   const { ctx } = brush;
   brush.rounded(-3, -54, 7, 7, 2, COLORS.skinShade);
   brush.rounded(-5.5, -51, 12.5, 4.4, 2, COLORS.scarf);
@@ -269,27 +271,5 @@ function drawHead(brush: Brush, blinking: boolean): void {
   if (!blinking) brush.circle(7.2, -60.8, 0.4, '#ffffff');
   brush.curve({ x: 3.8, y: -62.8 }, { x: 6.4, y: -64.2 }, { x: 8.8, y: -62.6 }, 1.3, COLORS.beard);
 
-  // Woven straw hat with a feather.
-  brush.curve({ x: -6, y: -68 }, { x: -13, y: -74 }, { x: -14, y: -81 }, 2.4, COLORS.feather);
-  brush.line({ x: -7, y: -69 }, { x: -13.4, y: -79 }, 0.5, COLORS.beard);
-  brush.rounded(-7.5, -77, 17, 14, 6, COLORS.hat);
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(-7.5, -77, 17, 14, 6);
-  ctx.clip();
-  brush.rounded(-8, -77, 5, 14, 2, COLORS.hatShade);
-  for (let i = 0; i < 7; i++) {
-    const wx = -8 + i * 3;
-    brush.line({ x: wx, y: -77 }, { x: wx + 3, y: -66 }, 0.4, COLORS.hatWeave);
-    brush.line({ x: wx + 3, y: -77 }, { x: wx, y: -66 }, 0.4, COLORS.hatWeave);
-  }
-  brush.rect(-8, -69, 18, 3.6, COLORS.hatBand);
-  brush.rect(-8, -69, 18, 0.7, COLORS.hatBandLight);
-  ctx.restore();
-  brush.ellipse(1.5, -64.2, 17.6, 3.4, COLORS.hatShade);
-  brush.ellipse(1.5, -65.3, 17.6, 2.7, COLORS.hat);
-  for (let i = 0; i < 9; i++) {
-    const bx = (-13.5 + i * 3.7);
-    brush.line({ x: bx, y: -66.6 }, { x: bx + 1.4, y: -64 }, 0.45, COLORS.hatWeave);
-  }
+  drawHat(brush, hat);
 }

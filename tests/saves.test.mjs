@@ -47,6 +47,10 @@ const DEFAULTS = {
   reel: () => 'basic',
   lines: () => ['basic'],
   line: () => 'basic',
+  hats: () => ['straw'],
+  hat: () => 'straw',
+  bobbers: () => ['classic'],
+  bobber: () => 'classic',
   bait: () => 'worm',
   baits: () => ({}),
   daily: () => ({ date: '', seen: false, tasks: [] }),
@@ -75,6 +79,10 @@ const fullGame = () => ({
     reel: 'sea',
     lines: CONFIG.lines.map(({ id }) => id),
     line: 'clear',
+    hats: CONFIG.hats.map(({ id }) => id),
+    hat: 'golden',
+    bobbers: CONFIG.bobbers.map(({ id }) => id),
+    bobber: 'durian',
     bait: 'lucky',
     baits: { big: 5, glow: 3, lucky: 1 },
     places: CONFIG.places.map(({ id }) => id),
@@ -148,6 +156,22 @@ test('an online save counts as the same game when the database changes its order
   const richer = fullGame();
   richer.progress.coins += 1;
   assert.notEqual(sameGameMark(richer), sameGameMark(fullGame()));
+});
+
+test('hats and bobbers do not make an old online save look like another game', () => {
+  // The mark that the version before hats and bobbers gave to this save. Devices still remember such marks.
+  const { code } = OLD_SAVES.find(({ from }) => from === '807387a');
+  assert.equal(sameGameMark(fromSaveCode(code)), '18c6ody.550');
+  for (const [name, value] of [['hat', 'songkok'], ['bobber', 'duck']]) {
+    const game = fullGame();
+    game.progress[name] = value;
+    assert.notEqual(sameGameMark(game), sameGameMark(fullGame()), `A new ${name} must be saved online`);
+  }
+});
+
+test('hats and bobbers share a shop page, so no two have the same id', () => {
+  const ids = [...IDS.hats, ...IDS.bobbers];
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('a new player starts a new game', () => {

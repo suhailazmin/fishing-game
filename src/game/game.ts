@@ -169,6 +169,24 @@ export class Game {
     return true;
   }
 
+  /** And for a hat. */
+  chooseHat(id: string): boolean {
+    const hat = CONFIG.hats.find((option) => option.id === id);
+    if (!hat || !this.unlock(this.progress.hats, hat)) return false;
+    this.progress.hat = hat.id;
+    this.finishChange();
+    return true;
+  }
+
+  /** And for a bobber. */
+  chooseBobber(id: string): boolean {
+    const bobber = CONFIG.bobbers.find((option) => option.id === id);
+    if (!bobber || !this.unlock(this.progress.bobbers, bobber)) return false;
+    this.progress.bobber = bobber.id;
+    this.finishChange();
+    return true;
+  }
+
   /** Travels to a place, opening it first if needed. Returns false if there are not enough coins. */
   choosePlace(id: PlaceId): boolean {
     const place = CONFIG.places.find((option) => option.id === id);

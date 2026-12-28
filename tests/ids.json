@@ -79,6 +79,19 @@
     "sinking",
     "clear"
   ],
+  "hats": [
+    "straw",
+    "songkok",
+    "terendak",
+    "captain",
+    "golden"
+  ],
+  "bobbers": [
+    "classic",
+    "duck",
+    "durian",
+    "firefly"
+  ],
   "baits": [
     "worm",
     "big",

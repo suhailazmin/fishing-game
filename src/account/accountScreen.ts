@@ -1,5 +1,7 @@
 import { CONFIG } from '../config';
 import { measureOf } from '../game/goals';
+import { Brush } from '../render/brush';
+import { drawFace } from '../render/hud';
 import type { SavedGame } from '../saveCode';
 import { hasAccounts, readAccount, startLogin, type LoginResult } from './online';
 import type { Sync, SyncStatus } from './sync';
@@ -36,6 +38,8 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
   const confirm = find('account-confirm');
   const question = find('account-question');
   const yes = find<HTMLButtonElement>('account-yes');
+  const face = find<HTMLCanvasElement>('profile-face');
+  const picture = face.getContext('2d');
   let agreed: (() => Promise<string>) | null = null;
   area.hidden = !hasAccounts;
 
@@ -53,6 +57,10 @@ export function setUpAccountScreen(sync: Sync, open: () => void, current: () => 
     find('account-status').textContent = STATUS_WORDS[status];
     find('account-status').className = STATUS_LOOKS[status] ?? '';
     const { collection, progress } = current();
+    if (picture) {
+      picture.clearRect(0, 0, face.width, face.height);
+      drawFace(new Brush(picture), face.width / 2, face.height / 2, face.width / 2, progress.hat);
+    }
     find('stat-fish').textContent = `${collection.size} / ${CONFIG.fish.length}`;
     find('stat-trophies').textContent = `${measureOf('trophies', collection, progress)} / ${CONFIG.fish.length}`;
     find('stat-coins').textContent = progress.coins.toLocaleString('en');

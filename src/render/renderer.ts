@@ -36,6 +36,7 @@ import { drawMenu } from './menus';
 import { drawBackground } from './scene';
 import { readScreen } from './screen';
 import { Splashes } from './splashes';
+import { drawBobber } from './styles';
 import { COLORS, LINE_LOOKS, RARITY_COLORS } from './theme';
 import { drawHideout, drawSurface, drawUnderwater } from './underwater';
 import { aimTip, currentTip, drawCurrent, drawMonsoon, drawWaters, hookDepth, landingX } from './waters';
@@ -66,6 +67,7 @@ const leapSpeed = (t: number, slow: number) => Math.min(1, lerp(1, 12 * (t - 0.5
 /** Trophy fish look this many times longer in the water, with a golden shadow. */
 const TROPHY_LENGTH = 1.35;
 const TROPHY_GLOW: Rgb = [214, 158, 44];
+const BOBBER_GLOW: Rgb = [125, 240, 182];
 
 const MISS_WORDS: Partial<Record<MissReason, string>> = { snapped: 'SNAP!', slipped: 'Slipped off!' };
 
@@ -96,6 +98,9 @@ export class Renderer {
   /** How far a hiding fish's rock is up, and how far a fish is puffed up, from 0 to 1. */
   private hideout = 0;
   private puff = 0;
+  private bobber = '';
+  /** False while it is out of sight, because a fish jumps or took it along. */
+  private showsBobber = false;
   /** The colour of the line in use. */
   private lineColor: string = COLORS.line;
   private lastProgress: Progress | null = null;
@@ -150,7 +155,7 @@ export class Renderer {
     const pose = poseAngler(phase, layout);
     const rod = getRod(phase, pose.layout);
     drawDock(brush, layout, light);
-    drawAngler(brush, pose.layout, rod, time, pose, progress.rod, progress.reel);
+    drawAngler(brush, pose.layout, rod, time, pose, progress.rod, progress.reel, progress.hat);
     drawSurface(brush, layout, light, time);
     // The rock comes up during the warning, so the fish has somewhere to go.
     const moveKind = phase.kind === 'reeling' ? phase.fight.move?.kind : undefined;
@@ -163,6 +168,8 @@ export class Renderer {
     if (phase.kind === 'reeling') drawCurrent(brush, phase.fight, layout, time);
     this.updateLeap(phase);
     this.lineColor = LINE_LOOKS[progress.line]?.color ?? COLORS.line;
+    this.bobber = progress.bobber;
+    this.showsBobber = false;
     const bobber = this.drawTackle(phase, progress.place, layout, light, rod.tip, progress.bait, time);
     this.react(phase, progress.place, layout, bobber, time);
     this.splashes.draw(brush, dt * this.waterSpeed(phase), layout.waterY, layout.unit);
@@ -170,6 +177,9 @@ export class Renderer {
     drawRain(brush, layout, light, time);
     if (progress.place === 'ice') drawMonsoon(brush, layout, world.rain, time);
     drawNightLights(brush, layout, light, time);
+    if (this.showsBobber && this.bobber === 'firefly') {
+      brush.glow(bobber.x, bobber.y, (46 + Math.sin(time * 2) * 4) * layout.unit, BOBBER_GLOW, 0.15 + light.night * 0.75);
+    }
     ctx.restore();
     if (phase.kind === 'reeling') drawDanger(brush, phase.fight, layout);
 
@@ -199,7 +209,7 @@ export class Renderer {
     if (game.canOpenMenu) drawMenuButtons(brush, this.menuDots(progress, collection.size > 0), progress.rod, ui);
     drawPrompt(brush, phase, progress.place, game.canOpenMenu, ui);
     drawSoundButton(brush, soundMode, ui);
-    if (game.canOpenMenu) drawProfileButton(brush, needsLogin, ui);
+    if (game.canOpenMenu) drawProfileButton(brush, needsLogin, progress.hat, ui);
     drawWallet(brush, progress.coins, 82 * ui.unit, ui);
     drawWorldSign(brush, world, ui);
     const left = baitLeft(progress, progress.bait);
@@ -486,8 +496,8 @@ export class Renderer {
 
     const via = { x: (rodTip.x + bobber.x) / 2, y: (rodTip.y + bobber.y) / 2 + sag };
     brush.curve(rodTip, via, bobber, Math.max(1, unit), lineColor);
-    brush.circle(bobber.x, bobber.y, 6 * unit, COLORS.bobber);
-    brush.circle(bobber.x, bobber.y - 3 * unit, 3 * unit, COLORS.line);
+    drawBobber(brush, this.bobber, bobber.x, bobber.y, unit);
+    this.showsBobber = true;
     return bobber;
   }
 
