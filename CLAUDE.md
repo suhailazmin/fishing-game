@@ -1,6 +1,6 @@
 # Fishing Life
 
-A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vite, with no game engine and no runtime dependencies. `README.md` describes how the game plays.
+A 2D fishing game for desktop and phone browsers. TypeScript, HTML canvas and Vite, with no game engine and no runtime dependencies. `docs/how-to-play.md` describes how the game plays, and `README.md` is a short overview.
 
 ## Commands
 
@@ -60,13 +60,13 @@ Players' progress is in `localStorage` and in save codes they have copied.
 - Add its id to `tests/ids.json`.
 - Add it to `CONFIG.fish` in `config.ts`, with a `story` of one or two short, true sentences, and the story in Malay to `malay.ts`.
 - Add its look to the looks file of its place (`render/lakeLooks.ts`, `reefLooks.ts`, `iceLooks.ts` or `mangroveLooks.ts`), under the same id. (Eels and rays go in `EELS` or `RAYS` in `render/fishArt.ts`.) The type check will not catch a missing entry, but `npm test` does.
-- Add its id to the `likedBy` of one bait of its place, and its name to the bait table in `README.md`.
+- Add its id to the `likedBy` of one bait of its place, and its name to the bait table in `docs/how-to-play.md`.
 - Optionally add it to `SWIMMERS` in `render/underwater.ts`.
-- Update the fish count in `README.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.
+- Update the fish count in `README.md`, `docs/how-to-play.md`, `index.html`, `public/manifest.webmanifest` and the goals and medals (`records` in `config.ts`) that use it.
 
 ## Adding a bait
 
-- Add it to `CONFIG.baits`, its id to `tests/ids.json`, its name to `malay.ts` and its row to `README.md`.
+- Add it to `CONFIG.baits`, its id to `tests/ids.json`, its name to `malay.ts` and its row to `docs/how-to-play.md`.
 - Draw it in `render/baitArt.ts` under the same id. The type check will not catch a missing one, but `npm test` does.
 - Bait with a `place` is only sold and used there. Every fish must be in the `likedBy` of exactly one bait of its own place.
 
@@ -82,13 +82,13 @@ Players' progress is in `localStorage` and in save codes they have copied.
 
 ## Adding a boost for fishing trips
 
-- Add it to `CONFIG.trips.boosts`, its texts to `malay.ts` and its row to `README.md`. Its id is only saved until the next Daily Trip.
+- Add it to `CONFIG.trips.boosts`, its texts to `malay.ts` and its row to `docs/how-to-play.md`. Its id is only saved until the next Daily Trip.
 - A change to boosts, fish or trips also changes the Daily Trip of that day.
 - Waiting longer is no bad side, because only casts are counted.
 
 ## Adding a tank or a thing for it
 
-- Add it to `CONFIG.tanks` or `CONFIG.tankDecor`, its id to `tests/ids.json`, its name to `malay.ts` and its price to `README.md`.
+- Add it to `CONFIG.tanks` or `CONFIG.tankDecor`, its id to `tests/ids.json`, its name to `malay.ts` and its price to `docs/how-to-play.md`.
 - Draw it in `render/aquarium.ts`: a thing in `THINGS`, a tank in `FRAMES`. The type check will not catch a missing one, but `npm test` does. Give a thing a place (`at`) where it does not cover the others.
 
 ## Publishing
@@ -100,4 +100,4 @@ Players' progress is in `localStorage` and in save codes they have copied.
 ## Working with me
 
 - Ask before adding a dependency.
-- When behaviour or controls change, update `README.md` too.
+- When behaviour or controls change, update `docs/how-to-play.md` too. Keep `README.md` short, and change it only if something it says is no longer true.
